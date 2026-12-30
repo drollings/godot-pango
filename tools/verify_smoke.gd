@@ -168,6 +168,7 @@ func _run() -> void:
 	h.expect(gm.get("game_state") == &"playing" and int(gm.get("current_round")) == 2, "Round tally peck action advances to Round 2 active play")
 	h.expect(b != null and is_instance_valid(b), "Main still has valid GridBoard after advancing round")
 	h.expect(main.board != null and main.board.config.round_number == 2, "GridBoard reloaded with Round 2 LevelConfig")
+	h.expect_near(float(main.board.round_time), 0.0, 0.0001, "Advancing to Round 2 resets the seconds timer to 0")
 	b = main.board
 	h.expect(int(b.pending_spawn_budget) + b.enemies.size() == b.quota_total, "Round 2 quota loaded cleanly")
 
@@ -194,6 +195,7 @@ func _run() -> void:
 		go_steps += 1
 	h.expect(gm.get("game_state") == &"game_over" and int(gm.get("lives")) == 0, "Losing last life transitions to game_over state")
 	h.expect(main.overlay_kind == &"game_over" and main.current_overlay != null, "GameOver overlay shown on game over")
+	h.expect_near(float(b.round_time), 0.0, 0.0001, "Game over resets the seconds timer to 0")
 	var gm_script_go := load("res://scripts/game_manager.gd") as GDScript
 	h.expect(FileAccess.file_exists(str(gm_script_go.call("get_keybindings_config_path"))), "Game over persisted high score to OS config JSON")
 
@@ -205,6 +207,7 @@ func _run() -> void:
 		Input.parse_input_event(ev_peck)
 		Input.flush_buffered_events()
 	h.expect(gm.get("game_state") == &"playing" and int(gm.get("score")) == 0 and int(gm.get("current_round")) == 1 and int(gm.get("lives")) == GameConfig.STARTING_LIVES, "GameOver peck action instantly restarts fresh run at Round 1")
+	h.expect_near(float(main.board.round_time), 0.0, 0.0001, "Restarting resets the seconds timer to 0")
 	h.expect(main.current_overlay == null and main.overlay_kind == &"", "GameOver overlay cleared on restart")
 
 	# Return to title via public API.

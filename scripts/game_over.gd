@@ -66,7 +66,7 @@ func _build() -> void:
 		_restart()
 	)
 	card.add_child(again_btn)
-	var title_btn := UIKit.make_button("(Q) QUIT TO MAIN", Rect2(110, 614, 460, 56), 21, GameConfig.COLOR_HUD_ACCENT, func():
+	var title_btn := UIKit.make_button("(ESC) QUIT TO MAIN", Rect2(110, 614, 460, 56), 21, GameConfig.COLOR_HUD_ACCENT, func():
 		_to_title()
 	)
 	card.add_child(title_btn)

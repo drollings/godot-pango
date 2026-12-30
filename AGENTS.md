@@ -5,7 +5,7 @@ Contributor notes for maintaining and extending Pango (Godot 4.7, GDScript). Arc
 - `make init` — `godot --headless --path . --import`.
 - `make build` — headless boot of main scene for 2 frames.
 - `make run` — launch game (`run/main_scene = "res://scenes/main.tscn"`).
-- `make test` / `make verify` — runs all 4 headless suites (`verify_grid_and_blocks`, `verify_ai_and_progression`, `verify_smoke`, `verify_determinism`, 630 assertions). Tests back up and restore `user://*.cfg` **and** the OS keybinding JSON file, cleaning up empty test dirs afterwards.
+- `make test` / `make verify` — runs all 4 headless suites (`verify_grid_and_blocks`, `verify_ai_and_progression`, `verify_smoke`, `verify_determinism`, 634 assertions). Tests back up and restore `user://*.cfg` **and** the OS keybinding JSON file, cleaning up empty test dirs afterwards.
 - `make sfx` — regenerates chiptune WAVs via `tools/retro_sfx.py` (pure Python stdlib, no numpy).
 - `make levels` — regenerates `data/levels/round_*.tres` via `tools/build_levels.gd` and `MazeBuilder` (runs maze/diamond/reachability assertions before writing).
 - Screenshots (non-headless; 8 shots incl. peck + wall wave-shake; closes itself cleanly in ~4s via `quit(0)` with a 20s watchdog; also `make shots`):

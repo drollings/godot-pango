@@ -253,6 +253,7 @@ func load_round(cfg: LevelConfig) -> void:
 	_wall_shake_side = -1
 	_diamond_bonus_awarded = false
 	_anger_last_second = 0
+	round_time = 0.0  # Seconds timer resets on every round load (restart / new round / return to title reloads round 1).
 	bees_angry = false
 	bee_madness = 0
 	_sim_accum = 0.0
@@ -1163,7 +1164,7 @@ func trigger_wall_vibration(impact_cell: Vector2i) -> int:
 	if _is_stun_enabled():
 		count = stun_enemies_around(impact_cell, 99, config.stun_duration, true, false, _wall_shake_side)
 		GameConfig.request_shake(GameConfig.SHAKE_WALL_SHATTER * 0.5)
-	# RISK: kicking the wall has a 10% chance to add 2 bees to the quota.
+	# RISK: kicking the wall has a 10% chance to add a bee to the quota.
 	if rng.randf() < GameConfig.WALL_KICK_QUOTA_RISK_CHANCE:
 		quota_total += GameConfig.WALL_KICK_BONUS_BEES
 		pending_spawn_budget += GameConfig.WALL_KICK_BONUS_BEES
@@ -1570,6 +1571,8 @@ func _handle_player_hit() -> void:
 	if player_dying or round_over or game_over_active or victory_pending:
 		return
 	player_dying = true
+	round_time = 0.0  # Losing a life resets the seconds timer (and its anger-roll clock).
+	_anger_last_second = 0
 	_death_timer = GameConfig.RESPAWN_DELAY
 	_death_game_over_fired = false
 	if player != null:
@@ -1593,6 +1596,7 @@ func _handle_player_hit() -> void:
 
 func _resolve_death_end() -> void:
 	if _get_gm_lives() <= 0:
+		round_time = 0.0  # Ending the game on game over leaves the timer at 0.
 		game_over_active = true
 		_update_slide_audio()
 		var gm = GameConfig.gm()
