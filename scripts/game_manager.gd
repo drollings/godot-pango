@@ -299,7 +299,7 @@ static func default_events_for(action: String) -> Array:
 		"action_peck", "action_kick", "action_shove":  ## action_kick/action_shove: legacy aliases.
 			return [_key_event(KEY_SPACE), _key_event(KEY_Z), _key_event(KEY_X), _joy_button_event(JOY_BUTTON_A), _joy_button_event(JOY_BUTTON_X)]
 		"pause":
-			return [_key_event(KEY_P), _key_event(KEY_ESCAPE), _joy_button_event(JOY_BUTTON_START)]
+			return [_key_event(KEY_P), _joy_button_event(JOY_BUTTON_START)]
 		"restart":
 			return [_key_event(KEY_R)]
 		# Reference Sopwith-compatible actions (preserved in map).

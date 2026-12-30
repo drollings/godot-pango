@@ -50,7 +50,7 @@ func _rebuild_buttons() -> void:
 	var score := int(gm.get("score")) if gm != null else 0
 	_content.add_child(UIKit.make_label("SCORE  %06d" % score, Vector2(40, 0), 24, GameConfig.COLOR_HUD_GOLD, HORIZONTAL_ALIGNMENT_CENTER, 520, 3, 36))
 
-	_add_btn("(P / ESC) RESUME", 58, func(): _emit_and_free(resume_game), GameConfig.COLOR_HUD_GREEN)
+	_add_btn("(P) RESUME", 58, func(): _emit_and_free(resume_game), GameConfig.COLOR_HUD_GREEN)
 	_add_btn("(R) RESTART", 130, func(): _emit_and_free(restart_game), GameConfig.COLOR_HUD_TEXT)
 
 	var sfx_pct := int(roundf(float(gm.get("sound_fx_volume")) * 100.0)) if gm != null else 80
@@ -58,7 +58,7 @@ func _rebuild_buttons() -> void:
 	_add_btn("(S) SFX VOLUME: %d%%" % sfx_pct, 202, _toggle_sfx, GameConfig.COLOR_HUD_ACCENT)
 	_add_btn("(M) MUSIC VOLUME: %d%%" % mus_pct, 274, _toggle_music, GameConfig.COLOR_HUD_ACCENT)
 
-	_add_btn("(Q) QUIT TO MAIN", 362, func(): _emit_and_free(back_to_title), GameConfig.COLOR_HUD_RED)
+	_add_btn("(ESC) QUIT TO MAIN", 362, func(): _emit_and_free(back_to_title), GameConfig.COLOR_HUD_RED)
 
 func _add_btn(txt: String, y: float, cb: Callable, accent: Color) -> void:
 	var b := UIKit.make_button(txt, Rect2(110, y, 380, 56), 21, accent, func():
@@ -111,7 +111,7 @@ func _input(event: InputEvent) -> void:
 	match ke.keycode:
 		KEY_R:
 			_emit_and_free(restart_game)
-		KEY_Q:
+		KEY_ESCAPE:
 			_emit_and_free(back_to_title)
 		KEY_S:
 			_toggle_sfx()
