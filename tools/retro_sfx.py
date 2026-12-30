@@ -494,16 +494,19 @@ def make_title_music():
         ["A4", None, "C5", None, "B4", None, "A4", None],
         ["A4", "G4", "F4", None, "C4", None, "",   ""],
         ["E4", None, "G4", None, "C5", None, "",   None],
-        ["D4", None, "G4", None, "B4", None, "G4", ""],
-        ["A4", None, "E4", None, "D4", None, "B4", ""],
+        ["D4", None, "G4", None, "B4", None, "",   None],
+        ["A4", None, "F4", None, "D4", None, "",   ""],
         ["F4", None, "E4", None, "C4", None, "",   ""],
     ]
     # Second half variation (repeat with ending flourish)
     melody_full = melody + [
-        ["E4", None, "G4", None, "C5", None, "G4", None],
-        ["A4", None, "G4", None, "B4", None, "D4", None],
-        ["E4", None, "C4", None, "F4", None, "A4", None],
-        ["G4", None, "F4", None, "", "", "", ""],
+        # ["E4", None, "G4", None, "C5", None, "G4", None],
+        # ["A4", None, "C5", None, "B4", None, "G4", None],
+        # ["G4", None, "C5", None, "D4", None, "C4", None],
+        ["", None, "", None, "", "", "", ""],
+        ["", None, "", None, "", "", "", ""],
+        ["", None, "", None, "", "", "", ""],
+        ["", None, "", None, "", "", "", ""],
     ]
     chords_full = chords + ["C3", "G2", "A2", "G2"]
     return render_music(138, chords_full, melody_full, bass, lead_duty=0.25, lead_gain=0.32)
