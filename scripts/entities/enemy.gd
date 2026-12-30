@@ -248,7 +248,10 @@ func _update_anger(dt: float) -> void:
 	if state != State.PATROL and state != State.CHASE:
 		no_path_timer = 0.0
 		return
-	var bfs: Dictionary = board.get_player_bfs_distances()
+	# Hatch-aware BFS: pockets reachable only through unhatched H blocks still
+	# count as having a path (they open when a bee bursts through), so bees
+	# there don't falsely anger the hive right after level start.
+	var bfs: Dictionary = board.get_player_bfs_distances_hatch_passable()
 	if _has_path_to_player(bfs):
 		no_path_timer = 0.0
 		return
@@ -299,19 +302,23 @@ func _advance_movement(dt: float) -> void:
 	while budget > 0.00001 and iter_guard < 6:
 		iter_guard += 1
 		if not moving:
-			if angry and chew_cooldown <= 0.0:
-				# At MAX madness, turn to face the player when a chewable block
-				# lies in the dominant direction toward them — then the front
-				# chew below bites straight through toward the player.
-				if state == State.CHASE and int(board.get("bee_madness")) >= GameConfig.BEE_MAX_MADNESS:
+			if angry:
+				# Turn to face the player when a chewable block lies in the dominant
+				# direction toward them: chance scales with hive madness
+				# (20% at madness 1 ... guaranteed at BEE_MAX_MADNESS).
+				if state == State.CHASE and chew_cooldown <= 0.0:
 					var to_p := _dir_toward_player()
+					var madness := maxi(1, int(board.get("bee_madness")))
 					if to_p != Vector2i.ZERO and to_p != facing and _is_chewable_block(cell + to_p):
-						facing = to_p
-				# Chew ONLY the block straight ahead (path-out seeking, or chase
-				# progress toward the player). No sideways/backward bonking.
+						if madness >= GameConfig.BEE_MAX_MADNESS or board.rng.randf() < clampf(float(madness) * 0.2, 0.0, 1.0):
+							facing = to_p
+				# Chew ONLY the block straight ahead, repeatedly, until it breaks:
+				# while a front chew is due or cooling down, stay put facing it
+				# instead of wandering off to chew other nearby blocks.
 				var front := cell + facing
 				if _is_chewable_block(front) and _should_chew_front(front):
-					_deal_chew_damage(front)
+					if chew_cooldown <= 0.0:
+						_deal_chew_damage(front)
 					break
 			var chosen := _choose_next_dir()
 			if chosen == Vector2i.ZERO:
@@ -349,6 +356,12 @@ func _advance_movement(dt: float) -> void:
 			# Ultimate relocate failsafe takes priority so dig attempts can never starve it.
 			if unstuck_timer >= config.unstuck_timeout:
 				relocate_to_reachable_cell()
+			elif angry:
+				# Angry trapped bees never dig sideways blocks: face the player
+				# (the front-chew above handles the block ahead once facing it).
+				var to_p2 := _dir_toward_player()
+				if to_p2 != Vector2i.ZERO and _is_chewable_block(cell + to_p2):
+					facing = to_p2
 			elif config.dig_blocks_when_trapped and trapped_timer >= GameConfig.ENEMY_DIG_DELAY and dig_timer <= 0.0:
 				_start_dig()
 		else:

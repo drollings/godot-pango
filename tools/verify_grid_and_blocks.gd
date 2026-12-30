@@ -1074,6 +1074,8 @@ func _test_block_damage_and_anger() -> void:
 	_step(b, 0.35)
 	h.expect_eq(front_blk.hp, 70, "Pocket angry bee chews the front block (30% per bite seeking a path out)")
 	h.expect_eq(side_blk.hp, 100, "Pocket angry bee leaves side blocks untouched")
+	_step(b, 0.55)
+	h.expect_eq(front_blk.hp, 40, "Pocket bee keeps chewing the SAME front block (second bite after cooldown, stays facing it)")
 	_free_board(b)
 
 	# I) At MAX madness an angry chaser chews through the block between it and the
@@ -1112,6 +1114,58 @@ func _test_block_damage_and_anger() -> void:
 	_step(b, 0.01)  # exactly one tick: turn-to-player + first chew, before it moves off again
 	h.expect_eq(turn_bee.facing, Vector2i.UP, "Max-madness chaser turns to face the player (north)")
 	h.expect_eq(turn_blk.hp, 70, "Max-madness chaser chews the block now directly in front (toward player)")
+	_free_board(b)
+
+	# K) Below-max turn chance: a chaser facing AWAY with a block toward the player
+	# turns to face it on a successful madness-scaled roll, then chews it.
+	b = _spawn_board(_make_config(rows, {"initial_enemies": 0, "enemy_count": 2, "min_blocks": 0, "dig_blocks_when_trapped": false, "unstuck_timeout": 30.0}))
+	b.pending_spawn_budget = 2
+	for bx in range(3, 14):
+		b._spawn_block_node(Vector2i(bx, 6), Block.Kind.BLOCK, false)
+	var turn_bee2 := _make_hostile_at(b, Vector2i(7, 7), 0.0)
+	turn_bee2.fsm.transition_to(&"chase")
+	turn_bee2.facing = Vector2i.RIGHT
+	turn_bee2.angry = true
+	turn_bee2.chew_cooldown = 0.0
+	b.bees_angry = true
+	b.bee_madness = 2  # turn chance = 2 * 0.2 = 0.4 (seeded roll below succeeds)
+	b.player.reset_for_spawn(Vector2i(7, 4), 5.0)
+	var seed_try_k := 1
+	var probe_k := RandomNumberGenerator.new()
+	while true:
+		probe_k.seed = seed_try_k
+		if probe_k.randf() < 0.4:
+			break
+		seed_try_k += 1
+	b.rng.seed = seed_try_k
+	var turn_blk2: Block = b.blocks[Vector2i(7, 6)]
+	_step(b, 0.01)  # exactly one tick: turn roll + first chew bite
+	h.expect_eq(turn_bee2.facing, Vector2i.UP, "Below-max chaser turns toward player on successful madness-scaled roll")
+	h.expect_eq(turn_blk2.hp, 70, "Turned chaser chews the block now directly in front")
+	_free_board(b)
+
+	# L) Level load resets shared hive anger/madness: the opening wave of the new
+	# level spawns calm even when the previous level ended angry on this board.
+	b = _spawn_board(_make_config(rows, {"initial_enemies": 1, "enemy_count": 3, "min_blocks": 0}))
+	b.pending_spawn_budget = 2
+	var anger_bee := _make_hostile_at(b, Vector2i(5, 3), 0.0)
+	b.anger_enemy(anger_bee, "test")
+	h.expect(b.bees_angry and anger_bee.angry, "Setup: hive angry before level reload")
+	b.load_round(LevelCatalog.get_round_config(2))
+	h.expect(not b.bees_angry and b.bee_madness == 0, "Level load resets hive anger + madness")
+	var any_angry := false
+	for e in b.enemies:
+		if e.angry:
+			any_angry = true
+	h.expect(not any_angry, "Initial wave of new level spawns calm (no stale anger carried over)")
+	_free_board(b)
+
+	# M) Regression: Round 2's top-row pocket is reachable only through hatch
+	# blocks; its bees must NOT falsely anger the hive ~3s into the level.
+	b = _spawn_board(LevelCatalog.get_round_config(2))
+	b.player.use_virtual_input = true
+	_step(b, 3.5)
+	h.expect(not b.bees_angry and b.bee_madness == 0, "Round 2 opening: hatch-pocket bees do not falsely anger (hatch-aware path check)")
 	_free_board(b)
 
 func cfg_combo(b: GridBoard) -> int:

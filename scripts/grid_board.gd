@@ -86,6 +86,8 @@ var _player_prev_pos: Vector2 = Vector2.ZERO
 var _bfs_cache: Dictionary = {}
 var _bfs_dirty: bool = true
 var _bfs_player_cell: Vector2i = Vector2i(-99, -99)
+var _bfs_hatch_cache: Dictionary = {}  ## BFS treating hatch BLOCKs as passable (anger path checks).
+var _bfs_hatch_player_cell: Vector2i = Vector2i(-99, -99)
 
 # Wall vibration wave-shake state (triggered by pecking the wall / a wall-backed block).
 # Only the kicked side of the wall shakes (see _wall_shake_side / _wall_shake_offset).
@@ -204,6 +206,11 @@ func load_round(cfg: LevelConfig) -> void:
 	_clear_effects()
 
 	config = cfg
+	# Hive anger resets for the new level BEFORE any enemy spawns below
+	# (Enemy.setup syncs its angry flag from bees_angry; resetting later would
+	# let a reused board carry the previous level's anger into the opening wave).
+	bees_angry = false
+	bee_madness = 0
 	position = board_origin
 	var parsed := cfg.parse_layout()
 	width = int(parsed["width"])
@@ -258,6 +265,9 @@ func load_round(cfg: LevelConfig) -> void:
 	_just_finished_pushes.clear()
 	bees_angry = false
 	bee_madness = 0
+	for e in enemies:
+		if is_instance_valid(e):
+			e.angry = false
 	_sim_accum = 0.0
 	_bfs_dirty = true
 	_bfs_cache.clear()
@@ -1472,6 +1482,44 @@ func _compute_bfs_from(start: Vector2i) -> Dictionary:
 			if dist.has(np):
 				continue
 			if not is_in_bounds(np) or is_wall(np) or has_block_at(np):
+				continue
+			dist[np] = dcur + 1
+			queue.append(np)
+	return dist
+
+## BFS distances from the player treating hatch BLOCK cells as passable.
+## Level generation connectivity treats H cells as passable (they burst open),
+## so pockets reachable only through an unhatched H block DO have a path for
+## anger purposes — without this, bees hatching in such pockets falsely anger
+## the hive ~2s after every level start. Movement/steering still uses the
+## solid-block BFS above. Cache mirrors _bfs_dirty (not cleared here).
+func get_player_bfs_distances_hatch_passable() -> Dictionary:
+	if player == null:
+		return {}
+	var ref := player.get_reference_cell()
+	if _bfs_dirty or ref != _bfs_hatch_player_cell:
+		_bfs_hatch_cache = _compute_bfs_hatch_from(ref)
+		_bfs_hatch_player_cell = ref
+	return _bfs_hatch_cache
+
+func _compute_bfs_hatch_from(start: Vector2i) -> Dictionary:
+	var dist: Dictionary = {}
+	if not is_in_bounds(start):
+		return dist
+	var queue: Array[Vector2i] = [start]
+	dist[start] = 0
+	var head := 0
+	while head < queue.size():
+		var cur := queue[head]
+		head += 1
+		var dcur := int(dist[cur])
+		for d in GameConfig.DIRS:
+			var np := cur + d
+			if dist.has(np):
+				continue
+			if not is_in_bounds(np) or is_wall(np):
+				continue
+			if has_block_at(np) and not hatch_cells.has(np):
 				continue
 			dist[np] = dcur + 1
 			queue.append(np)
