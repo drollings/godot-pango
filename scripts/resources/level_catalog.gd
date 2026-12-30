@@ -55,7 +55,7 @@ static func generate_endless_config(round_num: int) -> LevelConfig:
 	var names := ["Maze Drift", "Honeycomb Run", "Pillar Labyrinth", "Beeline Gauntlet"]
 	var idx := rn - LEVEL_PATHS.size()
 	cfg.display_name = "%s %d" % [names[posmod(idx, names.size())], maxi(1, idx)]
-	cfg.enemy_count = mini(16, 6 + rn)
+	cfg.enemy_count = mini(GameConfig.MAX_QUOTA_BEES, 6 + rn)
 	cfg.initial_enemies = mini(4, 3 + rn / 4)
 	cfg.max_active_enemies = mini(7, 3 + (rn + 1) / 2)
 	# Base reference speeds (multiplied by 0.60 + 0.02*(round-1) via get_*_speed()).

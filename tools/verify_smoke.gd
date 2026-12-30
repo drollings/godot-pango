@@ -234,6 +234,8 @@ func _run() -> void:
 	# Screen shake signal wiring sanity check.
 	gm.call("request_screen_shake", 8.0)
 	h.expect_near(float(main.screen_shake_intensity), 8.0, 0.01, "GameManager.screen_shake_requested drives Main.screen_shake_intensity")
+	h.expect(main.ui._life_icons.size() == 8, "HUD lives display supports 8 lives (2 rows x 4 grid)")
+	h.expect(main.ui._enemy_icons.size() == 16, "HUD quota display supports max 16 bees")
 
 	h.restore_user_files()
 	main.queue_free()

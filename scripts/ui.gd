@@ -21,7 +21,7 @@ var _right_panel: Panel
 var _remaining_count_label: Label
 var _enemy_grid: GridContainer
 var _enemy_icons: Array[TextureRect] = []
-var _lives_row: HBoxContainer
+var _lives_row: GridContainer
 var _life_icons: Array[TextureRect] = []
 var _extra_bar: Dictionary = {}
 var _best_chain_label: Label
@@ -152,40 +152,40 @@ func _build_hud() -> void:
 	_enemy_grid = GridContainer.new()
 	_enemy_grid.columns = 4
 	_enemy_grid.position = Vector2(16, 90)
-	_enemy_grid.size = Vector2(206, 216)
+	_enemy_grid.size = Vector2(206, 192)
 	_enemy_grid.add_theme_constant_override("h_separation", 10)
 	_enemy_grid.add_theme_constant_override("v_separation", 8)
 	_enemy_grid.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_left_panel.add_child(_enemy_grid)
-	for i in range(20):
+	for i in range(GameConfig.MAX_QUOTA_BEES):  # max 16 bees (4 rows x 4)
 		var tr := UIKit.make_icon_rect("bee_icon", Vector2(42, 42))
 		_enemy_grid.add_child(tr)
 		_enemy_icons.append(tr)
 
 	_left_divider(322)
 	_left_add_label("LIVES", Vector2(16, 334), 19, GameConfig.COLOR_HUD_GREEN, 120)
-	_lives_row = HBoxContainer.new()
+	# Lives grid: up to MAX_LIVES_CAP (8) icons in 2 rows x 4 columns.
+	_lives_row = GridContainer.new()
+	_lives_row.columns = 4
 	_lives_row.position = Vector2(16, 366)
-	_lives_row.size = Vector2(206, 52)
-	_lives_row.add_theme_constant_override("separation", 8)
+	_lives_row.size = Vector2(206, 92)
+	_lives_row.add_theme_constant_override("h_separation", 10)
+	_lives_row.add_theme_constant_override("v_separation", 8)
 	_lives_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_left_panel.add_child(_lives_row)
 	for i in range(GameConfig.MAX_LIVES_CAP):
-		var tr := UIKit.make_icon_rect("pango_icon", Vector2(46, 46))
+		var tr := UIKit.make_icon_rect("pango_icon", Vector2(42, 42))
 		_lives_row.add_child(tr)
 		_life_icons.append(tr)
 
-	_left_add_label("NEXT 1UP", Vector2(16, 430), 14, GameConfig.COLOR_HUD_DIM, 140)
-	_extra_bar = UIKit.make_bar(Rect2(16, 454, 204, 12), Color(0.05, 0.11, 0.16), GameConfig.COLOR_HUD_GREEN)
+	_left_add_label("NEXT 1UP", Vector2(16, 466), 14, GameConfig.COLOR_HUD_DIM, 140)
+	_extra_bar = UIKit.make_bar(Rect2(16, 490, 204, 12), Color(0.05, 0.11, 0.16), GameConfig.COLOR_HUD_GREEN)
 	_left_panel.add_child(_extra_bar["bg"])
 
-	_left_divider(490)
-	_left_add_label("BEST CHAIN", Vector2(16, 504), 18, GameConfig.COLOR_HUD_GOLD, 204)
-	_best_chain_label = _left_add_label("x1", Vector2(16, 534), 40, GameConfig.COLOR_HUD_GOLD, 120, 4)
-	_left_add_label("BEST SINGLE SLIDE", Vector2(16, 586), 12, GameConfig.COLOR_HUD_DIM, 204)
-
-	_left_panel.add_child(UIKit.make_wrapped_label("PECK BLOCKS WITH SPACE TO SEND THEM FLYING!", Vector2(16, 624), Vector2(204, 110), 14, GameConfig.COLOR_HUD_ACCENT))
-	_left_panel.add_child(UIKit.make_wrapped_label("WALK OVER STUNNED BEES TO SQUISH THEM!", Vector2(16, 700), Vector2(204, 80), 13, GameConfig.COLOR_HUD_DIM))
+	_left_divider(526)
+	_left_add_label("BEST CHAIN", Vector2(16, 540), 18, GameConfig.COLOR_HUD_GOLD, 204)
+	_best_chain_label = _left_add_label("x1", Vector2(16, 570), 40, GameConfig.COLOR_HUD_GOLD, 120, 4)
+	_left_add_label("BEST SINGLE SLIDE", Vector2(16, 622), 12, GameConfig.COLOR_HUD_DIM, 204)
 
 	# --- Right side card ---
 	_right_panel = UIKit.make_panel(Rect2(RIGHT_PANEL_ORIGIN.x, RIGHT_PANEL_ORIGIN.y, 236, 806), GameConfig.COLOR_PANEL_EDGE, GameConfig.COLOR_PANEL_BG)

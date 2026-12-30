@@ -45,6 +45,7 @@ var _walls: PackedByteArray = PackedByteArray()
 var blocks: Dictionary = {}             ## Vector2i -> stationary Block
 var sliding_blocks: Array[Block] = [] ## Blocks currently in SLIDING state
 var pushed_blocks: Array[Block] = []  ## Blocks currently being slow-pushed by player (PUSHING state)
+var _just_finished_pushes: Array = []  ## [{block, dir}] pushes finished this tick (resolved once, then cleared).
 var hatch_cells: Array[Vector2i] = []
 var enemy_spawn_cells: Array[Vector2i] = []
 var player_spawn: Vector2i = Vector2i(7, 13)
@@ -233,7 +234,7 @@ func load_round(cfg: LevelConfig) -> void:
 	add_child(player)
 	player.setup(self, player_spawn, cfg)
 
-	quota_total = maxi(1, cfg.enemy_count)
+	quota_total = mini(GameConfig.MAX_QUOTA_BEES, maxi(1, cfg.enemy_count))  ## Quota caps at 16 bees.
 	var n_init := clampi(cfg.initial_enemies, 0, mini(quota_total, maxi(1, cfg.max_active_enemies)))
 	pending_spawn_budget = maxi(0, quota_total - n_init)
 
@@ -254,6 +255,7 @@ func load_round(cfg: LevelConfig) -> void:
 	_diamond_bonus_awarded = false
 	_anger_last_second = 0
 	round_time = 0.0  # Seconds timer resets on every round load (restart / new round / return to title reloads round 1).
+	_just_finished_pushes.clear()
 	bees_angry = false
 	bee_madness = 0
 	_sim_accum = 0.0
@@ -633,6 +635,8 @@ func finish_slow_push(b: Block, target_cell: Vector2i) -> void:
 	b.position = pos_cells_to_local(b.pos)
 	b.queue_redraw()
 	_bfs_dirty = true
+	if press_dir != Vector2i.ZERO:
+		_just_finished_pushes.append({"block": b, "dir": press_dir})
 	# Landing: silent unless the settled block presses against a rock/wall ahead.
 	if press_dir != Vector2i.ZERO:
 		var ahead := target_cell + press_dir
@@ -1166,11 +1170,13 @@ func trigger_wall_vibration(impact_cell: Vector2i) -> int:
 		GameConfig.request_shake(GameConfig.SHAKE_WALL_SHATTER * 0.5)
 	# RISK: kicking the wall has a 10% chance to add a bee to the quota.
 	if rng.randf() < GameConfig.WALL_KICK_QUOTA_RISK_CHANCE:
-		quota_total += GameConfig.WALL_KICK_BONUS_BEES
-		pending_spawn_budget += GameConfig.WALL_KICK_BONUS_BEES
-		if effects_enabled and GameConfig.fx() != null:
-			GameConfig.fx().call("spawn_score_text", tile_to_world(impact_cell) + Vector2(0, -cell_size * 1.6), "MORE BEES! +%d" % GameConfig.WALL_KICK_BONUS_BEES, GameConfig.COLOR_HUD_RED, 19)
-		_emit_telemetry("wall_kick_quota_risk", {"cell": [impact_cell.x, impact_cell.y], "quota": quota_total})
+		var bonus_bees := mini(GameConfig.WALL_KICK_BONUS_BEES, GameConfig.MAX_QUOTA_BEES - quota_total)
+		if bonus_bees > 0:
+			quota_total += bonus_bees  # quota never exceeds 16
+			pending_spawn_budget += bonus_bees
+			if effects_enabled and GameConfig.fx() != null:
+				GameConfig.fx().call("spawn_score_text", tile_to_world(impact_cell) + Vector2(0, -cell_size * 1.6), "MORE BEES! +%d" % bonus_bees, GameConfig.COLOR_HUD_RED, 19)
+			_emit_telemetry("wall_kick_quota_risk", {"cell": [impact_cell.x, impact_cell.y], "quota": quota_total})
 	# Kicking the wall also makes the bees mad (shared hive anger, stacks madness).
 	var any_bee: Enemy = null
 	for e in enemies:
@@ -1497,46 +1503,86 @@ func _get_gm_lives() -> int:
 ## possible but never squished (they cannot be crushed yet).
 func _resolve_slow_push_bees() -> void:
 	if config == null:
+		_just_finished_pushes.clear()
 		return
 	for b in pushed_blocks.duplicate():
 		if b == null or not is_instance_valid(b) or b.destroyed:
 			continue
-		var bpos := Vector2(b.pos)
-		var pdir := Vector2(b.push_dir)
-		for e in enemies.duplicate():
-			if not is_instance_valid(e) or e.dead:
-				continue
-			if e.knockback_timer > 0.0:
-				continue  # Already mid-shove from this contact (escapes ahead of the block).
-			if Vector2(e.pos).distance_to(bpos) > 0.90:
-				continue
-			# Only shove bees in front of the block (not trailing behind it).
-			if (Vector2(e.pos) - bpos).dot(pdir) < -0.05:
-				continue
-			# Candidate escape cells, in priority order. Anchor to the bee's
-			# nearest cell so mid-step bees are shoved from the cell they occupy.
-			var anchor: Vector2i = Vector2i(roundi(e.pos.x), roundi(e.pos.y))
-			var back_dir: Vector2i = -e.facing
-			if back_dir == Vector2i.ZERO:
-				back_dir = -b.push_dir
-			var candidates: Array[Vector2i] = [back_dir]
-			if b.push_dir != back_dir:
-				candidates.append(b.push_dir)  # Fallback: directly away from the block.
-			var shoved := false
-			for cand_dir in candidates:
-				var bee_dest: Vector2i = anchor + cand_dir
-				if _is_empty_space_for_bee(bee_dest, b, e):
-					var from_c: Vector2i = e.cell
-					e.apply_knockback_to(bee_dest, 0.14)
-					GameConfig.play_sfx_named("BUMP", {"volume_db": -5.0, "pitch": 1.15})
-					_emit_telemetry("push_bee_shoved", {"from": [from_c.x, from_c.y], "to": [bee_dest.x, bee_dest.y]})
-					shoved = true
-					break
-			if not shoved and e.can_be_crushed():
-				# No empty space anywhere for the bee to go -> squished.
-				if e.crush():
-					_eliminate_enemy(e, 1, null)
-					_emit_telemetry("push_bee_squished", {"points": config.get_combo_points(1)})
+		_resolve_block_bees(b, b.push_dir)
+	# Blocks whose push FINISHED this tick left pushed_blocks during the player
+	# step, before this resolution ran — resolve them too, or a bee entering
+	# their destination cell perpendicularly this very tick slips through.
+	for entry in _just_finished_pushes.duplicate():
+		var fb: Block = entry.get("block") as Block
+		if fb != null and is_instance_valid(fb) and not fb.destroyed:
+			_resolve_block_bees(fb, entry.get("dir") as Vector2i)
+	_just_finished_pushes.clear()
+	_resolve_overlapping_bees()
+
+func _resolve_block_bees(b: Block, push_dir: Vector2i) -> void:
+	var bpos := Vector2(b.pos)
+	var pdir := Vector2(push_dir)
+	for e in enemies.duplicate():
+		if not is_instance_valid(e) or e.dead:
+			continue
+		if e.knockback_timer > 0.0:
+			continue  # Already mid-shove from this contact (escapes ahead of the block).
+		if Vector2(e.pos).distance_to(bpos) > 0.90:
+			continue
+		# Only shove bees in front of the block (not trailing behind it).
+		if (Vector2(e.pos) - bpos).dot(pdir) < -0.05:
+			continue
+		_displace_or_crush_bee(e, b, push_dir)
+
+## Sweep for bees that ended up INSIDE a stationary block (e.g. entered the cell
+## perpendicularly mid-step before the block settled there, or finished a step
+## onto it). Enemy movement never re-validates a mid-step destination, so
+## without this the bee would fly through the block and sting the player.
+## Applies the same push-bee rules: shove out (backwards vs facing, else away),
+## or squish when there is nowhere empty to go.
+func _resolve_overlapping_bees() -> void:
+	for e in enemies.duplicate():
+		if not is_instance_valid(e) or e.dead or e.knockback_timer > 0.0:
+			continue
+		if e.state == Enemy.State.SPAWNING:
+			continue
+		var anchor := Vector2i(roundi(e.pos.x), roundi(e.pos.y))
+		if not blocks.has(anchor):
+			continue
+		var b: Block = blocks[anchor]
+		if b == null or not is_instance_valid(b) or b.destroyed:
+			continue
+		_displace_or_crush_bee(e, b, Vector2i.ZERO)
+
+## Shared push-bee rule for one bee against one block: shove the bee away —
+## first BACKWARDS relative to its facing, else away from the block along
+## `fallback_dir` — if that cell is empty; otherwise squish it (when crushable).
+func _displace_or_crush_bee(e: Enemy, b: Block, fallback_dir: Vector2i) -> void:
+	# Anchor to the bee's nearest cell so mid-step bees are shoved from the cell they occupy.
+	var anchor: Vector2i = Vector2i(roundi(e.pos.x), roundi(e.pos.y))
+	var back_dir: Vector2i = -e.facing
+	if back_dir == Vector2i.ZERO:
+		back_dir = -fallback_dir if fallback_dir != Vector2i.ZERO else -e.last_move_dir
+	var candidates: Array[Vector2i] = []
+	if back_dir != Vector2i.ZERO:
+		candidates.append(back_dir)
+	if fallback_dir != Vector2i.ZERO and not candidates.has(fallback_dir):
+		candidates.append(fallback_dir)  # Fallback: directly away from the block.
+	var shoved := false
+	for cand_dir in candidates:
+		var bee_dest: Vector2i = anchor + cand_dir
+		if _is_empty_space_for_bee(bee_dest, b, e):
+			var from_c: Vector2i = e.cell
+			e.apply_knockback_to(bee_dest, 0.14)
+			GameConfig.play_sfx_named("BUMP", {"volume_db": -5.0, "pitch": 1.15})
+			_emit_telemetry("push_bee_shoved", {"from": [from_c.x, from_c.y], "to": [bee_dest.x, bee_dest.y]})
+			shoved = true
+			break
+	if not shoved and e.can_be_crushed():
+		# No empty space anywhere for the bee to go -> squished.
+		if e.crush():
+			_eliminate_enemy(e, 1, null)
+			_emit_telemetry("push_bee_squished", {"points": config.get_combo_points(1)})
 
 func _is_empty_space_for_bee(c: Vector2i, pushing_block: Block, ignore_bee: Enemy = null) -> bool:
 	if not is_in_bounds(c) or is_wall(c) or has_block_at(c):
@@ -1609,6 +1655,7 @@ func _resolve_death_end() -> void:
 
 func _respawn_after_hit() -> void:
 	# Respawn resets the shared hive anger/madness.
+	_just_finished_pushes.clear()
 	bees_angry = false
 	bee_madness = 0
 	for e in enemies:

@@ -146,6 +146,7 @@ func _test_enum_and_layouts() -> void:
 				border_ok = false
 		h.expect(border_ok and w == 15 and hh == 17, "Round %d: 15x17 grid with solid WALL border" % rn)
 		h.expect(cfg.initial_enemies <= cfg.enemy_count and cfg.initial_enemies <= cfg.max_active_enemies, "Round %d: initial <= quota and <= max_active" % rn)
+		h.expect(cfg.enemy_count <= GameConfig.MAX_QUOTA_BEES, "Round %d: quota <= 16 bees (%d)" % [rn, cfg.enemy_count])
 		h.expect(es.size() >= cfg.initial_enemies, "Round %d: enough distinct E spawn cells (%d >= %d)" % [rn, es.size(), cfg.initial_enemies])
 		h.expect(hatches.size() >= 2, "Round %d: >=2 designated hatch blocks" % rn)
 		var reach: Dictionary = Harness.bfs_reachable(walls, block_list, dias, hatches, w, hh, p)
@@ -991,6 +992,76 @@ func _test_block_damage_and_anger() -> void:
 	h.expect(not time_bee.angry, "No per-second anger roll before the first whole second elapses")
 	_step(b, 0.15)
 	h.expect(time_bee.angry, "At 1s of level time the 1% roll can anger the bee (seeded success)")
+	_free_board(b)
+
+	# Case 5: Bee entering the pushed block's destination PERPENDICULARLY (from north,
+	# mid-step) as the push advances -> displaced back to its entry cell, not through.
+	b = _spawn_board(_make_config(rows, {"initial_enemies": 0, "enemy_count": 4, "min_blocks": 0, "push_speed": 5.0}))
+	b.pending_spawn_budget = 4
+	b._spawn_block_node(Vector2i(4, 8), Block.Kind.BLOCK, false)
+	var bee5 := _make_hostile_at(b, Vector2i(5, 7), 10.0)  # stunned: frozen mid-entry pose
+	bee5.from_cell = Vector2i(5, 7)
+	bee5.to_cell = Vector2i(5, 8)
+	bee5.move_dir = Vector2i.DOWN
+	bee5.move_t = 0.6
+	bee5.pos = Vector2(5, 7.6)
+	bee5.moving = true
+	bee5.facing = Vector2i.DOWN
+	b.player.reset_for_spawn(Vector2i(3, 8), 5.0)
+	b.player.use_virtual_input = true
+	b.player.set_virtual_held(Vector2i.RIGHT)
+	_step(b, 0.45)
+	h.expect(not bee5.dead, "Perpendicular entry: bee displaced back north, not squished (retreat empty)")
+	h.expect_eq(bee5.cell, Vector2i(5, 7), "Perpendicular bee shoved back to its entry cell (5,7)")
+	_free_board(b)
+
+	# Case 6: Same perpendicular entry, but retreat (5,7) AND fallback (6,8) are both
+	# blocked by rocks -> bee is squished per the push-bee rules.
+	b = _spawn_board(_make_config(rows, {"initial_enemies": 0, "enemy_count": 4, "min_blocks": 0, "push_speed": 5.0}))
+	b.pending_spawn_budget = 4
+	b._spawn_block_node(Vector2i(4, 8), Block.Kind.BLOCK, false)
+	var bee6 := _make_hostile_at(b, Vector2i(5, 7), 10.0)
+	bee6.from_cell = Vector2i(5, 7)
+	bee6.to_cell = Vector2i(5, 8)
+	bee6.move_dir = Vector2i.DOWN
+	bee6.move_t = 0.6
+	bee6.pos = Vector2(5, 7.6)
+	bee6.moving = true
+	bee6.facing = Vector2i.DOWN
+	# Blockers AFTER the bee spawn (complete_spawn would shatter a block on its cell).
+	b._spawn_block_node(Vector2i(5, 7), Block.Kind.BLOCK, false)
+	b._spawn_block_node(Vector2i(6, 8), Block.Kind.BLOCK, false)
+	var gm6 = root.get_node_or_null("GameManager")
+	var score6_before := int(gm6.get("score"))
+	b.player.reset_for_spawn(Vector2i(3, 8), 5.0)
+	b.player.use_virtual_input = true
+	b.player.set_virtual_held(Vector2i.RIGHT)
+	_step(b, 0.45)
+	h.expect(bee6.dead, "Perpendicular entry with both escape cells blocked squishes the bee")
+	h.expect_eq(int(gm6.get("score")) - score6_before, b.config.get_combo_points(1), "Perpendicular squish awards exact crush points")
+	_free_board(b)
+
+	# Case 7: Bee already mid-step INTO a cell a stationary block occupies (entered
+	# before the block settled there) -> overlap sweep displaces it out; player safe.
+	b = _spawn_board(_make_config(rows, {"initial_enemies": 0, "enemy_count": 4, "min_blocks": 0, "push_speed": 5.0}))
+	b.pending_spawn_budget = 4
+	b._spawn_block_node(Vector2i(5, 8), Block.Kind.BLOCK, false)
+	var bee7 := _make_hostile_at(b, Vector2i(5, 7), 0.0)
+	bee7.from_cell = Vector2i(5, 7)
+	bee7.to_cell = Vector2i(5, 8)
+	bee7.move_dir = Vector2i.DOWN
+	bee7.move_t = 0.6
+	bee7.pos = Vector2(5, 7.6)
+	bee7.moving = true
+	bee7.facing = Vector2i.DOWN
+	b.player.reset_for_spawn(Vector2i(1, 1), 5.0)
+	b.player.use_virtual_input = true
+	var gm7 = root.get_node_or_null("GameManager")
+	var lives7_before := int(gm7.get("lives"))
+	_step(b, 0.12)
+	h.expect(not bee7.dead, "Stationary-overlap bee displaced out of the block, not squished")
+	h.expect_eq(bee7.cell, Vector2i(5, 7), "Overlapping bee shoved back to (5,7) before crossing the block")
+	h.expect_eq(int(gm7.get("lives")), lives7_before, "Player unharmed (bee never flew through the block)")
 	_free_board(b)
 
 func cfg_combo(b: GridBoard) -> int:

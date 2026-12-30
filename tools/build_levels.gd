@@ -95,14 +95,14 @@ func _round_specs() -> Array:
 		},
 		{
 			"path": "res://data/levels/round_13.tres", "round_number": 13, "display_name": "Endless Crossroads", "seed": 14313,
-			"style": 1, "diamonds": 3, "enemy_count": 17, "initial_enemies": 6, "max_active_enemies": 7,
+			"style": 1, "diamonds": 3, "enemy_count": 16, "initial_enemies": 6, "max_active_enemies": 7,
 			"enemy_speed": 5.45, "player_speed": 8.6, "slide_speed": 27.5,
 			"diamond_behavior": 0, "block_impact_mode": 0, "block_durability": 2, "diamond_align_points": 9000, "enemy_color_index": -1,
 			"par_time_seconds": 135.0, "combo_score_table": [800, 1700, 3400, 6800, 13600],
 		},
 		{
 			"path": "res://data/levels/round_14.tres", "round_number": 14, "display_name": "Pango Prime Maze", "seed": 15414,
-			"style": 2, "diamonds": 3, "enemy_count": 18, "initial_enemies": 6, "max_active_enemies": 7,
+			"style": 2, "diamonds": 3, "enemy_count": 16, "initial_enemies": 6, "max_active_enemies": 7,
 			"enemy_speed": 5.6, "player_speed": 8.7, "slide_speed": 28.0,
 			"diamond_behavior": 0, "block_impact_mode": 0, "block_durability": 2, "diamond_align_points": 10000, "chase_turn_bias": 0.86, "chase_duration": 5.5, "enemy_color_index": -1,
 			"par_time_seconds": 140.0, "combo_score_table": [850, 1800, 3600, 7200, 14400],

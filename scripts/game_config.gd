@@ -33,7 +33,8 @@ const DIRS: Array[Vector2i] = [Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vecto
 # ---------------------------------------------------------------------------
 
 const STARTING_LIVES := 3
-const MAX_LIVES_CAP := 6
+const MAX_LIVES_CAP := 8  ## Max lives (HUD shows up to 2 rows x 4 icons).
+const MAX_QUOTA_BEES := 16  ## Max bees in a level quota (HUD shows up to 16 bee icons).
 const PLAYER_SPEED_CELLS := 7.6
 const SHOVE_COOLDOWN := 0.13
 const PUSH_ANIM_DURATION := 0.20
