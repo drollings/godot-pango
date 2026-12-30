@@ -658,17 +658,64 @@ func _draw_invuln_ring(r: float) -> void:
 	draw_arc(Vector2.ZERO, r + 4.5, 0, TAU, 32, Color(1.0, 0.94, 0.55, 0.28 + 0.25 * pulse), 1.8, true)
 
 func _draw_death(r: float) -> void:
+	# Death pose drawn like the FRONT view (facing the viewer), fading and drifting
+	# up: round body, feet/flippers/chest and an agape beak — dominated by two BIG
+	# BULGING eyes of irregular, asymmetric sizes that pulse/wobble independently.
 	var t := death_anim_time
 	var alpha := clampf(1.0 - t / 1.2, 0.0, 1.0)
-	var c := GameConfig.COLOR_PANGO_GREEN
-	c.a = alpha
-	# Upright spinning/fading ball with X eye — no directional rotation of full sprite.
-	GameConfig.draw_ellipse(self, Vector2(0, -t * 10.0), Vector2(r * (1.0 + t * 0.2), r), c, Color(1, 0.95, 0.6, alpha), 3.0)
-	draw_line(Vector2(-6, -6 - t * 10.0), Vector2(2, 2 - t * 10.0), Color(0.1, 0.2, 0.08, alpha), 3.0, true)
-	draw_line(Vector2(2, -6 - t * 10.0), Vector2(-6, 2 - t * 10.0), Color(0.1, 0.2, 0.08, alpha), 3.0, true)
-	for i in range(4):
-		var a := t * 8.0 + float(i) * TAU / 4.0
-		var sp := Vector2(cos(a) * (r + 12.0), -r - 6.0 + sin(a) * 5.0)
-		var sc := GameConfig.COLOR_GOLD_SHARD
-		sc.a = alpha
-		draw_circle(sp, 3.6, sc)
+	if alpha <= 0.0:
+		return
+	var rise := -t * 10.0
+	var body_col := GameConfig.COLOR_PANGO_GREEN
+	body_col.a = alpha
+	var dark_col := GameConfig.COLOR_PANGO_DARK
+	dark_col.a = alpha
+	var outline_col := GameConfig.COLOR_PANGO_OUTLINE
+	outline_col.a = alpha
+	var beak_col := GameConfig.COLOR_PANGO_BEAK
+	beak_col.a = alpha
+	var belly_col := GameConfig.COLOR_PANGO_BELLY
+	belly_col.a = alpha
+
+	# Feet planted at the bottom (front view), fading with the body.
+	GameConfig.draw_ellipse(self, Vector2(-r * 0.40, r * 0.98 + rise), Vector2(r * 0.32, r * 0.17), beak_col, outline_col, 1.6, 0.0, 16)
+	GameConfig.draw_ellipse(self, Vector2(r * 0.40, r * 0.98 + rise), Vector2(r * 0.32, r * 0.17), beak_col, outline_col, 1.6, 0.0, 16)
+	# Flippers at the sides.
+	GameConfig.draw_ellipse(self, Vector2(-r * 0.96, r * 0.10 + rise), Vector2(r * 0.22, r * 0.46), dark_col, outline_col, 1.8, -0.35, 16)
+	GameConfig.draw_ellipse(self, Vector2(r * 0.96, r * 0.10 + rise), Vector2(r * 0.22, r * 0.46), dark_col, outline_col, 1.8, 0.35, 16)
+	# Plump round front body, swelling slightly as it fades.
+	_poly_outlined(_ellipse_poly(Vector2(0, -r * 0.04 + rise), Vector2(r * 1.0 * (1.0 + t * 0.15), r * 1.04)), body_col, outline_col, 2.4)
+	var chest_col := GameConfig.COLOR_PANGO_DARK.lerp(GameConfig.COLOR_PANGO_GREEN, 0.45)
+	chest_col.a = alpha
+	GameConfig.draw_ellipse(self, Vector2(0, r * 0.34 + rise), Vector2(r * 0.62, r * 0.44), chest_col)
+
+	# BIG BULGING EYES — deliberately irregular: different centers, heights and base
+	# sizes, each pulsing at its own rate, pupils blown wide and wandering apart.
+	var eye_defs := [
+		# [center_offset, base_radius_factor, pulse_rate, pulse_phase, pupil_drift]
+		[Vector2(-r * 0.38, -r * 0.28 + rise), 0.44, 11.0, 0.0, Vector2(-0.10, -0.06)],
+		[Vector2(r * 0.30, -r * 0.17 + rise), 0.27, 15.7, 1.3, Vector2(0.12, 0.08)],
+	]
+	for ed in eye_defs:
+		var ec: Vector2 = ed[0]
+		var erad: float = r * float(ed[1]) * (1.0 + 0.14 * sin(t * float(ed[2]) + float(ed[3])))
+		draw_circle(ec, erad + 2.0, outline_col)
+		draw_circle(ec, erad, belly_col)
+		var drift: Vector2 = ed[4]
+		var pupil_c := ec + drift * r + Vector2(sin(t * 9.0 + float(ed[3])) * 1.6, cos(t * 12.7 + float(ed[3])) * 1.4)
+		var pupil_r := erad * 0.52
+		var pupil_col := Color("10160c")
+		pupil_col.a = alpha
+		draw_circle(pupil_c, pupil_r, pupil_col)
+		var hl_col := Color(1, 1, 1, alpha)
+		draw_circle(pupil_c + Vector2(-pupil_r * 0.3, -pupil_r * 0.35), pupil_r * 0.28, hl_col)
+
+	# Beak agape (front view), opening wider as the animation plays.
+	var agape := t * 2.5
+	var beak := PackedVector2Array([
+		Vector2(-r * 0.30, r * 0.06 - agape * 0.4 + rise),
+		Vector2(r * 0.30, r * 0.06 - agape * 0.4 + rise),
+		Vector2(0, r * 0.36 + agape + rise),
+	])
+	draw_colored_polygon(beak, beak_col)
+	draw_polyline(PackedVector2Array([beak[0], beak[2], beak[1]]), outline_col, 1.8, true)
