@@ -889,12 +889,17 @@ func _point_segment_distance(p: Vector2, a: Vector2, b: Vector2) -> float:
 	return p.distance_to(a + ab * t)
 
 ## Angers a bee (angry face, bonk-ready) with a hot sparkle + telemetry.
+## Anger is SHARED hive-wide: every live bee shares the same anger state, so
+## angering one bee angers them all. It persists until enemies are reset on
+## respawn / a new level loads — destroying blocks does NOT calm the bees.
 func anger_enemy(e: Enemy, cause: String) -> void:
 	if e == null or not is_instance_valid(e) or e.dead or e.angry:
 		return
-	e.angry = true
-	e.bonk_cooldown = 0.0
-	e.no_path_timer = 0.0
+	for other in enemies:
+		if is_instance_valid(other) and not other.dead:
+			other.angry = true
+			other.bonk_cooldown = 0.0
+			other.no_path_timer = 0.0
 	if effects_enabled and GameConfig.fx() != null:
 		GameConfig.fx().call("spawn_sparkle_puff", pos_cells_to_world(e.pos), Color("ff7a3c"))
 	_emit_telemetry("bee_angered", {"cause": cause, "cell": [e.cell.x, e.cell.y]})
@@ -972,11 +977,6 @@ func _destroy_block_entity(b: Block, cause: String) -> void:
 	b.visible = false
 
 	var world_p := tile_to_world(bcell)
-	# Destroying a block calms angry bees (system removals like hatch bursts excluded).
-	if kind == Block.Kind.BLOCK and cause not in ["hatch_burst", "respawn_clear"]:
-		for e in enemies:
-			if is_instance_valid(e):
-				e.angry = false
 	var is_player_shatter := cause in ["backed_crush", "diamond_bonus"]
 	if cause not in ["enemy_dig", "hatch_burst", "respawn_clear"] and kind == Block.Kind.BLOCK:
 		round_blocks_shattered += 1

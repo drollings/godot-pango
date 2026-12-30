@@ -299,8 +299,8 @@ func _advance_movement(dt: float) -> void:
 			if unstuck_timer >= config.unstuck_timeout:
 				relocate_to_reachable_cell()
 			elif angry:
-				# Angry bees bonk adjacent blocks for 30% damage (instead of digging);
-				# destroying the block calms them (handled in GridBoard._destroy_block_entity).
+				# Angry bees bonk adjacent blocks for 30% damage (instead of digging).
+				# Destroying the block does NOT calm them (shared anger persists).
 				if bonk_cooldown <= 0.0:
 					_try_bonk_block()
 			elif config.dig_blocks_when_trapped and trapped_timer >= GameConfig.ENEMY_DIG_DELAY and dig_timer <= 0.0:
@@ -488,7 +488,7 @@ func _deal_bonk_damage(target: Vector2i) -> void:
 	blk.trigger_recoil(Vector2(facing))
 	GameConfig.play_sfx_named("CRACK", {"volume_db": -4.0, "pitch": 0.8})
 	if blk.apply_crack_damage(GameConfig.ANGRY_BEE_BONK_DAMAGE):
-		board.shatter_block_at(target, "enemy_bonk", false)  # destruction calms angry bees
+		board.shatter_block_at(target, "enemy_bonk", false)  # bees stay angry even when it breaks
 	else:
 		blk.queue_redraw()
 

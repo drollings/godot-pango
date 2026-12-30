@@ -795,7 +795,7 @@ func _test_push_bee_shove_and_squish() -> void:
 	_free_board(b)
 
 func _test_block_damage_and_anger() -> void:
-	print("-- Block damage %: R1 100% / R2+ 70% per blocked peck; angry bees bonk 30% (trapped + chasing), calm on destroy; anger via no-path (2s) + squish 20% --")
+	print("-- Block damage %: R1 100% / R2+ 70% per blocked peck; angry bees bonk 30% (trapped + chasing), shared anger never calmed by block destruction; anger via no-path (2s) + squish 20% + 1%/s --")
 	# A) Round 2, durability 1 (100% integrity): first blocked peck 70% survives, second breaks.
 	var b := _spawn_board(_make_config({
 		Vector2i(13, 5): "X", Vector2i(2, 13): "P", Vector2i(12, 14): "E",
@@ -812,7 +812,7 @@ func _test_block_damage_and_anger() -> void:
 	for y in range(17):
 		rows.append("###############" if (y == 0 or y == 16) else "#.............#")
 
-	# B) Angry trapped bee bonks its facing block for 30% per hit; destroying it calms the bee.
+	# B) Angry trapped bee bonks its facing block for 30% per hit; destroying it does NOT calm the bee.
 	b = _spawn_board(_make_config(rows, {"initial_enemies": 0, "enemy_count": 2, "min_blocks": 0, "dig_blocks_when_trapped": false, "unstuck_timeout": 30.0}))
 	b.pending_spawn_budget = 2
 	b._spawn_block_node(Vector2i(2, 8), Block.Kind.BLOCK, false)
@@ -828,7 +828,7 @@ func _test_block_damage_and_anger() -> void:
 	h.expect_eq(bonk_target.hp, 40, "Angry bee second bonk deals another 30% (HP 40)")
 	_step(b, 2.4)
 	h.expect(not b.has_block_at(Vector2i(2, 8)), "Angry bee bonks destroyed the block at 120% cumulative damage")
-	h.expect(not bonk_bee.angry and not bonk_bee.dead, "Destroying the block calmed the angry bee (still alive)")
+	h.expect(bonk_bee.angry and not bonk_bee.dead, "Destroying the block does NOT calm the bee (shared anger persists, still alive)")
 	_free_board(b)
 
 	# C) No-path anger: a bee sealed off from the player (no BFS path) angers after
@@ -846,7 +846,7 @@ func _test_block_damage_and_anger() -> void:
 	h.expect(not sealed_bee.angry, "Sealed bee not yet angry before the no-path delay elapses")
 	_step(b, 1.6)
 	h.expect(sealed_bee.angry, "Bee with no path to the player angers after 2s without a path")
-	h.expect(not free_bee.angry, "Bee with a path to the player does not anger over time")
+	h.expect(free_bee.angry, "Shared anger: the free bee shares the hive anger state once any bee angers")
 	_free_board(b)
 
 	# D) Squishing a bee has a 20% chance to anger a remaining bee (seeded roll).
