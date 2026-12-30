@@ -475,7 +475,7 @@ def render_music(bpm, bars_chords, melody_bars, bass_pattern, lead_duty=0.25, le
 
     lead = lowpass(lead, 2400)  # darken/round the octave-down melody further
     out = mix(lead, bass, 1.0, 1.0)
-    out = mix(out, perc, 1.0, 1.0)
+    out = mix(out, perc, 1.0, 0.6)
     out = lowpass(out, 6800)
     # Gentle loop seam blend (4ms)
     fade = 90
@@ -489,21 +489,21 @@ def make_title_music():
     chords = ["C3", "G2", "A2", "F2", "C3", "G2", "F2", "G2"]
     bass = ["root", "up", "root", "up", "root", "up", "root", "up"]
     melody = [
-        ["E5", None, "G5", None, "C6", None, "G5", None],
-        ["A5", None, "G5", None, "D5", None, "G5", ""],
-        ["A5", None, "C6", None, "B5", None, "A5", None],
-        ["A5", "G5", "F5", None, "C5", None, "", ""],
-        ["E5", None, "G5", None, "C6", None, "D6", None],
-        ["B5", None, "G5", None, "D5", None, "G5", ""],
-        ["A5", None, "F5", None, "C5", None, "F5", None],
-        ["D5", None, "G5", None, "B5", None, "D6", None],
+        ["E4", None, "G4", None, "C5", None, "G4", None],
+        ["A4", None, "G4", None, "D4", None, "G4", ""],
+        ["A4", None, "C5", None, "B4", None, "A4", None],
+        ["A4", "G4", "F4", None, "C4", None, "",   ""],
+        ["E4", None, "G4", None, "C5", None, "",   None],
+        ["D4", None, "G4", None, "B4", None, "G4", ""],
+        ["A4", None, "E4", None, "D4", None, "B4", ""],
+        ["F4", None, "E4", None, "C4", None, "",   ""],
     ]
     # Second half variation (repeat with ending flourish)
     melody_full = melody + [
-        ["E5", None, "G5", None, "C6", None, "G5", None],
-        ["A5", None, "G5", None, "B5", None, "D5", None],
-        ["E5", None, "C5", None, "F5", None, "A5", None],
-        ["G5", None, "F5", None, "", "", "", ""],
+        ["E4", None, "G4", None, "C5", None, "G4", None],
+        ["A4", None, "G4", None, "B4", None, "D4", None],
+        ["E4", None, "C4", None, "F4", None, "A4", None],
+        ["G4", None, "F4", None, "", "", "", ""],
     ]
     chords_full = chords + ["C3", "G2", "A2", "G2"]
     return render_music(138, chords_full, melody_full, bass, lead_duty=0.25, lead_gain=0.32)
