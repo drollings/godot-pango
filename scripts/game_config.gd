@@ -134,6 +134,10 @@ const ANGRY_BEE_BONK_COOLDOWN := 0.8  ## Seconds between angry-bee bonks.
 const SQUISH_ANGER_CHANCE := 0.20  ## Chance a squish angers a remaining bee.
 const ANGER_NO_PATH_DELAY := 2.0  ## Seconds without a BFS path to the player before a bee angers.
 const TIME_ANGER_CHANCE_PER_SECOND := 0.01  ## Flat per-bee chance to anger per second of non-paused level time.
+const WALL_KICK_QUOTA_RISK_CHANCE := 0.10  ## Chance a wall kick adds bonus bees to the quota.
+const WALL_KICK_BONUS_BEES := 2  ## Bees added to quota/pending when the wall-kick risk hits.
+const CHASE_BONK_BASE_CHANCE := 0.35  ## Chase-bonk chance at madness 0 (formula: base + per_madness * madness, capped).
+const CHASE_BONK_CHANCE_PER_MADNESS := 0.10  ## Additional chase-bonk chance per hive madness level.
 
 # ---------------------------------------------------------------------------
 # Warm Pango clone palette (Pango.jpg: coral-red blocks + cream-yellow '+' & bottom

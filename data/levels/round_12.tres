@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="LevelConfig" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/level_config.gd" id="1_t3vr0"]
+
+[resource]
+script = ExtResource("1_t3vr0")
+round_number = 12
+display_name = "Shatterworks"
+seed = 13212
+layout = PackedStringArray("###############", "#H.......E...H#", "#.XXX.X.X.X.X.#", "#.X....D..X.X.#", "#.X.X.X.X.X.X.#", "#E..X.........#", "#.X.X.X.X.X.XX#", "#..D....E..D.E#", "#.X.X.X.X.X.X.#", "#...E.....E.X.#", "#.X.X.X.X.X.X.#", "#.X.X.X.X.X.X.#", "#.X.X.X.X.X.X.#", "#.X....P..X.X.#", "#.XXX.X.XXX.X.#", "#H...........H#", "###############")
+enemy_count = 16
+initial_enemies = 5
+max_active_enemies = 6
+player_speed = 8.5
+enemy_speed = 5.3
+slide_speed = 27.0
+diamond_behavior = 2
+diamond_shatter_points = 1400
+diamond_shatter_stun_radius = 4
+combo_score_table = Array[int]([750, 1600, 3200, 6400, 12800])
+par_time_seconds = 130.0

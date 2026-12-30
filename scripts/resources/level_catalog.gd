@@ -15,6 +15,10 @@ const LEVEL_PATHS: Array[String] = [
 	"res://data/levels/round_08.tres",
 	"res://data/levels/round_09.tres",
 	"res://data/levels/round_10.tres",
+	"res://data/levels/round_11.tres",
+	"res://data/levels/round_12.tres",
+	"res://data/levels/round_13.tres",
+	"res://data/levels/round_14.tres",
 ]
 
 static func handcrafted_count() -> int:
@@ -44,7 +48,8 @@ static func generate_endless_config(round_num: int) -> LevelConfig:
 		rn % 3,
 		3,  ## Exactly 3 diamonds (hard cap per level).
 		4,
-		5
+		5,
+		MazeBuilder.diamond_spacing_for_round(rn)  ## Higher rounds spread diamonds further apart.
 	)
 
 	var names := ["Maze Drift", "Honeycomb Run", "Pillar Labyrinth", "Beeline Gauntlet"]

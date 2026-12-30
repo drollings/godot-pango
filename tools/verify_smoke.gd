@@ -158,14 +158,14 @@ func _run() -> void:
 		h.expect(summary.get("round", 0) == 1, "Tally summary shows Round 1 stats")
 		h.expect(int(summary.get("total_bonus", 0)) > 0, "Tally summary includes round clear + time bonus")
 
-	# --- Advance to Round 2 via LevelComplete Enter key ---
+	# --- Advance to Round 2 via the peck action on the Round Clear screen ---
 	if main.overlay_kind == &"level_complete" and main.current_overlay != null and main.current_overlay.has_method("_advance_now"):
-		var ke_enter := InputEventKey.new()
-		ke_enter.keycode = KEY_ENTER
-		ke_enter.physical_keycode = KEY_ENTER
-		ke_enter.pressed = true
-		main.current_overlay._input(ke_enter)
-	h.expect(gm.get("game_state") == &"playing" and int(gm.get("current_round")) == 2, "Round tally ENTER advances to Round 2 active play")
+		var ev_peck_rc := InputEventAction.new()
+		ev_peck_rc.action = &"action_peck"
+		ev_peck_rc.pressed = true
+		Input.parse_input_event(ev_peck_rc)
+		Input.flush_buffered_events()
+	h.expect(gm.get("game_state") == &"playing" and int(gm.get("current_round")) == 2, "Round tally peck action advances to Round 2 active play")
 	h.expect(b != null and is_instance_valid(b), "Main still has valid GridBoard after advancing round")
 	h.expect(main.board != null and main.board.config.round_number == 2, "GridBoard reloaded with Round 2 LevelConfig")
 	b = main.board
@@ -194,21 +194,39 @@ func _run() -> void:
 		go_steps += 1
 	h.expect(gm.get("game_state") == &"game_over" and int(gm.get("lives")) == 0, "Losing last life transitions to game_over state")
 	h.expect(main.overlay_kind == &"game_over" and main.current_overlay != null, "GameOver overlay shown on game over")
-	h.expect(FileAccess.file_exists("user://save.cfg"), "Game over persisted user://save.cfg high score")
+	var gm_script_go := load("res://scripts/game_manager.gd") as GDScript
+	h.expect(FileAccess.file_exists(str(gm_script_go.call("get_keybindings_config_path"))), "Game over persisted high score to OS config JSON")
 
-	# Instant restart via GameOver 'R' key.
+	# Instant restart via the peck action (real dispatched event; replaces R/Enter).
 	if main.overlay_kind == &"game_over" and main.current_overlay != null:
-		var ke_r := InputEventKey.new()
-		ke_r.keycode = KEY_R
-		ke_r.physical_keycode = KEY_R
-		ke_r.pressed = true
-		main.current_overlay._input(ke_r)
-	h.expect(gm.get("game_state") == &"playing" and int(gm.get("score")) == 0 and int(gm.get("current_round")) == 1 and int(gm.get("lives")) == GameConfig.STARTING_LIVES, "GameOver 'R' instantly restarts fresh run at Round 1")
+		var ev_peck := InputEventAction.new()
+		ev_peck.action = &"action_peck"
+		ev_peck.pressed = true
+		Input.parse_input_event(ev_peck)
+		Input.flush_buffered_events()
+	h.expect(gm.get("game_state") == &"playing" and int(gm.get("score")) == 0 and int(gm.get("current_round")) == 1 and int(gm.get("lives")) == GameConfig.STARTING_LIVES, "GameOver peck action instantly restarts fresh run at Round 1")
 	h.expect(main.current_overlay == null and main.overlay_kind == &"", "GameOver overlay cleared on restart")
 
 	# Return to title via public API.
 	main.return_to_title()
 	h.expect(gm.get("game_state") == &"title" and main.overlay_kind == &"title", "return_to_title() restores TitleScreen")
+
+	# Rebinding via the title KEYS menu persists immediately (no Save & Back needed).
+	var title_ov = main.current_overlay
+	title_ov.set("selected_action", "action_peck")
+	var ke_j := InputEventKey.new()
+	ke_j.keycode = KEY_J
+	ke_j.physical_keycode = KEY_J
+	title_ov.call("_assign_key", ke_j)
+	var peck_codes: Array = []
+	for e in InputMap.action_get_events("action_peck"):
+		if e is InputEventKey:
+			peck_codes.append(int((e as InputEventKey).physical_keycode))
+	h.expect(peck_codes == [74], "Assigning peck to J rebinds it in the InputMap immediately")
+	var gm_script_k := load("res://scripts/game_manager.gd") as GDScript
+	var parsed_k: Variant = JSON.parse_string(FileAccess.get_file_as_string(str(gm_script_k.call("get_keybindings_config_path"))))
+	var peck_file: Array = (((parsed_k as Dictionary).get("keybindings", {}) as Dictionary).get("action_peck", []) as Array) if parsed_k is Dictionary else []
+	h.expect(peck_file.size() == 1 and int((peck_file[0] as Dictionary).get("physical_keycode", 0)) == 74, "Assigned peck key persisted to config.json immediately")
 
 	# Screen shake signal wiring sanity check.
 	gm.call("request_screen_shake", 8.0)

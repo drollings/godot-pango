@@ -22,7 +22,14 @@ const IW1 := 13
 const IH0 := 1
 const IH1 := 15
 
-static func generate_layout(seed_val: int, style: int = 0, diamond_count: int = 3, hatch_count: int = 4, min_e_marks: int = 5) -> PackedStringArray:
+## Minimum Manhattan spacing between diamond blocks for a round: grows with the
+## round (2 at rounds 1-2, +1 every two rounds, capped at 8) so higher rounds
+## spread the three diamonds further apart (placement still never puts a
+## diamond against a WALL or another block — see step 5).
+static func diamond_spacing_for_round(round_num: int) -> int:
+	return clampi(2 + maxi(0, round_num - 1) / 2, 2, 8)
+
+static func generate_layout(seed_val: int, style: int = 0, diamond_count: int = 3, hatch_count: int = 4, min_e_marks: int = 5, min_diamond_spacing: int = 2) -> PackedStringArray:
 	diamond_count = clampi(diamond_count, 0, GameConfig.MAX_DIAMOND_BLOCKS_PER_LEVEL)  ## Never more than 3 per level.
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_val
@@ -154,41 +161,66 @@ static func generate_layout(seed_val: int, style: int = 0, diamond_count: int = 
 	# Prefer existing 4-way crossroads first, then carve extra passage openings if needed.
 	node_pool.sort_custom(func(a, b): return _open_floor_sides(g, a) > _open_floor_sides(g, b))
 
-	for dc in node_pool:
-		if placed_d.size() >= diamond_count:
-			break
-		if Vector2(dc).distance_to(Vector2(p_cell)) < 2.5:
-			continue
-		# Never carve next to existing H hatch blocks (would make D touch H).
-		var touches_h := false
-		for d in GameConfig.DIRS:
-			var nb: Vector2i = dc + d
-			if nb.x <= IW0 - 1 or nb.x >= IW1 + 1 or nb.y <= IH0 - 1 or nb.y >= IH1 + 1:
-				continue
-			if g[nb.y][nb.x] == "H" or g[nb.y][nb.x] == "D":
-				touches_h = true
+	var spacing := maxi(2, min_diamond_spacing)
+	var attempt := 0
+	while placed_d.size() < diamond_count and spacing >= 2 and attempt < 10:
+		attempt += 1
+		if attempt > 1:
+			# Fresh greedy pass: clear prior placements and reshuffle the pool.
+			for prev_dc in placed_d:
+				g[prev_dc.y][prev_dc.x] = "."
+			placed_d.clear()
+			for i in range(node_pool.size() - 1, 0, -1):
+				var j2 := rng.randi_range(0, i)
+				var tmp2 := node_pool[i]
+				node_pool[i] = node_pool[j2]
+				node_pool[j2] = tmp2
+		for dc in node_pool:
+			if placed_d.size() >= diamond_count:
 				break
-		if touches_h:
-			continue
-		# Carve missing orthogonal passage neighbors (passages are even/odd or odd/even cells —
-		# never (even, even) pillars -> 1-wide walkway invariant preserved!).
-		for d in GameConfig.DIRS:
-			var nb: Vector2i = dc + d
-			if nb.x < IW0 or nb.x > IW1 or nb.y < IH0 or nb.y > IH1:
+			if Vector2(dc).distance_to(Vector2(p_cell)) < 2.5:
 				continue
-			if g[nb.y][nb.x] == "X":
-				g[nb.y][nb.x] = "."
-		# Verify all 4 orthogonal neighbors are pure '.' floor and none is WALL.
-		if _open_floor_sides(g, dc) != 4:
-			continue
-		g[dc.y][dc.x] = "D"
-		if _would_form_triple(g, dc):
-			g[dc.y][dc.x] = "."
-			continue
-		if not _all_markers_connected(g, p_cell):
-			g[dc.y][dc.x] = "."
-			continue
-		placed_d.append(dc)
+			# Never carve next to existing H hatch blocks (would make D touch H).
+			var touches_h := false
+			for d in GameConfig.DIRS:
+				var nb: Vector2i = dc + d
+				if nb.x <= IW0 - 1 or nb.x >= IW1 + 1 or nb.y <= IH0 - 1 or nb.y >= IH1 + 1:
+					continue
+				if g[nb.y][nb.x] == "H" or g[nb.y][nb.x] == "D":
+					touches_h = true
+					break
+			if touches_h:
+				continue
+			# Carve missing orthogonal passage neighbors (passages are even/odd or odd/even cells —
+			# never (even, even) pillars -> 1-wide walkway invariant preserved!).
+			for d in GameConfig.DIRS:
+				var nb: Vector2i = dc + d
+				if nb.x < IW0 or nb.x > IW1 or nb.y < IH0 or nb.y > IH1:
+					continue
+				if g[nb.y][nb.x] == "X":
+					g[nb.y][nb.x] = "."
+			# Verify all 4 orthogonal neighbors are pure '.' floor and none is WALL.
+			if _open_floor_sides(g, dc) != 4:
+				continue
+			g[dc.y][dc.x] = "D"
+			# Round spacing: keep diamonds at least `spacing` Manhattan cells apart.
+			var too_close := false
+			for pd in placed_d:
+				if absi(dc.x - pd.x) + absi(dc.y - pd.y) < spacing:
+					too_close = true
+					break
+			if too_close:
+				g[dc.y][dc.x] = "."
+				continue
+			if _would_form_triple(g, dc):
+				g[dc.y][dc.x] = "."
+				continue
+			if not _all_markers_connected(g, p_cell):
+				g[dc.y][dc.x] = "."
+				continue
+			placed_d.append(dc)
+		if placed_d.size() < diamond_count:
+			spacing -= 1  # relax one step and retry (carved passages persist safely)
 
 	# 6. Player P marker.
 	g[p_cell.y][p_cell.x] = "P"

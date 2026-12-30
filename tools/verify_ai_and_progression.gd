@@ -226,7 +226,7 @@ func _test_player_hit_respawn_and_gameover() -> void:
 	h.expect(b.player.invuln_timer > 1.5, "Respawned player granted spawn grace invulnerability (t=%.2f)" % b.player.invuln_timer)
 	h.expect(Vector2(b.player.pos).distance_to(Vector2(b.player_spawn)) < 1.5, "Player respawned at safe spawn point")
 
-	# Force second fatal hit -> game over at 0 lives & save.cfg persistence.
+	# Force second fatal hit -> game over at 0 lives & config-JSON persistence.
 	b.player.invuln_timer = 0.0
 	var killer := _make_hostile(b, b.player.get_reference_cell())
 	killer.pos = Vector2(b.player.pos)
@@ -235,10 +235,12 @@ func _test_player_hit_respawn_and_gameover() -> void:
 	h.expect_eq(gm.get("game_state"), &"game_over", "GameManager state transitioned to game_over")
 	h.expect(b.game_over_active, "Board marked game_over_active (halts further sim)")
 	h.expect(b.round_over == false, "Round did not falsely clear on game over")
-	h.expect(FileAccess.file_exists("user://save.cfg"), "High score save file user://save.cfg written")
-	var cfg_file := ConfigFile.new()
-	cfg_file.load("user://save.cfg")
-	h.expect_eq(int(cfg_file.get_value("pango", "high_score", 0)), int(gm.get("high_score")), "Persisted high_score in save.cfg matches GameManager.high_score")
+	var gm_script := load("res://scripts/game_manager.gd") as GDScript
+	var cfg_path := str(gm_script.call("get_keybindings_config_path"))
+	h.expect(FileAccess.file_exists(cfg_path), "High score written to OS config JSON (godot-pango/config.json)")
+	var parsed_cfg: Variant = JSON.parse_string(FileAccess.get_file_as_string(cfg_path))
+	var settings_cfg: Dictionary = ((parsed_cfg as Dictionary).get("settings", {}) as Dictionary) if parsed_cfg is Dictionary else {}
+	h.expect_eq(int(settings_cfg.get("high_score", 0)), int(gm.get("high_score")), "Persisted settings.high_score in config JSON matches GameManager.high_score")
 
 	# High score reload round-trip on GameManager.
 	var disk_hs := int(gm.get("high_score"))

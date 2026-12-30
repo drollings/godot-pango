@@ -1,7 +1,7 @@
 extends Node
 
 ## GameManager — autoload singleton owning run state (score, high score, lives,
-## round number), settings persistence (`user://save.cfg`), input map defaults &
+## round number), unified OS-config JSON persistence (settings + keybindings), input map defaults &
 ## keybinding persistence, and the high-level GameStateMachine.
 ##
 ## Mirrors the reference project's GameManager conventions (autoload singleton,
@@ -18,7 +18,7 @@ signal player_destroyed
 signal game_state_changed(state_name: StringName)
 signal diamond_bonus_awarded(points: int)
 
-const SAVE_PATH := "user://save.cfg"
+const SAVE_PATH := "user://save.cfg"  ## Legacy settings file (migration source only; settings now live in the OS config JSON).
 const LEGACY_KEYBINDINGS_CFG := "user://keybindings.cfg"
 const CONFIG_SUBDIR := "godot-pango"
 const CONFIG_FILENAME := "config.json"
@@ -199,21 +199,61 @@ func toggle_mute_sfx() -> bool:
 	return sound_fx_volume <= 0.001
 
 # ---------------------------------------------------------------------------
-# Persistence (`user://save.cfg` for score & audio/rules settings)
+# Persistence: game settings AND keybindings share ONE OS config JSON file
+# (see get_keybindings_config_path): {"app", "version", "keybindings", "settings"}.
+# save_game()/save_keybindings() each merge their section into the existing
+# payload so neither overwrites the other. Legacy user://save.cfg is read once
+# as a migration source when the JSON has no "settings" yet.
 # ---------------------------------------------------------------------------
 
+func _read_config_payload() -> Dictionary:
+	var path := get_keybindings_config_path()
+	if FileAccess.file_exists(path):
+		var f := FileAccess.open(path, FileAccess.READ)
+		if f != null:
+			var raw := f.get_as_text()
+			f.close()
+			var parsed: Variant = JSON.parse_string(raw)
+			if parsed is Dictionary:
+				return parsed as Dictionary
+	return {}
+
+func _write_config_payload(payload: Dictionary) -> void:
+	payload["app"] = "pango"
+	payload["version"] = 1
+	var abs_path := ProjectSettings.globalize_path(get_keybindings_config_path())
+	DirAccess.make_dir_recursive_absolute(abs_path.get_base_dir())
+	var f := FileAccess.open(abs_path, FileAccess.WRITE)
+	if f != null:
+		f.store_string(JSON.stringify(payload, "\t", true) + "\n")
+		f.close()
+	else:
+		push_warning("GameManager: could not write config to %s" % abs_path)
+
 func save_game() -> void:
-	var cfg := ConfigFile.new()
-	cfg.set_value("pango", "high_score", high_score)
-	cfg.set_value("pango", "sound_fx_volume", sound_fx_volume)
-	cfg.set_value("pango", "music_volume", music_volume)
-	cfg.set_value("pango", "stun_enabled_global", stun_enabled_global)
-	cfg.save(SAVE_PATH)
+	var payload := _read_config_payload()
+	payload["settings"] = {
+		"high_score": high_score,
+		"sound_fx_volume": sound_fx_volume,
+		"music_volume": music_volume,
+		"stun_enabled_global": stun_enabled_global,
+	}
+	_write_config_payload(payload)
 
 func save_high_score() -> void:
 	save_game()
 
 func load_game() -> void:
+	var payload := _read_config_payload()
+	var settings: Variant = payload.get("settings", null)
+	if settings is Dictionary:
+		var sd := settings as Dictionary
+		high_score = maxi(0, int(sd.get("high_score", 0)))
+		sound_fx_volume = clampf(float(sd.get("sound_fx_volume", 0.8)), 0.0, 1.0)
+		music_volume = clampf(float(sd.get("music_volume", 0.35)), 0.0, 1.0)
+		stun_enabled_global = bool(sd.get("stun_enabled_global", true))
+		return
+	# Legacy migration: read user://save.cfg once, then persist into the JSON.
 	var cfg := ConfigFile.new()
 	if cfg.load(SAVE_PATH) != OK:
 		return
@@ -221,6 +261,7 @@ func load_game() -> void:
 	sound_fx_volume = clampf(float(cfg.get_value("pango", "sound_fx_volume", 0.8)), 0.0, 1.0)
 	music_volume = clampf(float(cfg.get_value("pango", "music_volume", 0.35)), 0.0, 1.0)
 	stun_enabled_global = bool(cfg.get_value("pango", "stun_enabled_global", true))
+	save_game()
 
 # ---------------------------------------------------------------------------
 # Input map structure (reference-compatible actions + discrete grid actions)
@@ -285,9 +326,11 @@ func _ensure_default_input_actions() -> void:
 			for ev in default_events_for(action):
 				InputMap.action_add_event(action, ev)
 
-## OS-appropriate keybindings file: on Linux ~/.config/godot-pango/config.json
-## (honors XDG_CONFIG_HOME), on macOS ~/Library/Application Support/godot-pango/config.json,
-## on Windows %APPDATA%/godot-pango/config.json. Stored as plain JSON.
+## OS-appropriate unified config file (keybindings + game settings) as plain JSON:
+## Linux ~/.config/godot-pango/config.json (honors XDG_CONFIG_HOME),
+## macOS ~/Library/Application Support/godot-pango/config.json,
+## Windows %APPDATA%/godot-pango/config.json,
+## Android <OS.get_data_dir()>/godot-pango/config.json (app-private data dir).
 static func get_keybindings_config_path() -> String:
 	var base := ""
 	match OS.get_name():
@@ -297,6 +340,8 @@ static func get_keybindings_config_path() -> String:
 			base = OS.get_environment("APPDATA")
 			if base == "":
 				base = OS.get_environment("HOME").path_join("AppData/Roaming")
+		"Android":
+			base = OS.get_data_dir()
 		_:
 			# Linux and other Unix-like OSes
 			var xdg := OS.get_environment("XDG_CONFIG_HOME")
@@ -309,36 +354,28 @@ static func get_keybindings_config_path() -> String:
 	return base.path_join(CONFIG_SUBDIR).path_join(CONFIG_FILENAME)
 
 func _load_keybindings() -> void:
-	# 1) Preferred OS config JSON.
-	var json_path := get_keybindings_config_path()
-	if FileAccess.file_exists(json_path):
-		var f := FileAccess.open(json_path, FileAccess.READ)
-		if f != null:
-			var raw := f.get_as_text()
-			f.close()
-			var parsed: Variant = JSON.parse_string(raw)
-			if parsed is Dictionary:
-				var data: Dictionary = parsed as Dictionary
-				var kb: Variant = data.get("keybindings", null)
-				if kb is Dictionary:
-					var applied := false
-					for action_name in RE_BINDABLE_ACTIONS:
-						var src_name := action_name
-						if action_name == "action_peck" and not (kb as Dictionary).has(action_name) and (kb as Dictionary).has("action_kick"):
-							src_name = "action_kick"  ## Legacy saved keybinding migration.
-						if not (kb as Dictionary).has(src_name):
-							continue
-						var arr: Variant = (kb as Dictionary)[src_name]
-						if arr is Array and not (arr as Array).is_empty():
-							var key_dicts: Array = []
-							for entry in (arr as Array):
-								if entry is Dictionary:
-									key_dicts.append(entry)
-							if not key_dicts.is_empty():
-								_apply_saved_key_dicts(action_name, key_dicts)
-								applied = true
-					if applied:
-						return
+	# 1) Preferred OS config JSON (unified payload shared with game settings).
+	var data := _read_config_payload()
+	var kb: Variant = data.get("keybindings", null)
+	if kb is Dictionary:
+		var applied := false
+		for action_name in RE_BINDABLE_ACTIONS:
+			var src_name := action_name
+			if action_name == "action_peck" and not (kb as Dictionary).has(action_name) and (kb as Dictionary).has("action_kick"):
+				src_name = "action_kick"  ## Legacy saved keybinding migration.
+			if not (kb as Dictionary).has(src_name):
+				continue
+			var arr: Variant = (kb as Dictionary)[src_name]
+			if arr is Array and not (arr as Array).is_empty():
+				var key_dicts: Array = []
+				for entry in (arr as Array):
+					if entry is Dictionary:
+						key_dicts.append(entry)
+				if not key_dicts.is_empty():
+					_apply_saved_key_dicts(action_name, key_dicts)
+					applied = true
+		if applied:
+			return
 	# 2) Legacy user://keybindings.cfg fallback (migrated on next explicit save).
 	var cfg := ConfigFile.new()
 	if cfg.load(LEGACY_KEYBINDINGS_CFG) == OK:
@@ -394,7 +431,7 @@ func rebind_action_key(action_name: String, ke: InputEventKey) -> void:
 	new_ev.keycode = ke.keycode
 	InputMap.action_add_event(action_name, new_ev)
 
-## Saves keybindings as JSON to the OS-appropriate config path (~/.config/godot-pango/config.json on Linux).
+## Saves keybindings into the unified OS config JSON (merged with settings).
 func save_keybindings() -> void:
 	var kb: Dictionary = {}
 	for action_name in RE_BINDABLE_ACTIONS:
@@ -405,20 +442,9 @@ func save_keybindings() -> void:
 				key_arr.append({"physical_keycode": ke.physical_keycode, "keycode": ke.keycode})
 		if not key_arr.is_empty():
 			kb[action_name] = key_arr
-	var payload := {
-		"app": "pango",
-		"version": 1,
-		"keybindings": kb,
-	}
-	var path := get_keybindings_config_path()
-	var abs_path := ProjectSettings.globalize_path(path)
-	DirAccess.make_dir_recursive_absolute(abs_path.get_base_dir())
-	var f := FileAccess.open(abs_path, FileAccess.WRITE)
-	if f != null:
-		f.store_string(JSON.stringify(payload, "\t", true) + "\n")
-		f.close()
-	else:
-		push_warning("GameManager: could not write keybindings config to %s" % abs_path)
+	var payload := _read_config_payload()  # preserve any "settings" section
+	payload["keybindings"] = kb
+	_write_config_payload(payload)
 
 func reset_keybindings_to_default() -> void:
 	for action_name in RE_BINDABLE_ACTIONS:

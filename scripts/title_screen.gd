@@ -125,16 +125,16 @@ func _build_main_menu() -> void:
 	_content.add_child(gem_tr)
 
 	# Menu buttons
-	_add_button("(S) START GAME", Vector2(220, 230), _do_start, GameConfig.COLOR_HUD_GREEN, 26)
+	_add_button("(%s) START GAME" % UIKit.action_primary_key_name("action_peck"), Vector2(220, 230), _do_start, GameConfig.COLOR_HUD_GREEN, 26)
 
-	_add_button("(C) CONFIGURE", Vector2(220, 308), func(): current_mode = Mode.CONFIGURE; _rebuild_content(), GameConfig.COLOR_HUD_ACCENT, 22)
-	_add_button("(K) KEY LAYOUTS", Vector2(220, 380), func(): current_mode = Mode.KEYS; _rebuild_content(), GameConfig.COLOR_HUD_ACCENT, 22)
+	_add_button("(1) CONFIGURE", Vector2(220, 308), func(): current_mode = Mode.CONFIGURE; _rebuild_content(), GameConfig.COLOR_HUD_ACCENT, 22)
+	_add_button("(2) KEY LAYOUTS", Vector2(220, 380), func(): current_mode = Mode.KEYS; _rebuild_content(), GameConfig.COLOR_HUD_ACCENT, 22)
 
 	var wname := "Windowed"
 	var gfx = GameConfig.gfx()
 	if gfx != null:
 		wname = gfx.call("get_window_mode_name")
-	_add_button("(W) WINDOW: " + wname.to_upper(), Vector2(220, 452), _cycle_window_mode, GameConfig.COLOR_HUD_TEXT, 21)
+	_add_button("(3) WINDOW: " + wname.to_upper(), Vector2(220, 452), _cycle_window_mode, GameConfig.COLOR_HUD_TEXT, 21)
 
 	_add_button("(ESC) QUIT", Vector2(220, 550), _quit_game, GameConfig.COLOR_HUD_RED, 22)
 
@@ -157,17 +157,15 @@ func _build_configure_menu() -> void:
 	var mus_v := float(gm.get("music_volume")) if gm != null else 0.4
 	var stun_on := bool(gm.get("stun_enabled_global")) if gm != null else true
 
-	_add_button("SFX VOLUME: %d%%   (S)" % int(roundf(sfx_v * 100.0)), Vector2(220, 78), _cycle_sfx_volume, GameConfig.COLOR_HUD_TEXT, 21)
-	_add_button("MUSIC VOLUME: %d%%   (M)" % int(roundf(mus_v * 100.0)), Vector2(220, 152), _cycle_music_volume, GameConfig.COLOR_HUD_TEXT, 21)
-	_add_button("SHATTER STUN: %s   (V)" % ("ON" if stun_on else "OFF"), Vector2(220, 226), _toggle_stun_rule, GameConfig.COLOR_HUD_GREEN, 21)
+	_add_button("(1) SFX VOLUME:   %d%%" % int(roundf(sfx_v * 100.0)), Vector2(220, 78), _cycle_sfx_volume, GameConfig.COLOR_HUD_TEXT, 21)
+	_add_button("(2) MUSIC VOLUME: %d%%" % int(roundf(mus_v * 100.0)), Vector2(220, 152), _cycle_music_volume, GameConfig.COLOR_HUD_TEXT, 21)
+	_add_button("(3) SHATTER STUN: %s" % ("ON" if stun_on else "OFF"), Vector2(220, 226), _toggle_stun_rule, GameConfig.COLOR_HUD_GREEN, 21)
 
 	var wname := "Windowed"
 	var gfx = GameConfig.gfx()
 	if gfx != null:
 		wname = gfx.call("get_window_mode_name")
-	_add_button("WINDOW: " + wname.to_upper() + "   (W)", Vector2(220, 300), _cycle_window_mode, GameConfig.COLOR_HUD_ACCENT, 21)
-
-	_add_button("BACK TO TITLE   (Q / ESC)", Vector2(220, 408), _show_main, GameConfig.COLOR_HUD_GOLD, 21)
+	_add_button("(ESC) BACK TO TITLE", Vector2(220, 408), _show_main, GameConfig.COLOR_HUD_GOLD, 21)
 
 func _build_keys_menu() -> void:
 	_title_label.text = "KEY LAYOUTS"
@@ -198,8 +196,8 @@ func _build_keys_menu() -> void:
 		btn.position.x = (_content.size.x - btn.size.x) * 0.5
 		_content.add_child(btn)
 
-	_add_button("(R) RESET DEFAULTS", Vector2(220, 412), _reset_keys, GameConfig.COLOR_HUD_ACCENT, 19)
-	_add_button("(Q) SAVE & BACK", Vector2(220, 478), func(): _save_and_back(), GameConfig.COLOR_HUD_GREEN, 19)
+	_add_button("(0) RESET DEFAULTS", Vector2(220, 412), _reset_keys, GameConfig.COLOR_HUD_ACCENT, 19)
+	_add_button("(ESC) SAVE & BACK", Vector2(220, 478), func(): _save_and_back(), GameConfig.COLOR_HUD_GREEN, 19)
 	_show_status("Click a row or press 1-5, then press the new key. ESC cancels.")
 	# Show OS-appropriate config file location (e.g. ~/.config/godot-pango/config.json on Linux).
 	var gm_script := load("res://scripts/game_manager.gd") as GDScript
@@ -210,11 +208,7 @@ func _build_keys_menu() -> void:
 	_content.add_child(UIKit.make_label("Config: " + p, Vector2(40, 534), 14, GameConfig.COLOR_HUD_ACCENT, HORIZONTAL_ALIGNMENT_CENTER, _content.size.x - 80.0, 2, 28))
 
 func _primary_key_name(action_name: String) -> String:
-	var evts := InputMap.action_get_events(action_name)
-	for e in evts:
-		if e is InputEventKey:
-			return _key_display(e as InputEventKey)
-	return "?"
+	return UIKit.action_primary_key_name(action_name)
 
 func _key_display(e: InputEventKey) -> String:
 	var code := e.physical_keycode if e.physical_keycode != 0 else e.keycode
@@ -319,6 +313,12 @@ func _quit_game() -> void:
 # ---------------------------------------------------------------------------
 
 func _input(event: InputEvent) -> void:
+	# The peck action (whatever key/button it is bound to) starts the game from
+	# the title screen, replacing Enter. Works for keyboard and gamepad alike.
+	if current_mode == Mode.MAIN and not waiting_for_key and event.is_action_pressed("action_peck"):
+		_do_start()
+		_consume_input_event()
+		return
 	if not (event is InputEventKey):
 		return
 	var ke := event as InputEventKey
@@ -345,19 +345,20 @@ func _input(event: InputEvent) -> void:
 			_handle_keys_input(ke)
 
 func _handle_main_input(ke: InputEventKey) -> void:
+	# Enter/Space no longer start: the rebindable peck action starts (see _input).
 	match ke.keycode:
-		KEY_S, KEY_ENTER, KEY_KP_ENTER, KEY_SPACE:
+		KEY_S:
 			_do_start()
 			_consume_input_event()
-		KEY_C:
+		KEY_1:
 			current_mode = Mode.CONFIGURE
 			_rebuild_content()
 			_consume_input_event()
-		KEY_K:
+		KEY_2:
 			current_mode = Mode.KEYS
 			_rebuild_content()
 			_consume_input_event()
-		KEY_W:
+		KEY_3:
 			_cycle_window_mode()
 			_consume_input_event()
 		KEY_ESCAPE:
@@ -366,33 +367,30 @@ func _handle_main_input(ke: InputEventKey) -> void:
 
 func _handle_configure_input(ke: InputEventKey) -> void:
 	match ke.keycode:
-		KEY_Q, KEY_ESCAPE:
+		KEY_ESCAPE:
 			_title_label.text = "PANGO"
 			_show_main()
 			_consume_input_event()
-		KEY_S:
+		KEY_1:
 			_cycle_sfx_volume()
 			_consume_input_event()
-		KEY_M:
+		KEY_2:
 			_cycle_music_volume()
 			_consume_input_event()
-		KEY_V:
+		KEY_3:
 			_toggle_stun_rule()
-			_consume_input_event()
-		KEY_W:
-			_cycle_window_mode()
 			_consume_input_event()
 
 func _handle_keys_input(ke: InputEventKey) -> void:
 	match ke.keycode:
-		KEY_Q, KEY_ESCAPE:
+		KEY_ESCAPE:
 			_title_label.text = "PANGO"
 			_show_main()
 			_consume_input_event()
 		KEY_ENTER, KEY_KP_ENTER:
 			_save_and_back()
 			_consume_input_event()
-		KEY_R:
+		KEY_0:
 			_reset_keys()
 			_consume_input_event()
 		KEY_1, KEY_2, KEY_3, KEY_4, KEY_5:
@@ -407,13 +405,14 @@ func _assign_key(ke: InputEventKey) -> void:
 	var gm = GameConfig.gm()
 	if gm != null:
 		gm.call("rebind_action_key", selected_action, ke)
+		gm.call("save_keybindings")  # Persist immediately: leaving via Q/Esc must not lose the custom key.
 	else:
 		InputMap.action_erase_events(selected_action)
 		InputMap.action_add_event(selected_action, ke)
 	waiting_for_key = false
 	selected_action = ""
 	_rebuild_content()
-	_show_status("Key updated! Press ENTER or click Save & Back to persist.")
+	_show_status("Key updated and saved!")
 
 func _consume_input_event() -> void:
 	var vp := get_viewport()

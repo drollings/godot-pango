@@ -91,6 +91,18 @@ static func make_icon_rect(sprite_name: String, min_size: Vector2, pos: Vector2 
 		tr.size = min_size
 	return tr
 
+## Display name of the first keyboard key bound to an action (e.g. "Space"),
+## for menu labels that follow the player's configured keys. Falls back to the
+## uppercased action name when no keyboard event is bound.
+static func action_primary_key_name(action_name: String) -> String:
+	for e in InputMap.action_get_events(action_name):
+		if e is InputEventKey:
+			var ke := e as InputEventKey
+			var code := ke.physical_keycode if ke.physical_keycode != 0 else ke.keycode
+			if code != 0:
+				return OS.get_keycode_string(code)
+	return action_name.trim_prefix("action_").to_upper()
+
 static func make_bar(rect: Rect2, bg: Color, border: Color) -> Dictionary:
 	var bg_rect := ColorRect.new()
 	bg_rect.position = rect.position

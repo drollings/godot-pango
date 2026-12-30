@@ -123,7 +123,7 @@ func _test_enum_and_layouts() -> void:
 	h.expect_eq(GridBoard.TileType.DIAMOND_BLOCK, Block.Kind.DIAMOND, "TileType.DIAMOND_BLOCK matches Block.Kind.DIAMOND")
 
 	var checked := 0
-	for rn in range(1, 16):
+	for rn in range(1, 19):
 		var cfg := LevelCatalog.get_round_config(rn)
 		h.expect(cfg != null, "Round %d config loads" % rn)
 		if cfg == null:
@@ -180,8 +180,15 @@ func _test_enum_and_layouts() -> void:
 		h.expect(dias.size() <= GameConfig.MAX_DIAMOND_BLOCKS_PER_LEVEL, "Round %d: never more than 3 diamond blocks (%d)" % [rn, dias.size()])
 		if cfg.diamond_behavior == LevelConfig.DiamondBehavior.SLIDE_AND_ALIGN_BONUS:
 			h.expect(dias.size() == 3 and cfg.diamond_align_count == 3, "Round %d: exactly 3 diamonds for align bonus" % rn)
+		# Higher rounds spread the three diamonds further apart (still never against walls, checked above).
+		if dias.size() >= 2:
+			var min_dia_dist := 999
+			for di in range(dias.size()):
+				for dj in range(di + 1, dias.size()):
+					min_dia_dist = mini(min_dia_dist, absi(dias[di].x - dias[dj].x) + absi(dias[di].y - dias[dj].y))
+			h.expect(min_dia_dist >= MazeBuilder.diamond_spacing_for_round(rn), "Round %d: diamonds spread >= %d cells apart (min %d)" % [rn, MazeBuilder.diamond_spacing_for_round(rn), min_dia_dist])
 		checked += 1
-	h.expect_eq(checked, 15, "Checked all 10 handcrafted + 5 procedural endless rounds")
+	h.expect_eq(checked, 18, "Checked all 14 handcrafted + 4 procedural endless rounds")
 
 	var c := LevelConfig.new()
 	c.combo_score_table = [400, 800, 1600]
@@ -631,11 +638,26 @@ func _test_peck_crush_and_wall_stun() -> void:
 	b.player.reset_for_spawn(Vector2i(1, 8), 5.0)
 	b.player.use_virtual_input = true
 	b.player.trigger_virtual_peck(Vector2i.LEFT)  # target cell (0,8) is the border WALL
+	# Seed the 10% wall-kick quota risk to hit on this kick.
+	var quota_before := b.quota_total
+	var pending_before := b.pending_spawn_budget
+	var seed_try_c := 1
+	var probe_c := RandomNumberGenerator.new()
+	while true:
+		probe_c.seed = seed_try_c
+		if probe_c.randf() < 0.10:
+			break
+		seed_try_c += 1
+	b.rng.seed = seed_try_c
 	_step(b, 0.05)
 	h.expect(b.player.peck_anim_timer > 0.0, "Direct wall peck plays the peck animation")
 	h.expect(b._wall_shake_time_left > 0.0, "Direct wall peck starts the wall wave-shake")
 	h.expect_eq(bee_left_c.state, Enemy.State.STUNNED, "Bee next to the kicked LEFT section IS stunned when player kicks the wall directly (period)")
 	h.expect(bee_wall_c.state != Enemy.State.STUNNED, "Bee next to RIGHT section is NOT stunned by a LEFT wall kick")
+	h.expect_eq(b.quota_total, quota_before + GameConfig.WALL_KICK_BONUS_BEES, "Wall kick risk (10%, seeded hit) added 2 bees to the quota")
+	h.expect_eq(b.pending_spawn_budget, pending_before + GameConfig.WALL_KICK_BONUS_BEES, "Wall kick risk added 2 to the pending spawn budget")
+	h.expect(bee_left_c.angry and bee_wall_c.angry and bee_inner_c.angry, "Wall kick makes the bees mad (shared hive anger on all bees)")
+	h.expect_eq(b.bee_madness, 1, "First wall kick raises hive madness to 1")
 	h.expect(bee_inner_c.state != Enemy.State.STUNNED, "Bee away from walls is NOT stunned by direct wall kick")
 	# Only the kicked side (LEFT border, impact (0,8)) shakes; other edges stay still.
 	h.expect(b._wall_shake_offset(Vector2i(0, 8)) != Vector2.ZERO, "Kicked LEFT wall side shakes at the impact cell")
@@ -686,6 +708,18 @@ func _test_keybind_config_json() -> void:
 	h.expect(has_j, "Custom keybinding (J) loaded back from OS config JSON into InputMap")
 	h.expect(kept_joypad, "Gamepad button bindings preserved alongside custom keyboard key")
 
+	# Game settings share the same JSON payload (merged; keybindings preserved).
+	gm.set("sound_fx_volume", 0.33)
+	gm.call("save_game")
+	var text2 := FileAccess.get_file_as_string(cfg_path)
+	var parsed2: Variant = JSON.parse_string(text2)
+	var settings2: Variant = (parsed2 as Dictionary).get("settings", null) if parsed2 is Dictionary else null
+	h.expect(settings2 is Dictionary and is_equal_approx(float((settings2 as Dictionary).get("sound_fx_volume", 0.0)), 0.33), "Game settings saved into OS config JSON settings section")
+	h.expect((parsed2 as Dictionary).has("keybindings"), "Saving settings preserves the keybindings section in the same JSON")
+	gm.set("sound_fx_volume", 0.9)
+	gm.call("load_game")
+	h.expect_near(float(gm.get("sound_fx_volume")), 0.33, 0.0001, "load_game restores settings from OS config JSON")
+
 	# Legacy migration: a JSON file keyed by the old action_kick name loads onto action_peck.
 	var legacy_payload := {"app": "pango", "version": 1, "keybindings": {"action_kick": [{"physical_keycode": KEY_J, "keycode": KEY_J}]}}
 	var lf := FileAccess.open(cfg_path, FileAccess.WRITE)
@@ -701,6 +735,7 @@ func _test_keybind_config_json() -> void:
 
 	# Restore default InputMap in memory only; harness restores original file contents after suite.
 	_reset_peck_events_in_memory(gm)
+	h.expect_eq(UIKit.action_primary_key_name("action_peck"), OS.get_keycode_string(KEY_SPACE), "Menu labels show the configured peck key (Space by default)")
 
 func _erase_key_events_only(action_name: String) -> void:
 	var keep: Array[InputEvent] = []
@@ -922,6 +957,16 @@ func _test_block_damage_and_anger() -> void:
 	chase_bee.move_t = 0.0
 	chase_bee.bonk_cooldown = 0.0
 	chase_bee.angry = true
+	b.bees_angry = true
+	b.bee_madness = 6  # high madness -> chase-bonk chance 0.95 (seeded roll below succeeds)
+	var seed_try_f := 1
+	var probe_f := RandomNumberGenerator.new()
+	while true:
+		probe_f.seed = seed_try_f
+		if probe_f.randf() < 0.95:
+			break
+		seed_try_f += 1
+	b.rng.seed = seed_try_f
 	if chase_bee.fsm.current_key != &"chase":
 		chase_bee.fsm.transition_to(&"chase")
 	_step(b, 0.35)

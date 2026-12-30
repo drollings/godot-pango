@@ -62,7 +62,7 @@ func _build() -> void:
 	_add_line(stats_panel, "BEST PECK CHAIN", "x%d" % maxi(1, best_chain), 98, 19, GameConfig.COLOR_HUD_GOLD)
 	_add_line(stats_panel, "DIAMOND BONUSES", "%d" % dia, 140, 19, GameConfig.COLOR_HUD_ACCENT)
 
-	var again_btn := UIKit.make_button("(R / ENTER) PLAY AGAIN", Rect2(110, 536, 460, 60), 23, GameConfig.COLOR_HUD_GREEN, func():
+	var again_btn := UIKit.make_button("(%s) PLAY AGAIN" % UIKit.action_primary_key_name("action_peck"), Rect2(110, 536, 460, 60), 23, GameConfig.COLOR_HUD_GREEN, func():
 		_restart()
 	)
 	card.add_child(again_btn)
@@ -93,7 +93,9 @@ func _to_title() -> void:
 	emit_signal("back_to_title")
 
 func _input(event: InputEvent) -> void:
-	if event.is_action_pressed("ui_accept"):
+	# The peck action (whatever key/button it is bound to) plays again,
+	# replacing R/Enter/ui_accept. Works for keyboard and gamepad alike.
+	if event.is_action_pressed("action_peck"):
 		_restart()
 		_consume_input_event()
 		return
@@ -101,9 +103,6 @@ func _input(event: InputEvent) -> void:
 		var ke := event as InputEventKey
 		if ke.pressed and not ke.is_echo():
 			match ke.keycode:
-				KEY_ENTER, KEY_KP_ENTER, KEY_SPACE, KEY_R, KEY_Z, KEY_X:
-					_restart()
-					_consume_input_event()
 				KEY_Q, KEY_ESCAPE:
 					_to_title()
 					_consume_input_event()

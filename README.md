@@ -31,7 +31,7 @@ Open `project.godot` in Godot and press **F5** to play in the editor. Main scene
 | **R** (`restart`) | Instant restart of run |
 | **F9** | Debug HUD (enemy FSM state labels + JSON event logging) |
 | **F11** | Toggle fullscreen |
-| **Title screen:** `S`/`Enter` start, `C` configure (volumes, stun rule, window mode), `K` key layouts (rebind keys), `W` window mode, `Esc` quit | |
+| **Title screen:** peck key / `S` start (labels show the configured peck key, `Space` by default; `Enter` no longer starts), `1` configure, `2` key layouts, `3` window mode, `Esc` quit. **Game Over:** peck plays again (replaces `R`/`Enter`); **Round Clear:** peck starts the next round | |
 
 ### Peck vs. Push vs. Crush Rules
 - **Peck sends blocks flying:** a pecked block with open corridor space slides at `slide_speed` along the row/column until it hits a wall/boundary or another block, crushing every bee it overlaps along the way (`combo_score_table` escalates per kill in the same peck: `400, 800, 1600, ...` by default, with brief hit-stop and rising SFX pitch on multi-pecks).
@@ -39,13 +39,13 @@ Open `project.godot` in Godot and press **F5** to play in the editor. Main scene
 - **Pecking a block that has nowhere to go crushes it:** if `target + dir` is immediately blocked by a `WALL`, map edge, or another block, the pecked block itself is crushed/cracked (`block_durability` 1 = shatters immediately; 2 = first peck cracks it, second crushes). The obstacle behind it is untouched.
 - **Slow push into a bee (always shoved away):** pushing a block slowly into a bee **always shoves the bee away** — first **backwards relative to the bee's own facing** (`-bee.facing`, sliding smoothly one cell into open floor), and if that cell is occupied, **away from the block** along the push direction. Only when there is **no empty space** in either direction (wall, block, another bee, map edge) is the bee **squished** — awarded the same crush points, VFX and SFX as a block squish. (Telegraphing bees are shoved when possible but cannot be squished until hatched.)
 - **Walking over stunned bees:** Pango walking over (touching) a `STUNNED` bee **squishes** it, using the exact same crush score/VFX/SFX path as a block squish (`get_combo_points(1)`).
-- **Wall vibration stun (facing + section-scoped):** the player must be **facing the wall section** to kick it — pecking the wall directly, or pecking a normal block backed against that wall while facing it. The wall is four sections (top/bottom/left/right): **only the kicked section visibly shakes** in a wave rippling outward from the impact point (the other three edges stay still; `trigger_wall_vibration`, `WALL_SHAKE_DURATION`, per-cell pinstripe offsets in `GridBoard._draw`), and **only bees next to that section are stunned — period**: no distance limit along the section and no post-stun immunity grace. Bees next to other sections (or no wall) are unaffected, and telegraphing bees cannot be stunned. Pecking a block backed by another block (not a map wall) crushes the kicked block with **no** wall vibration.
+- **Wall vibration stun (facing + section-scoped):** the player must be **facing the wall section** to kick it — pecking the wall directly, or pecking a normal block backed against that wall while facing it. The wall is four sections (top/bottom/left/right): **only the kicked section visibly shakes** in a wave rippling outward from the impact point (the other three edges stay still; `trigger_wall_vibration`, `WALL_SHAKE_DURATION`, per-cell pinstripe offsets in `GridBoard._draw`), and **only bees next to that section are stunned — period**: no distance limit along the section and no post-stun immunity grace. Bees next to other sections (or no wall) are unaffected, and telegraphing bees cannot be stunned. Kicking the wall is also **risky**: a **10% chance** it adds **2 bees to the quota** (more reinforcements coming), and it always **makes the bees mad** (+1 hive madness per wall kick, shared) — the madder the hive, the more likely angry chasers are to bonk through blocks toward the player. Pecking a block backed by another block (not a map wall) crushes the kicked block with **no** wall vibration.
 - **Block breakage %:** block integrity is `block_durability × 100%`. A peck that finds a block blocked from flying deals **100% breakage in round 1** (one kick breaks it) and **70% per kick from round 2 on** (first kick cracks it to 30% HP, second breaks it). Angry-bee bonks deal 30% (below).
 - **Angry bees:** bees can become **angry** (hot-orange flush, angry brows/frown; burnt-orange back stripes) — when a bee **cannot find a path to the player** for 2s (sealed off by blocks/walls), or on a **20% chance when another bee is squished**, or a flat **1% chance per second** of non-paused level time (rolled per bee, seeded). An angry bee **bonks** adjacent blocks for **30% damage** instead of digging when trapped, and an angry bee **chasing** the player may bonk through a blocking block toward them. Anger is **shared hive-wide** (angering one bee angers them all) and **destroying blocks does not calm the bees** — it only clears on respawn/level restart.
 - **Push sounds:** starting a slow push plays only a **short, faint rustle/grind** (`RUSTLE`); landing is silent unless the settled block **presses against another rock/wall ahead**, which adds a little rock-on-rock bump (`BUMP`).
 
 ### Diamond Blocks (`LevelConfig.diamond_behavior`) — Never Spawn Against Walls
-Every `DIAMOND_BLOCK` spawns with **all 4 orthogonal neighbors on open floor** (never adjacent to a `WALL` or touching another block), and **there are never more than 3 diamond blocks in a level** (`GameConfig.MAX_DIAMOND_BLOCKS_PER_LEVEL`, enforced in `MazeBuilder`, endless generation, layout parsing — extra `D` cells parse as floor — and at spawn time). Diamonds **may not be pushed**: walking into one only bumps it; they can only be **pecked and sent flying**. Diamond blocks are also only ever regrown as normal `BLOCK`s.
+Every `DIAMOND_BLOCK` spawns with **all 4 orthogonal neighbors on open floor** (never adjacent to a `WALL` or touching another block), and **there are never more than 3 diamond blocks in a level** (`GameConfig.MAX_DIAMOND_BLOCKS_PER_LEVEL`, enforced in `MazeBuilder`, endless generation, layout parsing — extra `D` cells parse as floor — and at spawn time). Diamonds **may not be pushed**: walking into one only bumps it; they can only be **pecked and sent flying**. On higher rounds the three diamonds spawn progressively **further apart** (minimum Manhattan spacing grows from 2 cells on round 1 to 8 by round 13+, still never against a wall; `MazeBuilder.diamond_spacing_for_round`). Diamond blocks are also only ever regrown as normal `BLOCK`s.
 
 | Mode | Rule (summarized live on HUD right card via `get_diamond_rule_summary()`) | Rounds |
 |------|----------|--------|
@@ -93,13 +93,14 @@ Both Pango and bees choose an upright screen-space view from `facing` (`get_view
 
 ---
 
-## Keystroke Configuration Storage (OS-Appropriate JSON)
+## Settings & Keystroke Configuration Storage (OS-Appropriate JSON)
 
-Keyboard bindings are saved as plain **JSON** to an OS-appropriate per-app config location:
+Game settings (high score, volumes, stun rule) and keyboard bindings share one plain-**JSON** file at an OS-appropriate per-app config location:
 
 - **Linux / Unix:** `~/.config/godot-pango/config.json` (honors `XDG_CONFIG_HOME` if set: `$XDG_CONFIG_HOME/godot-pango/config.json`)
 - **macOS:** `~/Library/Application Support/godot-pango/config.json`
 - **Windows:** `%APPDATA%\godot-pango\config.json`
+- **Android:** `<OS.get_data_dir()>/godot-pango/config.json` (app-private data dir)
 
 Resolved by `GameManager.get_keybindings_config_path()`. Example file contents:
 
@@ -114,11 +115,17 @@ Resolved by `GameManager.get_keybindings_config_path()`. Example file contents:
 			{ "keycode": 0, "physical_keycode": 4194320 }
 		]
 	},
+	"settings": {
+		"high_score": 128400,
+		"music_volume": 0.35,
+		"sound_fx_volume": 0.8,
+		"stun_enabled_global": true
+	},
 	"version": 1
 }
 ```
 
-Rebinding a keyboard key (`GameManager.rebind_action_key` / Title → `KEY LAYOUTS` → `1–5`) replaces **only** keyboard events on `action_peck` / movement actions while preserving gamepad button/stick bindings. `save_keybindings()` creates the directory and writes sorted JSON; `_load_keybindings()` loads it at startup (with legacy `user://keybindings.cfg` read-only fallback and legacy `action_kick` JSON-key migration onto `action_peck`). High score and audio settings still persist in `user://save.cfg` (`user://keybindings.cfg` is no longer written).
+Rebinding a keyboard key (`GameManager.rebind_action_key` / Title → `KEY LAYOUTS` → `1–5`) replaces **only** keyboard events on `action_peck` / movement actions while preserving gamepad button/stick bindings. `save_game()` / `save_keybindings()` each merge their section into the same payload (neither overwrites the other) and create the directory as needed; assigning a key in the KEY LAYOUTS menu saves immediately, so leaving via Q/Esc never loses a custom key; `load_game()` / `_load_keybindings()` read it at startup. Legacy files migrate once when the JSON lacks those sections: `user://save.cfg` settings and `user://keybindings.cfg` bindings (incl. legacy `action_kick` JSON key → `action_peck`) are read, then persisted to JSON on next save. Menu buttons that follow the peck action (title Start, game-over Play Again) label it with the currently configured key (`UIKit.action_primary_key_name`).
 
 ---
 
@@ -145,7 +152,7 @@ scripts/
   resources/       level_config.gd (LevelConfig), level_catalog.gd (LevelCatalog), maze_builder.gd (MazeBuilder)
   states/game/     game_state_machine.gd + 5 game state scripts
   states/ai/       ai_state_machine.gd + spawning / patrol / chase / stunned state scripts
-data/levels/       round_01.tres … round_10.tres (MazeBuilder-generated mazes, rule-tuned per round)
+data/levels/       round_01.tres … round_14.tres (MazeBuilder-generated mazes, rule-tuned per round)
 tools/             retro_sfx.py (pure Python stdlib chiptune synth), build_levels.gd, generate_project.gd,
                    verify_*.gd (4 suites + harness + bot), capture_screenshots.gd
 ```
@@ -183,17 +190,17 @@ tools/             retro_sfx.py (pure Python stdlib chiptune synth), build_level
 ```bash
 make init      # godot --headless --path . --import
 make build     # headless boot of main scene for 2 frames (compile verification)
-make test      # all 4 headless suites (567 assertions)
+make test      # all 4 headless suites (630 assertions)
 make sfx       # regenerate all chiptune WAVs (pure Python 3 stdlib: pulse, triangle, LFSR noise)
-make levels    # regenerate data/levels/round_01..10.tres via MazeBuilder with layout checks
+make levels    # regenerate data/levels/round_01..14.tres via MazeBuilder with layout checks
 make shots     # capture 8 showcase PNGs (peck, wall wave-shake, views, tally...) to /tmp/opencode/pango_shots
 ```
 
-The 4 suites (567 assertions total, all passing with zero `SCRIPT ERROR` output and full backup/restore of user settings and `~/.config/godot-pango/config.json`):
-- **`verify_grid_and_blocks.gd`** — tile/block enum parity, all 10 handcrafted + 5 endless layouts have 1-wide walkways (zero 2×2 open squares) and dense block walls, `E`/`H` BFS reachability, diamonds never against walls/blocks and never more than 3 per level, default `STOP` impact on all rounds, warm coral block SVG & cream bevel pixel checks, speed pacing formula (`0.60, 0.62, ...`), peck physics, nowhere-to-go crushes vs far block survival, wall-kick stun of EVERY wall-adjacent bee (direct wall peck + wall-backed block peck, immunity ignored) with wall wave-shake state, slow-push bee always shoved away (backward vs facing, else away from block) & squished only when no empty space, stunned squish parity, all 3 diamond modes (peck-fly, never slow-push) + alignment bonus + stun-all, block regrowth, OS JSON config path & keybinding persistence round-trip (incl. legacy `action_kick` migration) preserving gamepad buttons, audio buses, streams & sprite checks.
-- **`verify_ai_and_progression.gd`** — 60%-paced movement math, alignment, reversal, buffered turns, slow push vs peck separation, wall clamps, spawn grace, single life deduction & respawn grace, game over + `user://save.cfg` high score persistence/reload, hatching `H` burst & fallback pads, `max_active` cap, block dig escape & anchored-diamond relocate escape, speed scaling, and oblique view selection (`SIDE`/`FRONT`/`BACK`) for player and bees.
+The 4 suites (630 assertions total, all passing with zero `SCRIPT ERROR` output and full backup/restore of user settings and `~/.config/godot-pango/config.json`):
+- **`verify_grid_and_blocks.gd`** — tile/block enum parity, all 14 handcrafted + 4 endless layouts have 1-wide walkways (zero 2×2 open squares) and dense block walls, `E`/`H` BFS reachability, diamonds never against walls/blocks and never more than 3 per level, default `STOP` impact on all rounds, warm coral block SVG & cream bevel pixel checks, speed pacing formula (`0.60, 0.62, ...`), peck physics, nowhere-to-go crushes vs far block survival, wall-kick stun of EVERY wall-adjacent bee (direct wall peck + wall-backed block peck, immunity ignored) with wall wave-shake state, slow-push bee always shoved away (backward vs facing, else away from block) & squished only when no empty space, stunned squish parity, all 3 diamond modes (peck-fly, never slow-push) + alignment bonus + stun-all, block regrowth, OS JSON config path & keybinding persistence round-trip (incl. legacy `action_kick` migration) preserving gamepad buttons, audio buses, streams & sprite checks.
+- **`verify_ai_and_progression.gd`** — 60%-paced movement math, alignment, reversal, buffered turns, slow push vs peck separation, wall clamps, spawn grace, single life deduction & respawn grace, game over + OS config JSON settings persistence/reload, hatching `H` burst & fallback pads, `max_active` cap, block dig escape & anchored-diamond relocate escape, speed scaling, and oblique view selection (`SIDE`/`FRONT`/`BACK`) for player and bees.
 - **`verify_smoke.gd`** — full `Main` scene loop with real `InputEventAction`/`_input` events: slow push on walk vs peck on `action_peck` (Space), pause/resume, bot-cleared Round 1 tally → Round 2 next level, Game Over & instant restart → Title, shake signals.
-- **`verify_determinism.gd`** — extra life threshold & signal, bit-identical replay over 7200 ticks, ArcadeBot legitimately clearing all 10 handcrafted + endless waves 11–12 on 3 lives, 45s chaotic-input invariant & anti-trap fuzz on all 12 waves, extreme stress waves with all `H` and initial blocks pre-destroyed still cleared, extra life checks.
+- **`verify_determinism.gd`** — extra life threshold & signal, bit-identical replay over 7200 ticks, ArcadeBot legitimately clearing waves 1–12 (handcrafted rounds 1–12) on 3 lives, 45s chaotic-input invariant & anti-trap fuzz on all 12 waves, extreme stress waves with all `H` and initial blocks pre-destroyed still cleared, extra life checks.
 
 **Screenshots** (non-headless OpenGL render; saves 8 PNGs — including `02_maze_peck_action.png` and `08_wall_shake.png` — to `PANGO_SHOT_DIR` or `/tmp/opencode/pango_shots` and **quits cleanly with `quit(0)` on the last rendered frame** — never tears down to a black window — with a 20-second wall-clock watchdog and `--audio-driver Dummy` safe execution, typically finishing in ~4 seconds; or simply `make shots`):
 ```bash

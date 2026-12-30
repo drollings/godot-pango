@@ -79,6 +79,34 @@ func _round_specs() -> Array:
 			"diamond_behavior": 0, "block_impact_mode": 0, "block_durability": 1, "chase_turn_bias": 0.84, "chase_duration": 5.0, "diamond_align_points": 8000, "enemy_color_index": -1,
 			"par_time_seconds": 120.0, "combo_score_table": [700, 1500, 3000, 6000, 12000],
 		},
+		{
+			"path": "res://data/levels/round_11.tres", "round_number": 11, "display_name": "Diamond Vista", "seed": 12111,
+			"style": 2, "diamonds": 3, "enemy_count": 15, "initial_enemies": 5, "max_active_enemies": 6,
+			"enemy_speed": 5.15, "player_speed": 8.4, "slide_speed": 26.5,
+			"diamond_behavior": 0, "block_impact_mode": 0, "block_durability": 1, "diamond_align_points": 8000, "enemy_color_index": -1,
+			"par_time_seconds": 125.0, "combo_score_table": [700, 1500, 3000, 6000, 12000],
+		},
+		{
+			"path": "res://data/levels/round_12.tres", "round_number": 12, "display_name": "Shatterworks", "seed": 13212,
+			"style": 0, "diamonds": 3, "enemy_count": 16, "initial_enemies": 5, "max_active_enemies": 6,
+			"enemy_speed": 5.3, "player_speed": 8.5, "slide_speed": 27.0,
+			"diamond_behavior": 2, "block_impact_mode": 0, "block_durability": 1, "diamond_shatter_points": 1400, "diamond_shatter_stun_radius": 4, "enemy_color_index": -1,
+			"par_time_seconds": 130.0, "combo_score_table": [750, 1600, 3200, 6400, 12800],
+		},
+		{
+			"path": "res://data/levels/round_13.tres", "round_number": 13, "display_name": "Endless Crossroads", "seed": 14313,
+			"style": 1, "diamonds": 3, "enemy_count": 17, "initial_enemies": 6, "max_active_enemies": 7,
+			"enemy_speed": 5.45, "player_speed": 8.6, "slide_speed": 27.5,
+			"diamond_behavior": 0, "block_impact_mode": 0, "block_durability": 2, "diamond_align_points": 9000, "enemy_color_index": -1,
+			"par_time_seconds": 135.0, "combo_score_table": [800, 1700, 3400, 6800, 13600],
+		},
+		{
+			"path": "res://data/levels/round_14.tres", "round_number": 14, "display_name": "Pango Prime Maze", "seed": 15414,
+			"style": 2, "diamonds": 3, "enemy_count": 18, "initial_enemies": 6, "max_active_enemies": 7,
+			"enemy_speed": 5.6, "player_speed": 8.7, "slide_speed": 28.0,
+			"diamond_behavior": 0, "block_impact_mode": 0, "block_durability": 2, "diamond_align_points": 10000, "chase_turn_bias": 0.86, "chase_duration": 5.5, "enemy_color_index": -1,
+			"par_time_seconds": 140.0, "combo_score_table": [850, 1800, 3600, 7200, 14400],
+		},
 	]
 
 func _build_config(spec: Dictionary) -> LevelConfig:
@@ -91,7 +119,8 @@ func _build_config(spec: Dictionary) -> LevelConfig:
 		int(spec["style"]),
 		int(spec["diamonds"]),
 		4,
-		maxi(5, int(spec["initial_enemies"]) + 1)
+		maxi(5, int(spec["initial_enemies"]) + 1),
+		Maze.diamond_spacing_for_round(int(spec["round_number"]))
 	)
 	cfg.enemy_count = int(spec["enemy_count"])
 	cfg.initial_enemies = int(spec["initial_enemies"])
@@ -169,6 +198,16 @@ func _initialize() -> void:
 		if dias.size() < 3 and cfg.diamond_behavior == LevelConfig.DiamondBehavior.SLIDE_AND_ALIGN_BONUS:
 			push_error("Less than 3 diamonds on round %d" % cfg.round_number)
 			ok = false
+		# Higher rounds spread the three diamonds further apart (never against walls: checked above).
+		if dias.size() >= 2:
+			var min_dia_dist := 999
+			for di in range(dias.size()):
+				for dj in range(di + 1, dias.size()):
+					min_dia_dist = mini(min_dia_dist, absi(dias[di].x - dias[dj].x) + absi(dias[di].y - dias[dj].y))
+			var want_spacing := Maze.diamond_spacing_for_round(cfg.round_number)
+			if min_dia_dist < want_spacing:
+				push_error("Round %d diamonds too close: min distance %d < spacing %d" % [cfg.round_number, min_dia_dist, want_spacing])
+				ok = false
 
 		var err := ResourceSaver.save(cfg, str(spec["path"]))
 		if err != OK:

@@ -69,6 +69,7 @@ var _initial_facing_set: bool = false
 
 func setup(p_board, spawn_cell: Vector2i, cfg: LevelConfig, seed_value: int, p_spawn_index: int, initial_telegraph: float, from_hatch_block = null) -> void:
 	board = p_board
+	angry = board != null and bool(board.get("bees_angry"))  # shared hive anger state
 	config = cfg
 	cell = spawn_cell
 	from_cell = spawn_cell
@@ -132,7 +133,7 @@ func reset_to_spawn(p_cell: Vector2i, telegraph: float) -> void:
 	trapped_timer = 0.0
 	unstuck_timer = 0.0
 	knockback_timer = 0.0
-	angry = false
+	angry = board != null and bool(board.get("bees_angry"))  # sync with shared hive state (cleared on respawn)
 	bonk_cooldown = 0.0
 	no_path_timer = 0.0
 	origin_block = null
@@ -477,6 +478,15 @@ func _try_chase_bonk() -> bool:
 			best_target = bc
 	if best_target == Vector2i(-1, -1):
 		return false
+	# The madder the hive, the more likely an angry chaser bonks toward the player.
+	# One roll per attempt (a failed roll imposes a retry delay via bonk_cooldown).
+	var madness := 1
+	if board != null:
+		madness = maxi(1, int(board.get("bee_madness")))
+	var bonk_chance := clampf(GameConfig.CHASE_BONK_BASE_CHANCE + GameConfig.CHASE_BONK_CHANCE_PER_MADNESS * float(madness), 0.0, 0.95)
+	if board.rng.randf() >= bonk_chance:
+		bonk_cooldown = 0.5
+		return false
 	_deal_bonk_damage(best_target)
 	return true
 
@@ -608,13 +618,17 @@ func _draw() -> void:
 
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
-	# STUNNED stars orbiting overhead + warm halo
+	# STUNNED stars orbiting overhead + warm halo. The stars (and halo) fade
+	# out across the final second of the stun (state_timer = remaining time).
 	if state == State.STUNNED:
-		draw_arc(Vector2(0, -r * 0.1), r + 3.0, 0, TAU, 28, Color(1.0, 0.88, 0.4, 0.45), 1.6, true)
+		var star_alpha := clampf(state_timer, 0.0, 1.0)
+		draw_arc(Vector2(0, -r * 0.1), r + 3.0, 0, TAU, 28, Color(1.0, 0.88, 0.4, 0.45 * star_alpha), 1.6, true)
 		for i in range(3):
 			var a := anim_clock * 6.0 + float(i) * TAU / 3.0
 			var sp := Vector2(cos(a) * (r * 0.85), -r * 1.22 + sin(a) * 3.5)
-			_draw_star(sp, 4.5, GameConfig.COLOR_GOLD_SHARD)
+			var star_col := GameConfig.COLOR_GOLD_SHARD
+			star_col.a = star_alpha
+			_draw_star(sp, 4.5, star_col)
 
 	# SPAWNING warm translucent shell + cracks (upright, unrotated).
 	if state == State.SPAWNING:

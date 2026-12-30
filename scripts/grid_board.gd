@@ -98,6 +98,8 @@ var _wall_shake_origin: Vector2i = Vector2i.ZERO
 var _wall_shake_side: int = -1  ## TOP/BOTTOM/LEFT/RIGHT, or -1 for an interior wall run.
 var _diamond_bonus_awarded: bool = false  ## Alignment bonus pays out only once per level.
 var _anger_last_second: int = 0  ## Last whole level-time second checked for per-second anger rolls.
+var bees_angry: bool = false  ## Shared hive anger state (all live bees share it; new spawns sync from it).
+var bee_madness: int = 0  ## Hive madness level (>=1 while angry; +1 per angering event, wall kicks stack it).
 
 func _ready() -> void:
 	position = board_origin
@@ -251,6 +253,8 @@ func load_round(cfg: LevelConfig) -> void:
 	_wall_shake_side = -1
 	_diamond_bonus_awarded = false
 	_anger_last_second = 0
+	bees_angry = false
+	bee_madness = 0
 	_sim_accum = 0.0
 	_bfs_dirty = true
 	_bfs_cache.clear()
@@ -888,21 +892,26 @@ func _point_segment_distance(p: Vector2, a: Vector2, b: Vector2) -> float:
 	var t := clampf((p - a).dot(ab) / l2, 0.0, 1.0)
 	return p.distance_to(a + ab * t)
 
-## Angers a bee (angry face, bonk-ready) with a hot sparkle + telemetry.
-## Anger is SHARED hive-wide: every live bee shares the same anger state, so
-## angering one bee angers them all. It persists until enemies are reset on
-## respawn / a new level loads — destroying blocks does NOT calm the bees.
+## Angers the hive (angry faces, bonk-ready). Anger is SHARED hive-wide: every
+## live bee shares the same state (new spawns sync from bees_angry), and each
+## angering event stacks +1 madness (drives chase-bonk odds). It persists until
+## enemies are reset on respawn / a new level loads — destroying blocks does
+## NOT calm the bees. `e` may be null (wall kick with no live bee yet).
 func anger_enemy(e: Enemy, cause: String) -> void:
-	if e == null or not is_instance_valid(e) or e.dead or e.angry:
-		return
+	var newly := not bees_angry
+	bees_angry = true
+	bee_madness += 1
 	for other in enemies:
 		if is_instance_valid(other) and not other.dead:
 			other.angry = true
 			other.bonk_cooldown = 0.0
 			other.no_path_timer = 0.0
-	if effects_enabled and GameConfig.fx() != null:
+	if not newly:
+		return
+	if e != null and is_instance_valid(e) and effects_enabled and GameConfig.fx() != null:
 		GameConfig.fx().call("spawn_sparkle_puff", pos_cells_to_world(e.pos), Color("ff7a3c"))
-	_emit_telemetry("bee_angered", {"cause": cause, "cell": [e.cell.x, e.cell.y]})
+	var cell_dbg := [e.cell.x, e.cell.y] if e != null and is_instance_valid(e) else [-1, -1]
+	_emit_telemetry("bee_angered", {"cause": cause, "cell": cell_dbg, "madness": bee_madness})
 
 ## Anger eligibility: alive, hatched, not stunned, not already angry.
 func _is_anger_eligible(e: Enemy) -> bool:
@@ -1154,6 +1163,20 @@ func trigger_wall_vibration(impact_cell: Vector2i) -> int:
 	if _is_stun_enabled():
 		count = stun_enemies_around(impact_cell, 99, config.stun_duration, true, false, _wall_shake_side)
 		GameConfig.request_shake(GameConfig.SHAKE_WALL_SHATTER * 0.5)
+	# RISK: kicking the wall has a 10% chance to add 2 bees to the quota.
+	if rng.randf() < GameConfig.WALL_KICK_QUOTA_RISK_CHANCE:
+		quota_total += GameConfig.WALL_KICK_BONUS_BEES
+		pending_spawn_budget += GameConfig.WALL_KICK_BONUS_BEES
+		if effects_enabled and GameConfig.fx() != null:
+			GameConfig.fx().call("spawn_score_text", tile_to_world(impact_cell) + Vector2(0, -cell_size * 1.6), "MORE BEES! +%d" % GameConfig.WALL_KICK_BONUS_BEES, GameConfig.COLOR_HUD_RED, 19)
+		_emit_telemetry("wall_kick_quota_risk", {"cell": [impact_cell.x, impact_cell.y], "quota": quota_total})
+	# Kicking the wall also makes the bees mad (shared hive anger, stacks madness).
+	var any_bee: Enemy = null
+	for e in enemies:
+		if is_instance_valid(e) and not e.dead:
+			any_bee = e
+			break
+	anger_enemy(any_bee, "wall_kick")
 	_emit_telemetry("wall_vibration", {"cell": [impact_cell.x, impact_cell.y], "stunned": count})
 	return count
 
@@ -1581,6 +1604,12 @@ func _resolve_death_end() -> void:
 	_respawn_after_hit()
 
 func _respawn_after_hit() -> void:
+	# Respawn resets the shared hive anger/madness.
+	bees_angry = false
+	bee_madness = 0
+	for e in enemies:
+		if is_instance_valid(e):
+			e.angry = false
 	var safe := player_spawn
 	if is_wall(safe):
 		safe = find_reachable_floor_cell(false)

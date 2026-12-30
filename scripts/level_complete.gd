@@ -99,7 +99,7 @@ func _build() -> void:
 	pv_panel.add_child(_next_info_label)
 
 	# Continue button & auto-advance bar
-	var next_btn := UIKit.make_button("START ROUND %02d   (ENTER / SPACE)" % nr, Rect2(190, 654, 560, 62), 23, GameConfig.COLOR_HUD_GREEN, func():
+	var next_btn := UIKit.make_button("(%s) START ROUND %02d" % [UIKit.action_primary_key_name("action_peck"), nr], Rect2(190, 654, 560, 62), 23, GameConfig.COLOR_HUD_GREEN, func():
 		_advance_now()
 	)
 	card.add_child(next_btn)
@@ -145,17 +145,16 @@ func _advance_now() -> void:
 func _input(event: InputEvent) -> void:
 	if _done:
 		return
-	if event.is_action_pressed("ui_accept"):
+	# The peck action (whatever key/button it is bound to) starts the next
+	# round, replacing Enter/ui_accept. Works for keyboard and gamepad alike.
+	if event.is_action_pressed("action_peck"):
 		_advance_now()
 		_consume_input_event()
 		return
 	if event is InputEventKey:
 		var ke := event as InputEventKey
 		if ke.pressed and not ke.is_echo():
-			if ke.keycode in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE, KEY_Z, KEY_X]:
-				_advance_now()
-				_consume_input_event()
-			elif ke.keycode == KEY_T:
+			if ke.keycode == KEY_T:
 				_done = true
 				emit_signal("back_to_title")
 				_consume_input_event()

@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="LevelConfig" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/level_config.gd" id="1_6gpjb"]
+
+[resource]
+script = ExtResource("1_6gpjb")
+round_number = 11
+display_name = "Diamond Vista"
+seed = 12111
+layout = PackedStringArray("###############", "#H...........H#", "#.XXXEX.XXXXX.#", "#...X..D..E...#", "#.X.X.X.X.XXX.#", "#.X...E.....X.#", "#.X.X.X.X.X.X.#", "#..........D..#", "#.X.X.X.X.X.X.#", "#..D..X...E...#", "#EX.X.X.XXXXX.#", "#...X...X.....#", "#.XXX.X.XXX.XX#", "#.X....PX.....#", "#.XEX.X.X.XXX.#", "#H........X..H#", "###############")
+enemy_count = 15
+initial_enemies = 5
+max_active_enemies = 6
+player_speed = 8.4
+enemy_speed = 5.15
+slide_speed = 26.5
+diamond_align_points = 8000
+combo_score_table = Array[int]([700, 1500, 3000, 6000, 12000])
+par_time_seconds = 125.0
