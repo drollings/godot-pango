@@ -1,0 +1,952 @@
+extends SceneTree
+
+## Headless verification: layout configs, grid queries, shove/slide physics,
+## shatter/crack states, block-on-block impact modes, crush combos, diamonds,
+## block regrowth safety net, and coordinate conversion.
+
+const Harness := preload("res://tools/test_harness.gd")
+var h = Harness.new()
+
+func _initialize() -> void:
+	call_deferred("_run")
+
+func _run() -> void:
+	h.backup_user_files()
+	print("=== VERIFY GRID & BLOCKS ===")
+	var gm = root.get_node_or_null("GameManager")
+	var fx = root.get_node_or_null("EffectManager")
+	if fx != null:
+		fx.set("effects_enabled", false)
+
+	_test_enum_and_layouts()
+	_test_coordinate_conversion()
+	_test_shove_slide_and_stop()
+	_test_crack_states()
+	_test_impact_modes()
+	_test_combo_crush()
+	_test_slide_stops_on_enemy()
+	_test_diamond_behaviors()
+	_test_ice_regrow_safety()
+	_test_vfx_and_audio_assets(fx)
+	_test_speed_pacing_and_warm_svg()
+	_test_stunned_squish()
+	_test_peck_crush_and_wall_stun()
+	_test_push_bee_shove_and_squish()
+	_test_block_damage_and_anger()
+	_test_keybind_config_json()
+
+	h.restore_user_files()
+	_free_all_test_boards()
+	if gm != null:
+		gm.call("reset_game")
+	quit(h.report("VERIFY GRID & BLOCKS"))
+
+var _live_boards: Array[GridBoard] = []
+
+# ---------------------------------------------------------------------------
+# Helpers
+# ---------------------------------------------------------------------------
+
+func _make_config(cells_or_rows, extra: Dictionary = {}) -> LevelConfig:
+	var cfg := LevelConfig.new()
+	cfg.round_number = 1
+	cfg.display_name = "Test Arena"
+	cfg.seed = 777
+	cfg.layout = cells_or_rows if (cells_or_rows is PackedStringArray) else Harness.make_layout(15, 17, cells_or_rows)
+	cfg.enemy_count = int(extra.get("enemy_count", 2))
+	cfg.initial_enemies = int(extra.get("initial_enemies", 1))
+	cfg.max_active_enemies = int(extra.get("max_active_enemies", 4))
+	cfg.player_speed = float(extra.get("player_speed", 7.6))
+	cfg.enemy_speed = float(extra.get("enemy_speed", 3.0))
+	cfg.slide_speed = float(extra.get("slide_speed", 22.0))
+	cfg.spawn_telegraph_duration = float(extra.get("spawn_telegraph_duration", 1.2))
+	cfg.spawn_invuln_duration = float(extra.get("spawn_invuln_duration", 2.6))
+	for k in extra:
+		if k in cfg:
+			cfg.set(k, extra[k])
+	return cfg
+
+func _reset_gm() -> void:
+	var gm = root.get_node_or_null("GameManager")
+	if gm != null:
+		gm.call("reset_game")
+		gm.call("start_playing")
+
+func _spawn_board(cfg: LevelConfig) -> GridBoard:
+	_reset_gm()
+	var scene := load("res://scenes/grid_board.tscn") as PackedScene
+	var board := scene.instantiate() as GridBoard
+	root.add_child(board)
+	board.self_driven = false
+	board.effects_enabled = false
+	board.load_round(cfg)
+	_live_boards.append(board)
+	return board
+
+func _free_board(board: GridBoard) -> void:
+	_live_boards.erase(board)
+	if board != null and is_instance_valid(board):
+		if board.get_parent() != null:
+			board.get_parent().remove_child(board)
+		board.free()
+
+func _free_all_test_boards() -> void:
+	for b in _live_boards.duplicate():
+		_free_board(b)
+	_live_boards.clear()
+
+func _step(board: GridBoard, seconds: float) -> void:
+	board.step_ticks(int(round(seconds * 120.0)))
+
+func _make_hostile_at(board: GridBoard, p: Vector2i, stun_secs: float = 0.0) -> Enemy:
+	var e: Enemy = board._spawn_enemy_at(p, 0.05, null)
+	e.telegraph_duration = 0.05
+	e.telegraph_total = 0.05
+	e.complete_spawn()
+	e.fsm.transition_to(&"patrol")
+	e.cell = p
+	e.pos = Vector2(p)
+	e.moving = false
+	if stun_secs > 0.0:
+		e.apply_stun(stun_secs, true)
+		e.cell = p
+		e.pos = Vector2(p)
+	return e
+
+# ---------------------------------------------------------------------------
+# Tests
+# ---------------------------------------------------------------------------
+
+func _test_enum_and_layouts() -> void:
+	print("-- Enum parity & handcrafted/endless level validation --")
+	h.expect_eq(GridBoard.TileType.BLOCK, Block.Kind.BLOCK, "TileType.BLOCK matches Block.Kind.BLOCK")
+	h.expect_eq(GridBoard.TileType.DIAMOND_BLOCK, Block.Kind.DIAMOND, "TileType.DIAMOND_BLOCK matches Block.Kind.DIAMOND")
+
+	var checked := 0
+	for rn in range(1, 16):
+		var cfg := LevelCatalog.get_round_config(rn)
+		h.expect(cfg != null, "Round %d config loads" % rn)
+		if cfg == null:
+			continue
+		var data := cfg.parse_layout()
+		var w := int(data["width"])
+		var hh := int(data["height"])
+		var walls := data["walls"] as PackedByteArray
+		var block_list := data["block_cells"] as Array[Vector2i]
+		var dias := data["diamond_cells"] as Array[Vector2i]
+		var hatches := data["hatch_cells"] as Array[Vector2i]
+		var p: Vector2i = data["player_spawn"]
+		var es := data["enemy_spawns"] as Array[Vector2i]
+		var border_ok := true
+		for x in range(w):
+			if walls[x] != 1 or walls[(hh - 1) * w + x] != 1:
+				border_ok = false
+		for y in range(hh):
+			if walls[y * w] != 1 or walls[y * w + (w - 1)] != 1:
+				border_ok = false
+		h.expect(border_ok and w == 15 and hh == 17, "Round %d: 15x17 grid with solid WALL border" % rn)
+		h.expect(cfg.initial_enemies <= cfg.enemy_count and cfg.initial_enemies <= cfg.max_active_enemies, "Round %d: initial <= quota and <= max_active" % rn)
+		h.expect(es.size() >= cfg.initial_enemies, "Round %d: enough distinct E spawn cells (%d >= %d)" % [rn, es.size(), cfg.initial_enemies])
+		h.expect(hatches.size() >= 2, "Round %d: >=2 designated hatch blocks" % rn)
+		var reach: Dictionary = Harness.bfs_reachable(walls, block_list, dias, hatches, w, hh, p)
+		var all_reach := reach.has(p)
+		for e in es:
+			if not reach.has(e):
+				all_reach = false
+		for hc in hatches:
+			if not reach.has(hc):
+				all_reach = false
+		h.expect(all_reach, "Round %d: all E and H spawns BFS-reachable from P" % rn)
+		# Maze requirement: all walkways 1 tile wide (zero 2x2 open floor squares) and dense block walls.
+		var two_by_two := 0
+		for yy in range(1, hh - 2):
+			for xx in range(1, w - 2):
+				var open_cnt := 0
+				for cc in [Vector2i(xx, yy), Vector2i(xx + 1, yy), Vector2i(xx, yy + 1), Vector2i(xx + 1, yy + 1)]:
+					if walls[cc.y * w + cc.x] == 0 and not block_list.has(cc) and not dias.has(cc):
+						open_cnt += 1
+				if open_cnt == 4:
+					two_by_two += 1
+		h.expect(two_by_two == 0, "Round %d: all walkways are 1 space wide (no 2x2 open plazas)" % rn)
+		h.expect(block_list.size() >= 40, "Round %d: maze built of dense block walls (%d blocks)" % [rn, block_list.size()])
+		h.expect_eq(cfg.block_impact_mode, LevelConfig.BlockImpactMode.STOP, "Round %d: default block impact is STOP (far block never crushed)" % rn)
+		var dia_clear := true
+		for dc in dias:
+			for dd in GameConfig.DIRS:
+				var nb: Vector2i = dc + dd
+				if walls[nb.y * w + nb.x] == 1 or block_list.has(nb) or dias.has(nb):
+					dia_clear = false
+		h.expect(dia_clear, "Round %d: no diamond block spawns against a wall or other block" % rn)
+		h.expect(dias.size() <= GameConfig.MAX_DIAMOND_BLOCKS_PER_LEVEL, "Round %d: never more than 3 diamond blocks (%d)" % [rn, dias.size()])
+		if cfg.diamond_behavior == LevelConfig.DiamondBehavior.SLIDE_AND_ALIGN_BONUS:
+			h.expect(dias.size() == 3 and cfg.diamond_align_count == 3, "Round %d: exactly 3 diamonds for align bonus" % rn)
+		checked += 1
+	h.expect_eq(checked, 15, "Checked all 10 handcrafted + 5 procedural endless rounds")
+
+	var c := LevelConfig.new()
+	c.combo_score_table = [400, 800, 1600]
+	h.expect_eq(c.get_combo_points(1), 400, "Combo 1 uses index 0")
+	h.expect_eq(c.get_combo_points(3), 1600, "Combo 3 uses index 2")
+	h.expect_eq(c.get_combo_points(9), 1600, "Combo beyond table clamps to last entry")
+
+func _test_coordinate_conversion() -> void:
+	print("-- Coordinate conversion & borderless auto-wrap --")
+	var inner := PackedStringArray([
+		"PX" + ".".repeat(13),
+		".".repeat(15),
+		".".repeat(15),
+		".".repeat(15),
+		".".repeat(15),
+		".".repeat(15),
+	])
+	var cfg := _make_config(inner, {"initial_enemies": 1, "enemy_count": 2})
+	var b := _spawn_board(cfg)
+	h.expect_eq(b.width, 17, "Borderless 15-wide interior wraps to width 17")
+	h.expect_eq(b.height, 8, "Borderless 6-tall interior wraps to height 8")
+	h.expect(b.is_wall(Vector2i(0, 0)) and b.is_wall(Vector2i(16, 7)), "Wrapped outer corners are WALL")
+	h.expect_eq(b.player.cell, Vector2i(1, 1), "Player P offset by (1,1) into wrapped border -> (1,1)")
+	h.expect_eq(b.get_tile_type(Vector2i(2, 1)), GridBoard.TileType.BLOCK, "Block X at (1,0) interior -> (2,1) on wrapped grid")
+
+	b.position = GameConfig.BOARD_ORIGIN
+	var ok_rt := true
+	for y in range(1, b.height - 1):
+		for x in range(1, b.width - 1):
+			var c := Vector2i(x, y)
+			if b.world_to_tile(b.tile_to_world(c)) != c:
+				ok_rt = false
+	h.expect(ok_rt, "tile_to_world -> world_to_tile exact for all interior cells")
+	h.expect(b.tile_to_local(Vector2i(3, 4)) == b.pos_cells_to_local(Vector2(3, 4)), "tile_to_local and pos_cells_to_local agree on centers")
+	_free_board(b)
+
+func _test_shove_slide_and_stop() -> void:
+	print("-- Shove into open lane slides & stops at WALL --")
+	var cfg := _make_config({
+		Vector2i(1, 2): "P", Vector2i(3, 2): "X", Vector2i(12, 5): "E",
+	}, {"initial_enemies": 1, "enemy_count": 2, "enemy_spawn_cells": [Vector2i(12, 5)]})
+	var b := _spawn_board(cfg)
+	var start_cell := Vector2i(3, 2)
+	h.expect(b.has_block_at(start_cell), "Test block exists at (3,2)")
+	h.expect_eq(b.player.cell, Vector2i(1, 2), "Player parsed at (1,2)")
+
+	var res: String = b.shove_block_at(start_cell, Vector2i.RIGHT)
+	h.expect_eq(res, "slid", "Shoving into open lane returns 'slid'")
+	h.expect(not b.has_block_at(start_cell), "Launch cell vacated in blocks map immediately")
+	h.expect_eq(b.sliding_blocks.size(), 1, "Block added to sliding_blocks")
+	var slid_block: Block = b.sliding_blocks[0]
+	h.expect_eq(slid_block.state, Block.BlockState.SLIDING, "Block state is SLIDING")
+	_step(b, 0.06)
+	h.expect(b.is_walkable_for_player(start_cell), "Launch cell walkable once block body clears launch square")
+	h.expect(slid_block.pos.x > 3.0 and is_equal_approx(slid_block.pos.y, 2.0), "Sliding block moves fast along row (y fixed at 2.0)")
+
+	_step(b, 1.5)
+	h.expect_eq(b.sliding_blocks.size(), 0, "Block finished sliding")
+	h.expect(b.has_block_at(Vector2i(13, 2)), "Sliding block settled at last free cell (13,2) before wall (14,2)")
+	h.expect_eq(slid_block.state, Block.BlockState.STATIONARY, "Settled block state STATIONARY")
+	h.expect(slid_block.pos == Vector2(13, 2), "Settled block pos is exact integer center")
+	_free_board(b)
+
+func _test_crack_states() -> void:
+	print("-- Shove against wall shatters / crack states with durability & stun --")
+	var cfg := _make_config({
+		Vector2i(1, 2): "P", Vector2i(5, 2): "X", Vector2i(13, 3): "X", Vector2i(12, 8): "E",
+	}, {"block_durability": 2, "stun_enabled": true, "stun_radius_cells": 1, "stun_duration": 2.4, "enemy_count": 2, "initial_enemies": 1})
+	var b := _spawn_board(cfg)
+	var wall_backed := Vector2i(13, 3)
+	h.expect(b.has_block_at(wall_backed), "Wall-backed block present at (13,3)")
+	h.expect(b.is_wall(Vector2i(14, 3)), "Cell (14,3) behind it is WALL")
+
+	var test_e := _make_hostile_at(b, Vector2i(13, 4), 0.0)
+	h.expect(test_e.is_hostile(), "Test enemy hostile at (13,4)")
+
+	var r1: String = b.shove_block_at(wall_backed, Vector2i.RIGHT)
+	h.expect_eq(r1, "cracked", "First shove with block_durability=2 returns 'cracked'")
+	h.expect(b.has_block_at(wall_backed), "Cracked block still present")
+	var blk: Block = b.blocks[wall_backed]
+	h.expect_eq(blk.crack_level, 2, "Crack level at 50% damage is 2")
+	h.expect_eq(blk.hp, 100, "HP after round-1 100% peck on 200% integrity is 100")
+	h.expect_eq(test_e.state, Enemy.State.STUNNED, "Adjacent enemy stunned by shockwave vibration")
+
+	# While stunned, enemy does not move from its position.
+	var stun_pos: Vector2 = test_e.pos
+	_step(b, 0.5)
+	h.expect(Vector2(test_e.pos).distance_to(stun_pos) < 0.001, "Stunned enemy stays immobile")
+
+	var r2: String = b.shove_block_at(wall_backed, Vector2i.RIGHT)
+	h.expect_eq(r2, "shattered", "Second shove shatters durability=2 block")
+	h.expect(not b.has_block_at(wall_backed), "Shattered block cell is clear")
+
+	_step(b, 2.5)  # total stun elapsed = 3.0s > stun_duration 2.4s
+	if not test_e.dead and is_instance_valid(test_e):
+		h.expect(test_e.state != Enemy.State.STUNNED, "Enemy recovered from stun after duration")
+		h.expect(test_e.stun_immunity_timer > 0.0, "Post-stun immunity cooldown active")
+		h.expect(not test_e.apply_stun(2.0, false), "Immune enemy resists re-stun during cooldown")
+	_free_board(b)
+
+func _test_impact_modes() -> void:
+	print("-- Block-on-block impact modes (default STOP; optional tuning modes unit-tested) --")
+	h.expect_eq(LevelConfig.new().block_impact_mode, LevelConfig.BlockImpactMode.STOP, "LevelConfig default block_impact_mode is STOP")
+	for mode in [LevelConfig.BlockImpactMode.STOP, LevelConfig.BlockImpactMode.SHATTER_HIT_AND_STOP, LevelConfig.BlockImpactMode.BOTH_SHATTER]:
+		var cfg := _make_config({
+			Vector2i(1, 1): "P", Vector2i(2, 5): "X", Vector2i(7, 5): "X", Vector2i(13, 13): "E",
+		}, {"block_impact_mode": mode, "initial_enemies": 1, "enemy_count": 1, "enemy_spawn_cells": [Vector2i(13, 13)]})
+		var b := _spawn_board(cfg)
+		var res: String = b.shove_block_at(Vector2i(2, 5), Vector2i.RIGHT)
+		h.expect_eq(res, "slid", "Mode %d: launched block slides" % mode)
+		_step(b, 1.6)
+		h.expect_eq(b.sliding_blocks.size(), 0, "Mode %d: no blocks still sliding" % mode)
+		match mode:
+			LevelConfig.BlockImpactMode.STOP:
+				h.expect(b.has_block_at(Vector2i(6, 5)), "STOP: sliding block halts at (6,5) before target (7,5)")
+				h.expect(b.has_block_at(Vector2i(7, 5)), "STOP: stationary target block survives at (7,5)")
+			LevelConfig.BlockImpactMode.SHATTER_HIT_AND_STOP:
+				h.expect(b.has_block_at(Vector2i(6, 5)), "SHATTER_HIT_AND_STOP: sliding block stops at (6,5)")
+				h.expect(not b.has_block_at(Vector2i(7, 5)), "SHATTER_HIT_AND_STOP: stationary target block shattered")
+			LevelConfig.BlockImpactMode.BOTH_SHATTER:
+				h.expect(not b.has_block_at(Vector2i(6, 5)), "BOTH_SHATTER: sliding block also shattered")
+				h.expect(not b.has_block_at(Vector2i(7, 5)), "BOTH_SHATTER: stationary target block shattered")
+		_free_board(b)
+
+func _test_combo_crush() -> void:
+	print("-- Enemy crushing & multi-kill escalating combo scoring --")
+	var cfg := _make_config({Vector2i(1, 1): "P", Vector2i(2, 8): "X"}, {
+		"initial_enemies": 0, "enemy_count": 3, "max_active_enemies": 3, "slide_stops_on_enemy": false,
+	})
+	var b := _spawn_board(cfg)
+	b.pending_spawn_budget = 0
+	for p in [Vector2i(5, 8), Vector2i(8, 8), Vector2i(11, 8)]:
+		_make_hostile_at(b, p, 30.0)
+
+	var chains_seen: Array[int] = []
+	b.combo_achieved.connect(func(chain: int, _pts: int, _pos: Vector2): chains_seen.append(chain))
+	var gm = root.get_node_or_null("GameManager")
+	var score_before := int(gm.get("score"))
+	var table: Array[int] = cfg.combo_score_table
+	var expected_pts: int = int(table[0]) + int(table[1]) + int(table[2])
+
+	b.shove_block_at(Vector2i(2, 8), Vector2i.RIGHT)
+	_step(b, 1.5)
+
+	h.expect_eq(chains_seen, [1, 2, 3], "Single slide emitted combo chain sequence [1, 2, 3]")
+	h.expect_eq(b.round_best_chain, 3, "round_best_chain == 3")
+	h.expect_eq(b.round_enemies_crushed, 3, "round_enemies_crushed == 3")
+	h.expect_eq(b.enemies_remaining(), 0, "No active or pending enemies remain (enemies_remaining == 0)")
+	var clear_bonus_sum := int((gm.get("last_round_summary") as Dictionary).get("total_bonus", 0))
+	h.expect_eq(int(gm.get("score")) - score_before, expected_pts + clear_bonus_sum, "Score awarded exact escalating crush sum (%d) + one clear bonus (%d)" % [expected_pts, clear_bonus_sum])
+	h.expect_eq(b.round_crush_points, expected_pts, "round_crush_points tally matches combo sum")
+	h.expect(b.has_block_at(Vector2i(13, 8)), "Combo block continued past kills and settled at wall (13,8)")
+	# Round clear tally triggered once and transitioned GameManager FSM.
+	h.expect(b.round_over, "Round over flag set after all enemies eliminated")
+	h.expect_eq(gm.get("game_state"), &"level_complete", "GameManager FSM transitioned to level_complete on round win")
+	var bonus := int(gm.get("last_round_summary").get("total_bonus", 0))
+	var score_after_clear := int(gm.get("score"))
+	_step(b, 0.5)
+	h.expect_eq(int(gm.get("score")), score_after_clear, "Round clear bonus awarded exactly once (no double tally)")
+	h.expect(bonus >= cfg.round_clear_base_bonus, "Round summary total_bonus includes clear bonus")
+	_free_board(b)
+
+func _test_slide_stops_on_enemy() -> void:
+	print("-- Config toggle slide_stops_on_enemy --")
+	var cfg := _make_config({Vector2i(1, 1): "P", Vector2i(2, 8): "X"}, {
+		"initial_enemies": 0, "enemy_count": 1, "slide_stops_on_enemy": true,
+	})
+	var b := _spawn_board(cfg)
+	b.pending_spawn_budget = 0
+	var e := _make_hostile_at(b, Vector2i(8, 8), 30.0)
+	b.shove_block_at(Vector2i(2, 8), Vector2i.RIGHT)
+	_step(b, 1.2)
+	h.expect(e.dead, "Enemy hit and crushed even with slide_stops_on_enemy=true")
+	h.expect(not b.has_block_at(Vector2i(13, 8)), "Block did NOT travel all the way to far wall (13,8)")
+	h.expect_eq(b.sliding_blocks.size(), 0, "Block settled cleanly on an integer cell")
+	_free_board(b)
+
+func _test_diamond_behaviors() -> void:
+	print("-- Diamond behaviors: peck-fly in all modes, NEVER slow-pushable, max 3 per level --")
+	var gm = root.get_node_or_null("GameManager")
+	# 1) SLIDE_AND_ALIGN_BONUS with exactly 3 diamonds: (5,5),(6,5) pair + (7,2) to slide down.
+	var cfg := _make_config({
+		Vector2i(5, 5): "D", Vector2i(6, 5): "D", Vector2i(7, 2): "D",
+		Vector2i(7, 6): "#",
+		Vector2i(1, 8): "P", Vector2i(11, 14): "E",
+	}, {"diamond_behavior": LevelConfig.DiamondBehavior.SLIDE_AND_ALIGN_BONUS, "initial_enemies": 1, "enemy_count": 1, "diamond_align_points": 5000})
+	var b := _spawn_board(cfg)
+	var e := _make_hostile_at(b, Vector2i(1, 14), 0.0)
+	h.expect_eq(b.count_diamond_blocks(), 3, "Level holds exactly 3 diamond blocks (hard cap)")
+	h.expect(not b.can_slow_push_block(Vector2i(7, 2), Vector2i.DOWN), "Diamond at (7,2) can NEVER be slow-pushed down an open lane")
+	h.expect(not b.is_slow_pushable_block(b.blocks[Vector2i(7, 2)]), "Diamond is not slow-pushable (walking into it only bumps)")
+	h.expect(b.is_peckable_block(b.blocks[Vector2i(7, 2)]), "Diamond IS peckable (peck sends it flying)")
+
+	# Walking into a diamond must not move it at all (no slow push, no launch).
+	b.player.reset_for_spawn(Vector2i(4, 5), 5.0)
+	b.player.use_virtual_input = true
+	b.player.set_virtual_held(Vector2i.RIGHT)
+	_step(b, 0.3)
+	h.expect(b.has_block_at(Vector2i(5, 5)), "Walking into diamond does not move it (still at (5,5))")
+	h.expect_eq(b.pushed_blocks.size(), 0, "Walking into diamond starts no slow push")
+	h.expect_eq(b.sliding_blocks.size(), 0, "Walking into diamond launches nothing")
+	h.expect_eq(b.player.cell, Vector2i(4, 5), "Player stays put when bumping into a diamond")
+
+	var score_before := int(gm.get("score"))
+	h.expect_eq(b.get_longest_diamond_run(), 2, "Pre-peck: longest diamond run is 2 (not pre-aligned)")
+	var res_push: String = b.peck_block_at(Vector2i(7, 2), Vector2i.DOWN)
+	h.expect_eq(res_push, "slid", "Pecked third diamond slides down column 7")
+	_step(b, 1.2)
+	h.expect(b.has_block_at(Vector2i(7, 5)) and (b.blocks[Vector2i(7, 5)] as Block).kind == Block.Kind.DIAMOND, "Third diamond stopped at (7,5) above WALL (7,6)")
+	h.expect_eq(b.get_longest_diamond_run(), 3, "Alignment of 3 contiguous diamonds achieved")
+	h.expect_eq(int(gm.get("score")) - score_before, 5000, "Diamond alignment awarded +5000 score")
+	h.expect_eq(b.round_diamond_bonuses, 1, "round_diamond_bonuses tally == 1")
+	h.expect_eq(e.state, Enemy.State.STUNNED, "Diamond alignment stunned active enemy across board")
+	# Bonus pays out only ONCE per level: break the line and re-align it.
+	var score_once := int(gm.get("score"))
+	h.expect_eq(b.peck_block_at(Vector2i(7, 5), Vector2i.UP), "slid", "Peck aligned diamond back up to break the line")
+	_step(b, 1.2)
+	h.expect_eq(b.peck_block_at(Vector2i(7, 1), Vector2i.DOWN), "slid", "Peck diamond back down to re-align all 3")
+	_step(b, 1.2)
+	h.expect_eq(b.get_longest_diamond_run(), 3, "All 3 diamonds re-aligned into a run of 3")
+	h.expect_eq(int(gm.get("score")), score_once, "Diamond alignment bonus paid only once per level (no second payout)")
+	h.expect_eq(b.round_diamond_bonuses, 1, "round_diamond_bonuses still 1 after re-alignment")
+	_free_board(b)
+
+	# 2) Backed diamond (SLIDE mode): nowhere to fly -> indestructible bump, never shatters.
+	var cfg_backed := _make_config({
+		Vector2i(13, 4): "D",
+		Vector2i(1, 8): "P", Vector2i(11, 14): "E",
+	}, {"diamond_behavior": LevelConfig.DiamondBehavior.SLIDE_AND_ALIGN_BONUS, "initial_enemies": 1, "enemy_count": 1})
+	b = _spawn_board(cfg_backed)
+	h.expect_eq(b.peck_block_at(Vector2i(13, 4), Vector2i.RIGHT), "anchored_bump", "Backed diamond against wall gives 'anchored_bump', never shatters")
+	h.expect(b.has_block_at(Vector2i(13, 4)), "Indestructible diamond still at (13,4)")
+	_free_board(b)
+
+	# 3) ANCHORED legacy mode: peck STILL sends it flying in an open lane; slow push still banned.
+	cfg_backed.diamond_behavior = LevelConfig.DiamondBehavior.INDESTRUCTIBLE_ANCHORED
+	b = _spawn_board(cfg_backed)
+	h.expect(not b.can_slow_push_block(Vector2i(13, 4), Vector2i.LEFT), "Anchored-mode diamond cannot be slow-pushed either")
+	h.expect_eq(b.peck_block_at(Vector2i(13, 4), Vector2i.LEFT), "slid", "Anchored-mode diamond flies when pecked into an open lane")
+	_step(b, 1.2)
+	h.expect(b.has_block_at(Vector2i(1, 4)) and (b.blocks[Vector2i(1, 4)] as Block).kind == Block.Kind.DIAMOND, "Anchored-mode diamond settled at far end (1,4)")
+	_free_board(b)
+
+	# 4) HIGH_VALUE_SHATTER: backed peck shatters for bonus points; open-lane peck flies.
+	var cfg_hv := _make_config({
+		Vector2i(13, 4): "D",
+		Vector2i(1, 8): "P", Vector2i(11, 14): "E",
+	}, {"diamond_behavior": LevelConfig.DiamondBehavior.HIGH_VALUE_SHATTER, "initial_enemies": 1, "enemy_count": 1, "diamond_shatter_points": 1200})
+	b = _spawn_board(cfg_hv)
+	h.expect(not b.can_slow_push_block(Vector2i(13, 4), Vector2i.LEFT), "HIGH_VALUE diamond cannot be slow-pushed")
+	var near_e := _make_hostile_at(b, Vector2i(12, 5), 0.0)
+	var far_e := _make_hostile_at(b, Vector2i(7, 4), 0.0)
+	score_before = int(gm.get("score"))
+	var rh: String = b.peck_block_at(Vector2i(13, 4), Vector2i.RIGHT)
+	h.expect_eq(rh, "shattered", "HIGH_VALUE_SHATTER diamond shatters when backed")
+	h.expect(not b.has_block_at(Vector2i(13, 4)), "Bonus diamond removed from grid")
+	h.expect_eq(int(gm.get("score")) - score_before, 1200, "Shattering bonus diamond awarded configured points")
+	h.expect(near_e.state != Enemy.State.STUNNED and far_e.state != Enemy.State.STUNNED, "Bonus block shatter does not apply wall-stun (stun comes from pecking blocks against map WALL)")
+	_free_board(b)
+	b = _spawn_board(cfg_hv)
+	h.expect_eq(b.peck_block_at(Vector2i(13, 4), Vector2i.LEFT), "slid", "HIGH_VALUE diamond flies when pecked into an open lane")
+	_free_board(b)
+
+func _test_ice_regrow_safety() -> void:
+	print("-- Block regrowth safety net (no ammo soft-lock) --")
+	var cfg := _make_config({
+		Vector2i(1, 2): "E", Vector2i(13, 2): "E", Vector2i(7, 14): "P",
+		Vector2i(2, 4): "X", Vector2i(6, 4): "X", Vector2i(11, 4): "X",
+		Vector2i(3, 8): "X", Vector2i(10, 8): "X", Vector2i(3, 12): "X", Vector2i(11, 12): "X",
+	}, {"initial_enemies": 2, "enemy_count": 4, "min_blocks": 6, "regrow_interval": 0.5})
+	var b := _spawn_board(cfg)
+	h.expect(b.count_blocks() >= 6, "Initial ice count >= 6 (%d)" % b.count_blocks())
+	for c in b.blocks.keys():
+		var blk: Block = b.blocks[c]
+		if blk.kind == Block.Kind.BLOCK:
+			b.shatter_block_at(c, "backed_crush", false)
+	h.expect_eq(b.count_blocks(), 0, "All pushable ice destroyed -> 0 blocks")
+	_step(b, 1.2)
+	h.expect(b.count_blocks() >= 6, "Block regrowth restored blocks back to >= min_blocks (%d)" % b.count_blocks())
+	_free_board(b)
+
+func _test_vfx_and_audio_assets(fx) -> void:
+	print("-- Audio buses, SoundManager streams & SvgManager textures --")
+	h.expect(AudioServer.get_bus_index("SFX") != -1, "Audio bus 'SFX' exists")
+	h.expect(AudioServer.get_bus_index("Music") != -1, "Audio bus 'Music' exists")
+	var sm = root.get_node_or_null("SoundManager")
+	h.expect(sm != null, "SoundManager autoload present")
+	if sm != null:
+		for ev in ["SHATTER", "SQUISH", "PLAYER_HIT", "ROUND_CLEAR", "DIAMOND", "PUSH", "RUSTLE", "HATCH", "STUN", "CRACK", "CLINK", "EXTRA_LIFE"]:
+			var eid: int = GameConfig.sfx_id(ev)
+			h.expect(sm.get("_streams").has(eid), "SoundManager loaded stream for %s" % ev)
+	var svgm = root.get_node_or_null("SvgManager")
+	h.expect(svgm != null, "SvgManager autoload present")
+	if svgm != null:
+		for sp in ["block", "diamond_block", "pango_icon", "bee_icon", "diamond_gem"]:
+			h.expect(svgm.call("get_sprite", sp) != null, "SvgManager texture present: " + sp)
+		# Character SVGs rasterize at full resolution (svg/scale=4.0 → 256px) so the
+		# title menu's 96px Pango/bee icons downsample crisply instead of upscaling.
+		for sp in ["pango_icon", "bee_icon"]:
+			var char_tex: Texture2D = svgm.call("get_sprite", sp) as Texture2D
+			h.expect(char_tex != null and Vector2i(char_tex.get_size()) == Vector2i(256, 256), "%s SVG rendered at full 256px resolution (got %s)" % [sp, str(char_tex.get_size()) if char_tex != null else "null"])
+	if fx != null:
+		fx.call("clear_all")
+		fx.set("effects_enabled", true)
+		fx.call("spawn_block_shatter", Vector2(400, 400))
+		fx.call("spawn_crush_burst", Vector2(420, 400), GameConfig.ENEMY_COLORS[0], 2)
+		h.expect(int(fx.call("active_count")) >= 2, "EffectManager spawned shatter & crush effects")
+		fx.call("tick_effects", 2.0)
+		h.expect_eq(int(fx.call("active_count")), 0, "Effects expired cleanly after lifetime elapsed")
+		fx.set("effects_enabled", false)
+
+
+func _test_speed_pacing_and_warm_svg() -> void:
+	print("-- Speed pacing (60%% on R1, +2%% per round) & warm coral blocks --")
+	h.expect_near(GameConfig.round_speed_scale(1), 0.60, 0.0001, "Round 1 speed scale is 0.60 (60%)")
+	h.expect_near(GameConfig.round_speed_scale(2), 0.62, 0.0001, "Round 2 speed scale is 0.62 (62%)")
+	h.expect_near(GameConfig.round_speed_scale(3), 0.64, 0.0001, "Round 3 speed scale is 0.64 (64%)")
+	h.expect_near(GameConfig.round_speed_scale(11), 0.80, 0.0001, "Round 11 speed scale is 0.80 (80%)")
+	var r1 := LevelCatalog.get_round_config(1)
+	h.expect_near(r1.get_player_speed(), r1.player_speed * 0.60, 0.0001, "Round 1 effective player speed = 60% of base")
+	h.expect_near(r1.get_enemy_speed(), r1.enemy_speed * 0.60, 0.0001, "Round 1 effective enemy speed = 60% of base")
+	h.expect_near(r1.get_slide_speed(), r1.slide_speed * 0.60, 0.0001, "Round 1 effective slide speed = 60% of base")
+
+	# Warm block SVG check (sample coral-red body & cream diamond emblem via rasterized SVG).
+	var block_img := Image.load_from_file("res://assets/svg/block.svg")
+	h.expect(block_img != null and not block_img.is_empty(), "block.svg loads as image")
+	if block_img != null:
+		block_img.convert(Image.FORMAT_RGBA8)
+		var body_px := block_img.get_pixel(block_img.get_width() / 4, block_img.get_height() / 3)
+		h.expect(body_px.r > 0.8 and body_px.g < 0.55 and body_px.b < 0.55, "Block SVG body is warm coral-red (not cyan ice): %s" % str(body_px))
+		var bevel_px := block_img.get_pixel(block_img.get_width() / 2, int(float(block_img.get_height()) * 0.83))
+		h.expect(bevel_px.r > 0.85 and bevel_px.g > 0.8, "Block SVG has warm cream bottom bevel bar")
+	var d_img := Image.load_from_file("res://assets/svg/diamond_block.svg")
+	if d_img != null:
+		d_img.convert(Image.FORMAT_RGBA8)
+		var gem_px := d_img.get_pixel(d_img.get_width() / 2, int(float(d_img.get_height()) * 0.45))
+		h.expect(gem_px.r > 0.85 and gem_px.g > 0.8, "Diamond block has warm pale-yellow diamond emblem")
+
+func _test_stunned_squish() -> void:
+	print("-- Running over STUNNED bees squishes them like a block crush --")
+	var gm = root.get_node_or_null("GameManager")
+	var cfg := _make_config({
+		Vector2i(2, 8): "X",
+		Vector2i(4, 2): "E",
+		Vector2i(6, 8): "P",
+	}, {"initial_enemies": 0, "enemy_count": 2, "min_blocks": 0, "block_durability": 1})
+	# Use wide-open custom map so player can walk straight right over stunned bees.
+	var rows := PackedStringArray()
+	for y in range(17):
+		if y == 0 or y == 16:
+			rows.append("###############")
+		else:
+			rows.append("#.............#")
+	var cfg_open := _make_config(rows, {"initial_enemies": 0, "enemy_count": 3, "min_blocks": 0, "enemy_speed": 2.0})
+	cfg_open.player_speed = 8.0  # effective R1 speed = 4.8 cells/s
+	var b := _spawn_board(cfg_open)
+	b.pending_spawn_budget = 2  # 2 pending reserves keep wave active (no round-clear bonus in delta)
+
+	# 1) Player runs over a stunned bee -> squished with exact block-crush points, player unharmed.
+	var stunned_bee := _make_hostile_at(b, Vector2i(8, 8), 30.0)
+	b.player.reset_for_spawn(Vector2i(5, 8), 5.0)
+	b.player.use_virtual_input = true
+	var squish_events := [0]
+	b.board_event.connect(func(kind: String, _data: Dictionary):
+		if kind == "stunned_squish":
+			squish_events[0] += 1
+	)
+	var score_before := int(gm.get("score"))
+	var lives_before := int(gm.get("lives"))
+	b.player.set_virtual_held(Vector2i.RIGHT)
+	_step(b, 0.8)
+	h.expect(stunned_bee.dead, "Stunned bee squishes when player runs over it")
+	h.expect_eq(squish_events[0], 1, "stunned_squish board event emitted once")
+	h.expect_eq(b.round_enemies_crushed, 1, "Player squish counts in round_enemies_crushed (same as block)")
+	h.expect_eq(b.round_crush_points, cfg_open.get_combo_points(1), "Player squish awards exact combo-table crush points (%d)" % cfg_open.get_combo_points(1))
+	h.expect_eq(int(gm.get("score")) - score_before, cfg_open.get_combo_points(1), "Score delta matches single block crush points")
+	h.expect_eq(int(gm.get("lives")), lives_before, "Squishes do not harm player")
+	h.expect(not b.player_dying, "Player not in dying state after squishing stunned bee")
+	h.expect_eq(b.enemies_remaining(), 2, "enemies_remaining decremented by squished bee (pending 2 + 0 live = 2)")
+
+	# 2) Non-stunned hostile bee still hurts player on contact (contrast sanity check).
+	var live_bee := _make_hostile_at(b, Vector2i(5, 3), 0.0)
+	b.player.reset_for_spawn(Vector2i(5, 3), 0.0)
+	b.player.invuln_timer = 0.0
+	live_bee.pos = Vector2(b.player.pos)
+	_step(b, 0.05)
+	h.expect(b.player_dying or int(gm.get("lives")) < lives_before, "Non-stunned hostile bee still damages vulnerable player on contact")
+	b.player_dying = false
+	_free_board(b)
+
+
+func _test_peck_crush_and_wall_stun() -> void:
+	print("-- Peck rules: nowhere-to-go crushes pecked block (not far block); kicking the WALL stuns every wall-adjacent bee, period --")
+	# Case A: Block A immediately backed by another block B -> pecking A crushes A, B survives!
+	var b := _spawn_board(_make_config({
+		Vector2i(2, 8): "X", Vector2i(3, 8): "X",
+		Vector2i(1, 14): "P", Vector2i(12, 14): "E",
+	}, {"initial_enemies": 1, "enemy_count": 1, "block_durability": 1}))
+	var bee_far_wall := _make_hostile_at(b, Vector2i(13, 8), 0.0)  # against right wall (14,8)
+	b.pending_spawn_budget = 0
+	var r: String = b.peck_block_at(Vector2i(2, 8), Vector2i.RIGHT)
+	h.expect_eq(r, "shattered", "Pecking block A that has nowhere to go (block B behind) crushes A")
+	h.expect(not b.has_block_at(Vector2i(2, 8)), "Pecked block A removed after nowhere-to-go peck")
+	h.expect(b.has_block_at(Vector2i(3, 8)), "Far block B behind A is NOT crushed by pecking A")
+	h.expect(bee_far_wall.state != Enemy.State.STUNNED, "Block-backed peck (not against map wall) does NOT wall-stun bees")
+	_free_board(b)
+
+	# Case B: Pecking a block against the map WALL kicks the wall -> crushes block and
+	# stuns EVERY bee next to a wall anywhere, period (no radius, no immunity grace).
+	b = _spawn_board(_make_config({
+		Vector2i(13, 5): "X",  # directly against right WALL at (14,5)
+		Vector2i(2, 13): "P",
+	}, {"initial_enemies": 0, "enemy_count": 4, "stun_radius_cells": 1, "stun_duration": 2.5, "min_blocks": 0}))
+	b.pending_spawn_budget = 4
+	var bee_wall_near := _make_hostile_at(b, Vector2i(13, 4), 0.0)  # against wall (14,4), dist 1 -> STUN
+	var bee_inner_near := _make_hostile_at(b, Vector2i(12, 5), 0.0) # dist 1 from block but NOT against wall -> NO STUN
+	var bee_wall_far := _make_hostile_at(b, Vector2i(13, 7), 0.0)   # against wall (14,7), dist 2 -> STUN (period)
+	var bee_wall_vfar := _make_hostile_at(b, Vector2i(1, 1), 0.0)   # opposite corner (TOP/LEFT walls) -> NO STUN (wrong section)
+	var bee_left_wall := _make_hostile_at(b, Vector2i(1, 8), 0.0)   # against LEFT wall -> NO STUN (wrong section)
+	var bee_bottom_wall := _make_hostile_at(b, Vector2i(7, 15), 0.0) # against BOTTOM wall -> NO STUN (wrong section)
+	bee_wall_near.stun_immunity_timer = 10.0  # immunity must NOT save it: stunned, period
+	# Make sure bee_inner_near cell (12,5) has no WALL neighbors.
+	h.expect(b.is_bee_against_wall(bee_wall_near), "Test setup: bee_wall_near is against map wall")
+	h.expect(not b.is_bee_against_wall(bee_inner_near), "Test setup: bee_inner_near is NOT against map wall")
+
+	var rk: String = b.peck_block_at(Vector2i(13, 5), Vector2i.RIGHT)
+	h.expect_eq(rk, "shattered", "Pecking wall-backed block against map WALL crushes the block")
+	h.expect(not b.has_block_at(Vector2i(13, 5)), "Wall-backed pecked block is destroyed")
+	h.expect_eq(bee_wall_near.state, Enemy.State.STUNNED, "Bee against the wall IS stunned by wall kick (immunity ignored, period)")
+	h.expect(bee_inner_near.state != Enemy.State.STUNNED, "Bee NOT against wall is NOT stunned by wall kick")
+	h.expect_eq(bee_wall_far.state, Enemy.State.STUNNED, "Bee against same RIGHT section beyond old radius IS stunned (section-wide, no distance limit)")
+	h.expect(bee_wall_vfar.state != Enemy.State.STUNNED, "Bee against TOP/LEFT sections is NOT stunned by a RIGHT wall kick")
+	h.expect(bee_left_wall.state != Enemy.State.STUNNED, "Bee against LEFT section is NOT stunned by a RIGHT wall kick")
+	h.expect(bee_bottom_wall.state != Enemy.State.STUNNED, "Bee against BOTTOM section is NOT stunned by a RIGHT wall kick")
+	h.expect(b._wall_shake_time_left > 0.0, "Wall vibration starts the visible wall wave-shake")
+	_free_board(b)
+
+	# Case C: Pecking the WALL directly (no block in between) also kicks the wall.
+	b = _spawn_board(_make_config({
+		Vector2i(1, 8): "P", Vector2i(12, 14): "E",
+	}, {"initial_enemies": 0, "enemy_count": 3, "stun_duration": 2.5, "min_blocks": 0}))
+	b.pending_spawn_budget = 3
+	var bee_wall_c := _make_hostile_at(b, Vector2i(13, 2), 0.0)  # against RIGHT wall -> NO STUN from a LEFT kick
+	var bee_left_c := _make_hostile_at(b, Vector2i(1, 3), 0.0)   # against LEFT wall (0,3) -> STUN
+	bee_left_c.stun_immunity_timer = 10.0
+	var bee_inner_c := _make_hostile_at(b, Vector2i(7, 8), 0.0)   # board center, not against any wall
+	b.player.reset_for_spawn(Vector2i(1, 8), 5.0)
+	b.player.use_virtual_input = true
+	b.player.trigger_virtual_peck(Vector2i.LEFT)  # target cell (0,8) is the border WALL
+	_step(b, 0.05)
+	h.expect(b.player.peck_anim_timer > 0.0, "Direct wall peck plays the peck animation")
+	h.expect(b._wall_shake_time_left > 0.0, "Direct wall peck starts the wall wave-shake")
+	h.expect_eq(bee_left_c.state, Enemy.State.STUNNED, "Bee next to the kicked LEFT section IS stunned when player kicks the wall directly (period)")
+	h.expect(bee_wall_c.state != Enemy.State.STUNNED, "Bee next to RIGHT section is NOT stunned by a LEFT wall kick")
+	h.expect(bee_inner_c.state != Enemy.State.STUNNED, "Bee away from walls is NOT stunned by direct wall kick")
+	# Only the kicked side (LEFT border, impact (0,8)) shakes; other edges stay still.
+	h.expect(b._wall_shake_offset(Vector2i(0, 8)) != Vector2.ZERO, "Kicked LEFT wall side shakes at the impact cell")
+	h.expect_eq(b._wall_shake_offset(Vector2i(14, 8)), Vector2.ZERO, "Opposite RIGHT wall does NOT shake")
+	h.expect_eq(b._wall_shake_offset(Vector2i(7, 0)), Vector2.ZERO, "Adjacent TOP wall does NOT shake")
+	h.expect_eq(b._wall_shake_offset(Vector2i(7, 16)), Vector2.ZERO, "Adjacent BOTTOM wall does NOT shake")
+	_step(b, 1.2)
+	h.expect_near(b._wall_shake_time_left, 0.0, 0.0001, "Wall wave-shake ends after its duration")
+	_free_board(b)
+
+func _test_keybind_config_json() -> void:
+	print("-- Keybindings saved to OS config JSON (~/.config/godot-pango/config.json on Linux) --")
+	var gm_script := load("res://scripts/game_manager.gd") as GDScript
+	var cfg_path := str(gm_script.call("get_keybindings_config_path"))
+	h.expect(cfg_path.ends_with("godot-pango/config.json"), "Config path ends with godot-pango/config.json (%s)" % cfg_path)
+	if OS.get_name() == "Linux" and OS.get_environment("XDG_CONFIG_HOME") == "":
+		var home := OS.get_environment("HOME")
+		h.expect_eq(cfg_path, home.path_join(".config/godot-pango/config.json"), "Linux config path is ~/.config/godot-pango/config.json")
+
+	var gm = root.get_node_or_null("GameManager")
+	h.expect(gm != null, "GameManager autoload available for keybinding save test")
+	if gm == null:
+		return
+	# Reset defaults in memory WITHOUT touching config file.
+	_reset_peck_events_in_memory(gm)
+	var ke := InputEventKey.new()
+	ke.physical_keycode = KEY_J
+	ke.keycode = KEY_J
+	gm.call("rebind_action_key", "action_peck", ke)
+	gm.call("save_keybindings")
+	h.expect(FileAccess.file_exists(cfg_path), "Keybindings JSON written to OS config path")
+	var text := FileAccess.get_file_as_string(cfg_path)
+	var parsed: Variant = JSON.parse_string(text)
+	h.expect(parsed is Dictionary and (parsed as Dictionary).has("keybindings"), "Config file is valid JSON with 'keybindings' key")
+	var key_arr: Array = ((parsed as Dictionary)["keybindings"] as Dictionary).get("action_peck", [])
+	h.expect(key_arr.size() == 1 and int((key_arr[0] as Dictionary).get("physical_keycode", 0)) == KEY_J, "JSON stores physical_keycode = KEY_J (74) for action_peck")
+
+	# Wipe keyboard events for action_peck in memory only (do NOT overwrite file), then reload from JSON.
+	_erase_key_events_only("action_peck")
+	gm.call("_load_keybindings")
+	var has_j := false
+	var kept_joypad := false
+	for e in InputMap.action_get_events("action_peck"):
+		if e is InputEventKey and (e as InputEventKey).physical_keycode == KEY_J:
+			has_j = true
+		if e is InputEventJoypadButton:
+			kept_joypad = true
+	h.expect(has_j, "Custom keybinding (J) loaded back from OS config JSON into InputMap")
+	h.expect(kept_joypad, "Gamepad button bindings preserved alongside custom keyboard key")
+
+	# Legacy migration: a JSON file keyed by the old action_kick name loads onto action_peck.
+	var legacy_payload := {"app": "pango", "version": 1, "keybindings": {"action_kick": [{"physical_keycode": KEY_J, "keycode": KEY_J}]}}
+	var lf := FileAccess.open(cfg_path, FileAccess.WRITE)
+	lf.store_string(JSON.stringify(legacy_payload) + "\n")
+	lf.close()
+	_erase_key_events_only("action_peck")
+	gm.call("_load_keybindings")
+	var has_j_legacy := false
+	for e in InputMap.action_get_events("action_peck"):
+		if e is InputEventKey and (e as InputEventKey).physical_keycode == KEY_J:
+			has_j_legacy = true
+	h.expect(has_j_legacy, "Legacy action_kick JSON keybinding migrates onto action_peck")
+
+	# Restore default InputMap in memory only; harness restores original file contents after suite.
+	_reset_peck_events_in_memory(gm)
+
+func _erase_key_events_only(action_name: String) -> void:
+	var keep: Array[InputEvent] = []
+	for e in InputMap.action_get_events(action_name):
+		if not (e is InputEventKey):
+			keep.append(e)
+	InputMap.action_erase_events(action_name)
+	for e in keep:
+		InputMap.action_add_event(action_name, e)
+
+func _reset_peck_events_in_memory(gm) -> void:
+	InputMap.action_erase_events("action_peck")
+	for ev in gm.call("default_events_for", "action_peck"):
+		InputMap.action_add_event("action_peck", ev)
+
+
+func _test_push_bee_shove_and_squish() -> void:
+	print("-- Slow push into bee: shoves bee backwards vs facing; squishes if no empty space --")
+	var rows := PackedStringArray()
+	for y in range(17):
+		rows.append("###############" if (y == 0 or y == 16) else "#.............#")
+	# Case 1: Bee at (5,8) facing LEFT (stunned so facing stays LEFT until shoved); back_dir = RIGHT -> shoved to (6,8).
+	var b := _spawn_board(_make_config(rows, {"initial_enemies": 0, "enemy_count": 4, "min_blocks": 0, "push_speed": 5.0}))
+	b.pending_spawn_budget = 4
+	b._spawn_block_node(Vector2i(4, 8), Block.Kind.BLOCK, false)
+	var bee1 := _make_hostile_at(b, Vector2i(5, 8), 0.0)
+	bee1.apply_stun(10.0, true)  # freeze facing
+	bee1.facing = Vector2i.LEFT
+	b.player.reset_for_spawn(Vector2i(3, 8), 5.0)
+	b.player.use_virtual_input = true
+	b.player.set_virtual_held(Vector2i.RIGHT)
+	# Sample right after first 1-tile knockback completes (before block catches up for a second push).
+	_step(b, 0.25)
+	h.expect(not bee1.dead, "Push into bee with empty space behind it does NOT squish bee")
+	h.expect_eq(bee1.cell, Vector2i(6, 8), "Pushed block shoved bee backwards relative to bee's facing (LEFT-facing bee shoved RIGHT to (6,8))")
+	_free_board(b)
+
+	# Case 2: Same bee facing LEFT with (6,8) occupied by a stationary BLOCK -> nowhere empty -> squished!
+	b = _spawn_board(_make_config(rows, {"initial_enemies": 0, "enemy_count": 4, "min_blocks": 0, "push_speed": 5.0}))
+	b.pending_spawn_budget = 4
+	b._spawn_block_node(Vector2i(4, 8), Block.Kind.BLOCK, false)
+	b._spawn_block_node(Vector2i(6, 8), Block.Kind.BLOCK, false)
+	var bee2 := _make_hostile_at(b, Vector2i(5, 8), 0.0)
+	bee2.apply_stun(10.0, true)
+	bee2.facing = Vector2i.LEFT
+	var gm = root.get_node_or_null("GameManager")
+	var score_before := int(gm.get("score"))
+	b.player.reset_for_spawn(Vector2i(3, 8), 5.0)
+	b.player.use_virtual_input = true
+	b.player.set_virtual_held(Vector2i.RIGHT)
+	_step(b, 0.45)
+	if not bee2.dead:
+		print("    debug push squish: bee2.cell=", bee2.cell, " pos=", bee2.pos, " facing=", bee2.facing, " kb=", bee2.knockback_timer)
+	h.expect(bee2.dead, "Push into bee with no empty destination squishes the bee")
+	h.expect_eq(b.round_crush_points, b.config.get_combo_points(1), "Push-squish awards exact crush points (%d)" % b.config.get_combo_points(1))
+	h.expect_eq(int(gm.get("score")) - score_before, b.config.get_combo_points(1), "Push-squish score delta matches crush points")
+	_free_board(b)
+
+	# Case 3: Bee facing RIGHT (same direction as the push) with empty (6,8) ahead ->
+	# always shoved AWAY from the block to (6,8), never squished while space exists.
+	b = _spawn_board(_make_config(rows, {"initial_enemies": 0, "enemy_count": 4, "min_blocks": 0, "push_speed": 5.0}))
+	b.pending_spawn_budget = 4
+	b._spawn_block_node(Vector2i(4, 8), Block.Kind.BLOCK, false)
+	var bee3 := _make_hostile_at(b, Vector2i(5, 8), 0.0)
+	bee3.apply_stun(10.0, true)  # freeze facing
+	bee3.facing = Vector2i.RIGHT
+	b.player.reset_for_spawn(Vector2i(3, 8), 5.0)
+	b.player.use_virtual_input = true
+	b.player.set_virtual_held(Vector2i.RIGHT)
+	_step(b, 0.25)
+	h.expect(not bee3.dead, "Push into right-facing bee with empty space ahead does NOT squish it")
+	h.expect_eq(bee3.cell, Vector2i(6, 8), "Right-facing bee shoved away from block to empty (6,8)")
+	_free_board(b)
+
+	# Case 4: Bee facing RIGHT with (6,8) blocked by a BLOCK and its back cell (4,8)
+	# occupied by the pushing block -> no empty space to go -> squished.
+	b = _spawn_board(_make_config(rows, {"initial_enemies": 0, "enemy_count": 4, "min_blocks": 0, "push_speed": 5.0}))
+	b.pending_spawn_budget = 4
+	b._spawn_block_node(Vector2i(4, 8), Block.Kind.BLOCK, false)
+	b._spawn_block_node(Vector2i(6, 8), Block.Kind.BLOCK, false)
+	var bee4 := _make_hostile_at(b, Vector2i(5, 8), 0.0)
+	bee4.apply_stun(10.0, true)
+	bee4.facing = Vector2i.RIGHT
+	var gm2 = root.get_node_or_null("GameManager")
+	var score4_before := int(gm2.get("score"))
+	b.player.reset_for_spawn(Vector2i(3, 8), 5.0)
+	b.player.use_virtual_input = true
+	b.player.set_virtual_held(Vector2i.RIGHT)
+	_step(b, 0.45)
+	h.expect(bee4.dead, "Push into bee with NO empty destination (back or ahead) squishes it")
+	h.expect_eq(int(gm2.get("score")) - score4_before, b.config.get_combo_points(1), "No-space push-squish score delta matches crush points")
+	_free_board(b)
+
+func _test_block_damage_and_anger() -> void:
+	print("-- Block damage %: R1 100% / R2+ 70% per blocked peck; angry bees bonk 30% (trapped + chasing), calm on destroy; anger via no-path (2s) + squish 20% --")
+	# A) Round 2, durability 1 (100% integrity): first blocked peck 70% survives, second breaks.
+	var b := _spawn_board(_make_config({
+		Vector2i(13, 5): "X", Vector2i(2, 13): "P", Vector2i(12, 14): "E",
+	}, {"round_number": 2, "initial_enemies": 0, "enemy_count": 2, "min_blocks": 0, "stun_enabled": false}))
+	b.pending_spawn_budget = 2
+	var blk_a: Block = b.blocks[Vector2i(13, 5)]
+	h.expect_eq(blk_a.max_hp, 100, "Durability 1 block integrity is 100%")
+	h.expect_eq(b.peck_block_at(Vector2i(13, 5), Vector2i.RIGHT), "cracked", "Round 2 first blocked peck deals 70% (cracked, block survives)")
+	h.expect_eq(blk_a.hp, 30, "HP after 70% blocked-peck damage is 30")
+	h.expect_eq(b.peck_block_at(Vector2i(13, 5), Vector2i.RIGHT), "shattered", "Round 2 second blocked peck breaks the block (70+70 >= 100)")
+	_free_board(b)
+
+	var rows := PackedStringArray()
+	for y in range(17):
+		rows.append("###############" if (y == 0 or y == 16) else "#.............#")
+
+	# B) Angry trapped bee bonks its facing block for 30% per hit; destroying it calms the bee.
+	b = _spawn_board(_make_config(rows, {"initial_enemies": 0, "enemy_count": 2, "min_blocks": 0, "dig_blocks_when_trapped": false, "unstuck_timeout": 30.0}))
+	b.pending_spawn_budget = 2
+	b._spawn_block_node(Vector2i(2, 8), Block.Kind.BLOCK, false)
+	b._spawn_block_node(Vector2i(1, 7), Block.Kind.BLOCK, false)
+	b._spawn_block_node(Vector2i(1, 9), Block.Kind.BLOCK, false)
+	var bonk_bee := _make_hostile_at(b, Vector2i(1, 8), 0.0)
+	bonk_bee.angry = true
+	bonk_bee.facing = Vector2i.RIGHT
+	var bonk_target: Block = b.blocks[Vector2i(2, 8)]
+	_step(b, 0.35)
+	h.expect_eq(bonk_target.hp, 70, "Angry bee first bonk deals 30% damage (HP 70)")
+	_step(b, 0.75)
+	h.expect_eq(bonk_target.hp, 40, "Angry bee second bonk deals another 30% (HP 40)")
+	_step(b, 2.4)
+	h.expect(not b.has_block_at(Vector2i(2, 8)), "Angry bee bonks destroyed the block at 120% cumulative damage")
+	h.expect(not bonk_bee.angry and not bonk_bee.dead, "Destroying the block calmed the angry bee (still alive)")
+	_free_board(b)
+
+	# C) No-path anger: a bee sealed off from the player (no BFS path) angers after
+	# the 2s delay; a bee with a path to the player never angers from time alone.
+	b = _spawn_board(_make_config(rows, {"initial_enemies": 0, "enemy_count": 3, "min_blocks": 0, "dig_blocks_when_trapped": false, "unstuck_timeout": 30.0}))
+	b.pending_spawn_budget = 2
+	b._spawn_block_node(Vector2i(6, 8), Block.Kind.BLOCK, false)
+	b._spawn_block_node(Vector2i(8, 8), Block.Kind.BLOCK, false)
+	b._spawn_block_node(Vector2i(7, 7), Block.Kind.BLOCK, false)
+	b._spawn_block_node(Vector2i(7, 9), Block.Kind.BLOCK, false)
+	var sealed_bee := _make_hostile_at(b, Vector2i(7, 8), 0.0)
+	var free_bee := _make_hostile_at(b, Vector2i(3, 3), 0.0)
+	b.player.reset_for_spawn(Vector2i(1, 1), 5.0)
+	_step(b, 1.0)
+	h.expect(not sealed_bee.angry, "Sealed bee not yet angry before the no-path delay elapses")
+	_step(b, 1.6)
+	h.expect(sealed_bee.angry, "Bee with no path to the player angers after 2s without a path")
+	h.expect(not free_bee.angry, "Bee with a path to the player does not anger over time")
+	_free_board(b)
+
+	# D) Squishing a bee has a 20% chance to anger a remaining bee (seeded roll).
+	var seed_try := 1
+	var probe := RandomNumberGenerator.new()
+	while true:
+		probe.seed = seed_try
+		if probe.randf() < 0.2:
+			break
+		seed_try += 1
+	b = _spawn_board(_make_config(rows, {"initial_enemies": 0, "enemy_count": 3, "min_blocks": 0}))
+	b.pending_spawn_budget = 1
+	var victim := _make_hostile_at(b, Vector2i(5, 8), 30.0)  # stunned, will be walked over
+	var survivor := _make_hostile_at(b, Vector2i(10, 3), 0.0)
+	b.player.reset_for_spawn(Vector2i(3, 8), 5.0)
+	b.player.use_virtual_input = true
+	b.player.set_virtual_held(Vector2i.RIGHT)
+	b.rng.seed = seed_try  # next board-rng roll is the 20% squish-anger roll (< 0.2 by construction)
+	_step(b, 0.8)
+	h.expect(victim.dead, "Seeded squish setup: stunned bee squished by walking over it")
+	h.expect(survivor.angry, "Squish anger roll (20%, seeded success) angers a remaining bee")
+	_free_board(b)
+
+	# E) Slow-push landing sound events: silent landing vs pressing into a rock ahead.
+	b = _spawn_board(_make_config(rows, {"initial_enemies": 0, "enemy_count": 1, "min_blocks": 0, "push_speed": 5.0}))
+	b.pending_spawn_budget = 1
+	b._spawn_block_node(Vector2i(4, 8), Block.Kind.BLOCK, false)
+	var bump_events := [0]
+	b.board_event.connect(func(kind: String, _data: Dictionary):
+		if kind == "block_landed_bump":
+			bump_events[0] += 1
+	)
+	b.player.reset_for_spawn(Vector2i(3, 8), 5.0)
+	b.player.use_virtual_input = true
+	b.player.set_virtual_held(Vector2i.RIGHT)
+	_step(b, 0.55)
+	h.expect_eq(bump_events[0], 0, "Slow push landing on open floor emits no landing bump (silent finish)")
+	_free_board(b)
+
+	b = _spawn_board(_make_config(rows, {"initial_enemies": 0, "enemy_count": 1, "min_blocks": 0, "push_speed": 5.0}))
+	b.pending_spawn_budget = 1
+	b._spawn_block_node(Vector2i(4, 8), Block.Kind.BLOCK, false)
+	b._spawn_block_node(Vector2i(6, 8), Block.Kind.BLOCK, false)
+	bump_events = [0]
+	b.board_event.connect(func(kind: String, _data: Dictionary):
+		if kind == "block_landed_bump":
+			bump_events[0] += 1
+	)
+	b.player.reset_for_spawn(Vector2i(3, 8), 5.0)
+	b.player.use_virtual_input = true
+	b.player.set_virtual_held(Vector2i.RIGHT)
+	_step(b, 0.55)
+	h.expect(bump_events[0] >= 1, "Slow push landing pressed against another rock emits the landing bump")
+
+	# F) Angry CHASE bee bonks through a blocking block toward the player (30%),
+	# but a calm chaser never bonks.
+	b = _spawn_board(_make_config(rows, {"initial_enemies": 0, "enemy_count": 2, "min_blocks": 0, "dig_blocks_when_trapped": false, "unstuck_timeout": 30.0}))
+	b.pending_spawn_budget = 2
+	for bx in range(1, 14):
+		b._spawn_block_node(Vector2i(bx, 6), Block.Kind.BLOCK, false)
+	var chase_bee := _make_hostile_at(b, Vector2i(7, 8), 0.0)
+	chase_bee.fsm.transition_to(&"chase")
+	b.player.reset_for_spawn(Vector2i(7, 4), 5.0)
+	var barrier_blk: Block = b.blocks[Vector2i(7, 6)]
+	_step(b, 0.35)
+	h.expect_eq(barrier_blk.hp, 100, "Calm chasing bee does not bonk the barrier block")
+	# Teleport to just below the barrier (adjacent), anger it, and let it chase-bonk north.
+	chase_bee.cell = Vector2i(7, 7)
+	chase_bee.from_cell = chase_bee.cell
+	chase_bee.to_cell = chase_bee.cell
+	chase_bee.pos = Vector2(chase_bee.cell)
+	chase_bee.moving = false
+	chase_bee.move_t = 0.0
+	chase_bee.bonk_cooldown = 0.0
+	chase_bee.angry = true
+	if chase_bee.fsm.current_key != &"chase":
+		chase_bee.fsm.transition_to(&"chase")
+	_step(b, 0.35)
+	h.expect_eq(barrier_blk.hp, 70, "Angry chasing bee bonks the blocking block for 30% damage")
+	_free_board(b)
+
+	# G) Flat 1% per-second anger chance per bee on non-paused level time (seeded roll).
+	var seed_try_g := 1
+	var probe_g := RandomNumberGenerator.new()
+	while true:
+		probe_g.seed = seed_try_g
+		if probe_g.randf() < 0.01:
+			break
+		seed_try_g += 1
+	b = _spawn_board(_make_config(rows, {"initial_enemies": 0, "enemy_count": 1, "min_blocks": 0}))
+	b.pending_spawn_budget = 0
+	var time_bee := _make_hostile_at(b, Vector2i(5, 3), 0.0)
+	b.round_time = 0.9
+	b._anger_last_second = 0
+	b.rng.seed = seed_try_g  # first board-rng roll (at t=1s) succeeds by construction
+	_step(b, 0.05)
+	h.expect(not time_bee.angry, "No per-second anger roll before the first whole second elapses")
+	_step(b, 0.15)
+	h.expect(time_bee.angry, "At 1s of level time the 1% roll can anger the bee (seeded success)")
+	_free_board(b)
+
+func cfg_combo(b: GridBoard) -> int:
+	return b.config.get_combo_points(1)

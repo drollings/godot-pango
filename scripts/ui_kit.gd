@@ -1,0 +1,106 @@
+class_name UIKit
+extends RefCounted
+
+## Shared crisp arcade UI construction helpers (Sopwith-style programmatic
+## CanvasLayer menus/HUD with consistent fonts, outlines, cards, and buttons).
+
+static func make_label(text: String, pos: Vector2, font_size: int, color: Color, align: HorizontalAlignment = HORIZONTAL_ALIGNMENT_LEFT, width: float = -1.0, outline: int = 3, height: float = -1.0) -> Label:
+	var l := Label.new()
+	l.text = text
+	l.position = pos
+	var w := width if width > 0.0 else 800.0
+	var h := height if height > 0.0 else float(font_size) * 1.45
+	l.size = Vector2(w, h)
+	l.add_theme_font_override("font", GameConfig.hud_font())
+	l.add_theme_font_size_override("font_size", font_size)
+	l.add_theme_color_override("font_color", color)
+	l.add_theme_color_override("font_outline_color", Color(0.01, 0.02, 0.04, 0.94))
+	l.add_theme_constant_override("outline_size", outline)
+	l.horizontal_alignment = align
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return l
+
+static func make_wrapped_label(text: String, pos: Vector2, size: Vector2, font_size: int, color: Color) -> Label:
+	var l := Label.new()
+	l.text = text
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD
+	l.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	l.grow_horizontal = Control.GROW_DIRECTION_END
+	l.grow_vertical = Control.GROW_DIRECTION_END
+	l.add_theme_font_override("font", GameConfig.hud_font())
+	l.add_theme_font_size_override("font_size", font_size)
+	l.add_theme_color_override("font_color", color)
+	l.add_theme_color_override("font_outline_color", Color(0.01, 0.02, 0.04, 0.92))
+	l.add_theme_constant_override("outline_size", 2)
+	# Apply anchors/offsets LAST so Label's minimum-size recalculation cannot widen size.x.
+	l.anchor_left = 0.0
+	l.anchor_top = 0.0
+	l.anchor_right = 0.0
+	l.anchor_bottom = 0.0
+	l.offset_left = pos.x
+	l.offset_top = pos.y
+	l.offset_right = pos.x + size.x
+	l.offset_bottom = pos.y + size.y
+	return l
+
+static func make_panel(rect: Rect2, border: Color = GameConfig.COLOR_PANEL_EDGE, bg: Color = GameConfig.COLOR_PANEL_BG, radius: int = 10) -> Panel:
+	var p := Panel.new()
+	p.position = rect.position
+	p.size = rect.size
+	p.add_theme_stylebox_override("panel", GameConfig.make_card_style(bg, border, radius, 2))
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return p
+
+static func make_button(text: String, rect: Rect2, font_size: int, accent: Color, callback: Callable) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.position = rect.position
+	b.size = rect.size
+	b.custom_minimum_size = rect.size
+	b.focus_mode = Control.FOCUS_NONE
+	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	b.add_theme_font_override("font", GameConfig.hud_font())
+	b.add_theme_font_size_override("font_size", font_size)
+	b.add_theme_color_override("font_color", accent)
+	b.add_theme_color_override("font_hover_color", Color.WHITE)
+	b.add_theme_color_override("font_pressed_color", Color("061a10"))
+
+	var normal := GameConfig.make_card_style(Color(0.06, 0.04, 0.02, 0.97), Color(accent.r, accent.g, accent.b, 0.65), 8, 2)
+	var hover := GameConfig.make_card_style(Color(0.12, 0.085, 0.04, 0.98), accent, 8, 2)
+	var pressed := GameConfig.make_card_style(accent, accent.lightened(0.4), 8, 2)
+	b.add_theme_stylebox_override("normal", normal)
+	b.add_theme_stylebox_override("hover", hover)
+	b.add_theme_stylebox_override("pressed", pressed)
+	b.add_theme_stylebox_override("focus", hover)
+	if callback.is_valid():
+		b.pressed.connect(callback)
+	return b
+
+static func make_icon_rect(sprite_name: String, min_size: Vector2, pos: Vector2 = Vector2.ZERO, explicit_size: bool = false) -> TextureRect:
+	var tr := TextureRect.new()
+	tr.texture = GameConfig.svg_texture(sprite_name)
+	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	tr.custom_minimum_size = min_size
+	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if explicit_size:
+		tr.position = pos
+		tr.size = min_size
+	return tr
+
+static func make_bar(rect: Rect2, bg: Color, border: Color) -> Dictionary:
+	var bg_rect := ColorRect.new()
+	bg_rect.position = rect.position
+	bg_rect.size = rect.size
+	bg_rect.color = bg
+	bg_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var fill := ColorRect.new()
+	fill.position = Vector2.ZERO
+	fill.size = Vector2(rect.size.x, rect.size.y)
+	fill.color = GameConfig.COLOR_HUD_GOLD
+	fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bg_rect.add_child(fill)
+	return {"bg": bg_rect, "fill": fill, "full_w": rect.size.x, "border": border}

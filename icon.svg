@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" version="1.1" width="128" height="128" viewBox="0 0 128 128">
+  <defs>
+    <pattern id="mintStripes" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(90)">
+      <rect width="8" height="8" fill="#c1ff9a"/>
+      <rect width="3" height="8" fill="#4cd864"/>
+    </pattern>
+  </defs>
+  <rect x="4" y="4" width="120" height="120" rx="20" fill="#080603" stroke="url(#mintStripes)" stroke-width="12"/>
+  <rect x="18" y="18" width="24" height="24" rx="5" fill="#fb585b" stroke="#fff09d" stroke-width="2"/>
+  <line x1="30" y1="24" x2="30" y2="36" stroke="#fff09d" stroke-width="3" stroke-linecap="round"/>
+  <line x1="24" y1="30" x2="36" y2="30" stroke="#fff09d" stroke-width="3" stroke-linecap="round"/>
+  <!-- Pango front -->
+  <ellipse cx="47" cy="102" rx="10" ry="5.5" fill="#ffe58a" stroke="#7a4b12" stroke-width="2.5"/>
+  <ellipse cx="81" cy="102" rx="10" ry="5.5" fill="#ffe58a" stroke="#7a4b12" stroke-width="2.5"/>
+  <circle cx="64" cy="70" r="34" fill="#58f88e" stroke="#0d4526" stroke-width="4"/>
+  <circle cx="51" cy="59" r="9" fill="#fff09d" stroke="#0d4526" stroke-width="2"/>
+  <circle cx="77" cy="59" r="9" fill="#fff09d" stroke="#0d4526" stroke-width="2"/>
+  <circle cx="52" cy="60" r="4.5" fill="#121a10"/>
+  <circle cx="76" cy="60" r="4.5" fill="#121a10"/>
+  <polygon points="56,70 72,70 64,83" fill="#ffe07a" stroke="#7a4b12" stroke-width="2.8" stroke-linejoin="round"/>
+</svg>

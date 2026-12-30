@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="LevelConfig" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/level_config.gd" id="1_8vwhc"]
+
+[resource]
+script = ExtResource("1_8vwhc")
+round_number = 8
+display_name = "Shatter Fever"
+seed = 8808
+layout = PackedStringArray("###############", "#.....E......H#", "#XXXXXX.XXXXX.#", "#..........E..#", "#XXXX.X.XXXXX.#", "#...E..D......#", "#.XXXXX.X.X.X.#", "#H.......D.D..#", "#.X.X.XEX.X.X.#", "#.X.X......EX.#", "#.X.XEX.X.X.X.#", "#.X.X...X...X.#", "#.X.X.X.X.XXX.#", "#.X....P..X...#", "#.XXXXX.XXX.X.#", "#H...........H#", "###############")
+enemy_count = 12
+initial_enemies = 5
+max_active_enemies = 6
+player_speed = 8.1
+enemy_speed = 4.8
+slide_speed = 25.0
+diamond_behavior = 2
+diamond_shatter_points = 1200
+diamond_shatter_stun_radius = 4
+combo_score_table = Array[int]([600, 1200, 2400, 4800, 9600])
+par_time_seconds = 105.0

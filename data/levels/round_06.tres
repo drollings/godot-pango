@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="LevelConfig" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/level_config.gd" id="1_7jkf7"]
+
+[resource]
+script = ExtResource("1_7jkf7")
+round_number = 6
+display_name = "Turbo Corridors"
+seed = 6606
+layout = PackedStringArray("###############", "#H.....E.....H#", "#.X.XXX.XXX.X.#", "#.X....D..X.X.#", "#.X.XXX.X.X.XX#", "#..E....X.X...#", "#.XXXXX.X.X.X.#", "#......D...D..#", "#.X.X.X.XXX.X.#", "#..EX.X.....E.#", "#.XXX.X.XEX.XX#", "#.....X.X.X.X.#", "#EX.XXX.X.X.X.#", "#.X...XPX...X.#", "#.XXX.X.X.X.X.#", "#H....X......H#", "###############")
+enemy_count = 10
+initial_enemies = 5
+max_active_enemies = 5
+player_speed = 8.0
+enemy_speed = 4.35
+slide_speed = 26.5
+combo_score_table = Array[int]([500, 1100, 2200, 4400, 8800])
+par_time_seconds = 95.0

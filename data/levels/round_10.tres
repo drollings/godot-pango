@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="LevelConfig" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/level_config.gd" id="1_s4hj6"]
+
+[resource]
+script = ExtResource("1_s4hj6")
+round_number = 10
+display_name = "Pango's Maze"
+seed = 10110
+layout = PackedStringArray("###############", "#H...........H#", "#.XXXEX.XXXXX.#", "#.X.X.X.X...X.#", "#.X.X.X.X.XXX.#", "#.X.X.X.X.E...#", "#.X.X.X.X.X.XE#", "#....D.E.D....#", "#XXXX.X.X.XXX.#", "#....EX...X...#", "#.X.XXX.XXX.X.#", "#..D.......E..#", "#.X.X.X.XXX.X.#", "#.X....P..X...#", "#.XXX.X.X.X.X.#", "#H........X..H#", "###############")
+enemy_count = 14
+initial_enemies = 5
+max_active_enemies = 7
+player_speed = 8.3
+enemy_speed = 5.2
+slide_speed = 26.0
+diamond_align_points = 8000
+combo_score_table = Array[int]([700, 1500, 3000, 6000, 12000])
+par_time_seconds = 120.0
+chase_duration = 5.0
+chase_turn_bias = 0.84

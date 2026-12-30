@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="LevelConfig" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/level_config.gd" id="1_baupk"]
+
+[resource]
+script = ExtResource("1_baupk")
+round_number = 7
+display_name = "Anchor Pillars"
+seed = 7707
+layout = PackedStringArray("###############", "#H....X......H#", "#.X.X.X.X.X.X.#", "#.XE..X..EX.X.#", "#.X.X.X.X.X.X.#", "#.X.X.X.X...X.#", "#.X.X.X.X.X.XE#", "#..D.D...E....#", "#.X.X.X.XXX.X.#", "#...X..D..X.X.#", "#.XXXXX.X.X.X.#", "#.E.....X.X.X.#", "#XX.XXX.X.XEX.#", "#......PX.....#", "#.XXX.X.X.X.X.#", "#H........X..H#", "###############")
+enemy_count = 11
+initial_enemies = 5
+max_active_enemies = 6
+player_speed = 8.0
+enemy_speed = 4.55
+slide_speed = 24.0
+stun_radius_cells = 2
+diamond_behavior = 1
+combo_score_table = Array[int]([500, 1100, 2300, 4600, 9200])
+par_time_seconds = 105.0

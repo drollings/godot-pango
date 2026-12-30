@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="LevelConfig" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/level_config.gd" id="1_i14sx"]
+
+[resource]
+script = ExtResource("1_i14sx")
+round_number = 2
+display_name = "Honeycomb Maze"
+seed = 2202
+layout = PackedStringArray("###############", "#H..E........H#", "#.XXX.X.X.XXX.#", "#.E...X.X.X.E.#", "#.X.X.X.X.X.XX#", "#.X..D..X.X.X.#", "#.X.X.X.X.X.X.#", "#H.....D.D....#", "#.XXXXX.X.X.X.#", "#.......X.X.E.#", "#.X.X.X.X.X.X.#", "#.......X.X...#", "#.X.XXX.X.XXXX#", "#.X...XP..X...#", "#.XXXXX.X.XEXX#", "#H............#", "###############")
+enemy_count = 7
+player_speed = 7.7
+enemy_speed = 3.5
+slide_speed = 22.5
+par_time_seconds = 85.0

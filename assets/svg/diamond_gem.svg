@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" version="1.1" width="64" height="64" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="warmGem" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fffbd6"/>
+      <stop offset="0.55" stop-color="#fff09d"/>
+      <stop offset="1" stop-color="#f2b93e"/>
+    </linearGradient>
+  </defs>
+  <polygon points="18,10 46,10 58,28 32,56 6,28" fill="url(#warmGem)" stroke="#6e3a0a" stroke-width="3" stroke-linejoin="round"/>
+  <polyline points="6,28 58,28" fill="none" stroke="#e3ad3e" stroke-width="2"/>
+  <polyline points="18,10 32,28 32,56 32,28 46,10" fill="none" stroke="#fffbe6" stroke-width="2" stroke-opacity="0.9"/>
+</svg>

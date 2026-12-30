@@ -1,0 +1,180 @@
+class_name Block
+extends Node2D
+
+## Pushable / slidable block entity. Logical grid position is managed by GridBoard;
+## `pos` (in cell units) and `frac` provide continuous slide kinematics while
+## `cell` is the current anchor tile center.
+
+enum BlockState { STATIONARY, SLIDING, SHATTERED, PUSHING }
+## Numeric values match GridBoard.TileType (BLOCK = 2, DIAMOND_BLOCK = 3).
+enum Kind { BLOCK = 2, DIAMOND = 3 }
+
+var board = null
+var kind: int = Kind.BLOCK
+var state: int = BlockState.STATIONARY
+
+var cell: Vector2i = Vector2i.ZERO
+var pos: Vector2 = Vector2.ZERO
+var slide_dir: Vector2i = Vector2i.ZERO
+var push_dir: Vector2i = Vector2i.ZERO  ## Direction of active slow push (PUSHING state)
+var slide_speed: float = GameConfig.SLIDE_SPEED_CELLS
+var frac: float = 0.0
+
+var crush_chain: int = 0
+var last_slide_crushes: int = 0
+var hp: int = 1
+var max_hp: int = 1
+var crack_level: int = 0
+
+var is_hatch_spawn: bool = false
+var hatch_locked: bool = false
+var hatch_progress: float = 0.0
+var dig_flash: float = 0.0
+
+var recoil_timer: float = 0.0
+var recoil_dir: Vector2 = Vector2.ZERO
+var destroyed: bool = false
+var anim_clock: float = 0.0
+
+var _crack_segs: Array = []
+
+func setup(p_board, cell_pos: Vector2i, p_kind: int, durability: int, hatch_spawn: bool) -> void:
+	board = p_board
+	cell = cell_pos
+	pos = Vector2(cell_pos)
+	kind = p_kind
+	max_hp = maxi(1, durability) * 100 if p_kind == Kind.BLOCK else 100  ## Integrity in percent.
+	hp = max_hp
+	crack_level = 0
+	is_hatch_spawn = hatch_spawn
+	state = BlockState.STATIONARY
+	_build_crack_pattern()
+
+func _build_crack_pattern() -> void:
+	# Deterministic jagged crack polylines (in local unit [-1, 1] coordinates).
+	_crack_segs = [
+		[Vector2(-0.7, -0.6), Vector2(-0.25, -0.18), Vector2(-0.42, 0.12), Vector2(0.05, 0.42), Vector2(-0.08, 0.72)],
+		[Vector2(-0.25, -0.18), Vector2(0.18, -0.35), Vector2(0.45, -0.12), Vector2(0.74, -0.22)],
+		[Vector2(0.05, 0.42), Vector2(0.42, 0.3), Vector2(0.66, 0.58)],
+		[Vector2(-0.42, 0.12), Vector2(-0.72, 0.28)],
+	]
+
+func is_diamond() -> bool:
+	return kind == Kind.DIAMOND
+
+func start_slide(dir: Vector2i, speed: float) -> void:
+	state = BlockState.SLIDING
+	slide_dir = dir
+	slide_speed = speed
+	frac = 0.0
+	pos = Vector2(cell)
+	crusher_reset()
+	recoil_timer = 0.0
+	hatch_locked = false
+	queue_redraw()
+
+func crusher_reset() -> void:
+	crush_chain = 0
+
+func apply_crack_damage(amount_pct: int = 1) -> bool:
+	## Deals percent damage; returns true if this destroys the block.
+	if state == BlockState.SHATTERED or kind != Kind.BLOCK:
+		return false
+	hp = maxi(0, hp - maxi(1, amount_pct))
+	if hp >= max_hp:
+		crack_level = 0
+	else:
+		var lost_frac := 1.0 - float(hp) / float(maxi(1, max_hp))
+		crack_level = clampi(int(ceil(lost_frac * 3.0)), 1, 3)
+	return hp <= 0
+
+func trigger_recoil(dir: Vector2) -> void:
+	recoil_timer = 0.18
+	recoil_dir = dir
+
+func tick_visual(dt: float) -> void:
+	anim_clock += dt
+	if recoil_timer > 0.0:
+		recoil_timer = maxf(0.0, recoil_timer - dt)
+	if dig_flash > 0.0:
+		dig_flash = maxf(0.0, dig_flash - dt)
+	if is_hatch_spawn or dig_flash > 0.0 or recoil_timer > 0.0 or hatch_locked or state == BlockState.PUSHING:
+		queue_redraw()
+
+func _draw() -> void:
+	if destroyed or state == BlockState.SHATTERED or board == null:
+		return
+	var cell_px: float = float(board.cell_size)
+	var draw_offset := Vector2.ZERO
+	if recoil_timer > 0.0:
+		draw_offset = -recoil_dir * sin(recoil_timer * 55.0) * recoil_timer * 28.0
+	elif dig_flash > 0.0:
+		draw_offset = Vector2(sin(anim_clock * 95.0), cos(anim_clock * 83.0)) * 3.2 * clampf(dig_flash * 5.0, 0.2, 1.0)
+	elif hatch_locked:
+		var shake_amp := 1.5 + hatch_progress * 4.5
+		draw_offset = Vector2(sin(anim_clock * 72.0), cos(anim_clock * 61.0)) * shake_amp
+
+	var base_pos := draw_offset
+	if state == BlockState.SLIDING and slide_dir != Vector2i.ZERO:
+		_draw_slide_streaks(cell_px)
+
+	# Block body via SVG texture.
+	var sprite_name := "diamond_block" if kind == Kind.DIAMOND else "block"
+	var box_px := cell_px * 0.94
+	var squash := Vector2.ONE
+	if state == BlockState.SLIDING:
+		if slide_dir.x != 0:
+			squash = Vector2(1.05, 0.93)
+		else:
+			squash = Vector2(0.93, 1.05)
+	GameConfig.draw_svg_centered(self, sprite_name, base_pos, Vector2(box_px, box_px) * squash)
+
+	# Hatch spawn markings: pulsing amber halo ring around center + amber corner brackets.
+	if is_hatch_spawn and kind == Kind.BLOCK and state == BlockState.STATIONARY:
+		var pulse := 0.55 + 0.45 * sin(anim_clock * (5.0 if not hatch_locked else 16.0))
+		var hc := Color(1.0, 0.74, 0.22, 0.42 + 0.45 * pulse)
+		if hatch_locked:
+			hc = Color(1.0, 0.32, 0.28, 0.55 + 0.4 * pulse)
+		draw_arc(base_pos, box_px * 0.25, 0.0, TAU, 28, Color(0.05, 0.2, 0.3, 0.5), 4.0, true)
+		draw_arc(base_pos, box_px * 0.25, 0.0, TAU, 28, hc, 2.4, true)
+		var half := box_px * 0.36
+		var arm := 7.0
+		for corner in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+			var c: Vector2 = base_pos + Vector2(corner.x * half, corner.y * half)
+			draw_line(c, c + Vector2(-corner.x * arm, 0), hc, 2.6, true)
+			draw_line(c, c + Vector2(0, -corner.y * arm), hc, 2.6, true)
+
+	# Dig alert tint (an enemy is chewing through this block).
+	if dig_flash > 0.0:
+		var dc := Color(1.0, 0.42, 0.25, 0.25 + 0.25 * sin(anim_clock * 40.0))
+		draw_rect(Rect2(base_pos - Vector2(box_px, box_px) * 0.46, Vector2(box_px, box_px) * 0.92), dc, false, 3.0)
+
+	# Crack states (damage or hatch telegraph).
+	var effective_cracks := crack_level
+	if hatch_locked:
+		effective_cracks = maxi(effective_cracks, 1 if hatch_progress < 0.5 else (2 if hatch_progress < 0.8 else 3))
+	if dig_flash > 0.0:
+		effective_cracks = maxi(effective_cracks, 2)
+
+	if effective_cracks > 0:
+		var half_ext := box_px * 0.43
+		var line_w := 2.2
+		for i in range(mini(effective_cracks + 1, _crack_segs.size())):
+			var seg: Array = _crack_segs[i]
+			var pts := PackedVector2Array()
+			for pt in seg:
+				pts.append(base_pos + (pt as Vector2) * half_ext)
+			draw_polyline(pts, Color(0.32, 0.05, 0.08, 0.9), line_w + 1.8, true)
+			draw_polyline(pts, Color("fff09d"), line_w, true)
+
+	if state == BlockState.SLIDING:
+		queue_redraw()
+
+func _draw_slide_streaks(cell_px: float) -> void:
+	var d := Vector2(slide_dir)
+	var perp := Vector2(-d.y, d.x)
+	for i in range(3):
+		var side := (float(i) - 1.0) * cell_px * 0.24
+		var start := -d * cell_px * 0.52 + perp * side
+		var end := -d * cell_px * (0.95 + 0.12 * float(i)) + perp * side
+		draw_line(start, end, Color(1.0, 0.92, 0.6, 0.6 - float(i) * 0.14), 3.0, true)

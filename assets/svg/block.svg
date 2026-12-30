@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" version="1.1" width="64" height="64" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="blockBody" x1="0" y1="0" x2="0.2" y2="1">
+      <stop offset="0" stop-color="#ff7568"/>
+      <stop offset="0.35" stop-color="#fb5b5c"/>
+      <stop offset="0.85" stop-color="#ec4854"/>
+      <stop offset="1" stop-color="#d93646"/>
+    </linearGradient>
+  </defs>
+  <!-- Warm drop shadow -->
+  <rect x="3.5" y="5.5" width="57" height="56" rx="8" fill="#000000" fill-opacity="0.55"/>
+  <!-- Coral-red block body -->
+  <rect x="2.5" y="3" width="58" height="56" rx="8" fill="url(#blockBody)" stroke="#681c24" stroke-width="2.6"/>
+  <!-- Top-left warm bevel highlight -->
+  <path d="M10 6 H52 A4 4 0 0 1 56 10" fill="none" stroke="#ffb59b" stroke-width="2.6" stroke-linecap="round" stroke-opacity="0.9"/>
+  <path d="M6 50 V11 A4 4 0 0 1 10 6.5" fill="none" stroke="#ffa58e" stroke-width="2.2" stroke-linecap="round" stroke-opacity="0.7"/>
+  <!-- Signature cream-yellow bottom highlight bar (Pango.jpg block look) -->
+  <path d="M7 50.5 H56.5 L55.5 54.5 A4 4 0 0 1 51.5 57.5 H12 A4 4 0 0 1 8 54.5 Z" fill="#fff09d" fill-opacity="0.95"/>
+  <!-- Center cream-yellow + cross -->
+  <g stroke="#c93940" stroke-width="7.5" stroke-linecap="round" stroke-opacity="0.45">
+    <line x1="32" y1="22.5" x2="32" y2="38.5"/>
+    <line x1="24" y1="30.5" x2="40" y2="30.5"/>
+  </g>
+  <g stroke="#fff09d" stroke-width="5" stroke-linecap="round">
+    <line x1="32" y1="22" x2="32" y2="38"/>
+    <line x1="24" y1="30" x2="40" y2="30"/>
+  </g>
+  <!-- Tiny top-left specular dot -->
+  <rect x="11" y="11" width="9" height="4" rx="2" fill="#ffd3c4" fill-opacity="0.65"/>
+</svg>

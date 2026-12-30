@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="LevelConfig" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/level_config.gd" id="1_40vm8"]
+
+[resource]
+script = ExtResource("1_40vm8")
+round_number = 4
+display_name = "Block Stop"
+seed = 4404
+layout = PackedStringArray("###############", "#H...........H#", "#.XXXXX.XXXXX.#", "#.X...E.......#", "#.XXXXX.XEX.X.#", "#.......X..D..#", "#.XXX.X.X.X.X.#", "#....D.....D..#", "#.X.X.X.XEX.X.#", "#E..X.........#", "#XX.X.X.XXXXXX#", "#..........E..#", "#.XXX.X.X.XXX.#", "#...X.XPX.X.X.#", "#.X.X.X.XXX.X.#", "#H..X........H#", "###############")
+enemy_count = 9
+initial_enemies = 4
+max_active_enemies = 5
+player_speed = 7.8
+enemy_speed = 3.9
+slide_speed = 23.5
+combo_score_table = Array[int]([450, 900, 1800, 3600, 7200])
+par_time_seconds = 95.0

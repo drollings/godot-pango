@@ -1,0 +1,16 @@
+# Godot 4 generated project cache (keep *.import files tracked!)
+.godot/
+*.translation
+*.import
+
+# Build outputs
+build/
+bin/
+*.pck
+*.x86_64
+export_credentials.cfg
+
+# OS / editor junk
+.DS_Store
+Thumbs.db
+*.tmp

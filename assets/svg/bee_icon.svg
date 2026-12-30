@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" version="1.1" width="64" height="64" viewBox="0 0 64 64">
+  <defs>
+    <radialGradient id="beeCream" cx="0.38" cy="0.3" r="0.78">
+      <stop offset="0" stop-color="#fffbd1"/>
+      <stop offset="0.55" stop-color="#ffeb8a"/>
+      <stop offset="1" stop-color="#eec24a"/>
+    </radialGradient>
+  </defs>
+  <!-- Antennae -->
+  <line x1="21" y1="16" x2="15" y2="7" stroke="#5c3410" stroke-width="3" stroke-linecap="round"/>
+  <line x1="43" y1="16" x2="49" y2="7" stroke="#5c3410" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="15" cy="7" r="4" fill="#ffeb8a" stroke="#5c3410" stroke-width="2"/>
+  <circle cx="49" cy="7" r="4" fill="#ffeb8a" stroke="#5c3410" stroke-width="2"/>
+  <!-- Feet -->
+  <ellipse cx="21" cy="53" rx="7" ry="4.5" fill="#d99b2b" stroke="#5c3410" stroke-width="2"/>
+  <ellipse cx="43" cy="53" rx="7" ry="4.5" fill="#d99b2b" stroke="#5c3410" stroke-width="2"/>
+  <!-- Round warm cream-yellow body -->
+  <path d="M32 12 C48 12 55 24 54 35 C53 47 44 52 32 52 C20 52 11 47 10 35 C9 24 16 12 32 12 Z" fill="url(#beeCream)" stroke="#5c3410" stroke-width="2.8"/>
+  <!-- Side nub wings -->
+  <ellipse cx="10" cy="32" rx="4" ry="7" fill="#ffd45c" stroke="#5c3410" stroke-width="2"/>
+  <ellipse cx="54" cy="32" rx="4" ry="7" fill="#ffd45c" stroke="#5c3410" stroke-width="2"/>
+  <!-- Eyes -->
+  <circle cx="23" cy="28" r="6.5" fill="#fffbdc" stroke="#5c3410" stroke-width="2"/>
+  <circle cx="41" cy="28" r="6.5" fill="#fffbdc" stroke="#5c3410" stroke-width="2"/>
+  <circle cx="24" cy="28.5" r="3.6" fill="#2c1706"/>
+  <circle cx="40" cy="28.5" r="3.6" fill="#2c1706"/>
+  <!-- Angry brows & little mouth -->
+  <line x1="17" y1="22" x2="27" y2="25" stroke="#5c3410" stroke-width="2.8" stroke-linecap="round"/>
+  <line x1="47" y1="22" x2="37" y2="25" stroke="#5c3410" stroke-width="2.8" stroke-linecap="round"/>
+  <path d="M26 39 Q32 43 38 39" fill="none" stroke="#5c3410" stroke-width="2.4" stroke-linecap="round"/>
+</svg>

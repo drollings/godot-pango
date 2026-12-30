@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="LevelConfig" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/level_config.gd" id="1_rvwbb"]
+
+[resource]
+script = ExtResource("1_rvwbb")
+round_number = 9
+display_name = "Cracked Labyrinth"
+seed = 9909
+layout = PackedStringArray("###############", "#.X..........H#", "#EXXXXX.X.XEX.#", "#...E...X...X.#", "#XXXX.X.XXX.X.#", "#.E.X..D...D..#", "#XX.XEX.X.X.X.#", "#H............#", "#.X.X.X.XXXXX.#", "#.X...........#", "#.X.X.X.XXX.X.#", "#....D.......E#", "#.X.X.X.X.X.XX#", "#...X..PX.X...#", "#.XXXXX.X.XXX.#", "#H...........H#", "###############")
+enemy_count = 13
+initial_enemies = 5
+max_active_enemies = 6
+player_speed = 8.2
+enemy_speed = 5.0
+slide_speed = 25.5
+block_durability = 2
+combo_score_table = Array[int]([600, 1300, 2600, 5200, 10400])
+par_time_seconds = 110.0

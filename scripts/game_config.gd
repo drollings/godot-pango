@@ -1,0 +1,378 @@
+class_name GameConfig
+extends RefCounted
+
+## Centralized tuning constants, geometry, palette, and tree-independent
+## singleton/SVG accessors for Pango.
+##
+## Autoload singletons are resolved via the SceneTree root (Variant) rather than
+## bare global identifiers so every script also compiles and runs under
+## `godot --headless --script res://tools/verify_*.gd` (Godot's --script mode does
+## not register autoload names in the GDScript global namespace).
+
+# ---------------------------------------------------------------------------
+# Arena & viewport geometry
+# ---------------------------------------------------------------------------
+
+const DESIGN_SIZE := Vector2(1280.0, 960.0)
+const DEFAULT_GRID_WIDTH := 15   ## Includes 1-tile WALL border -> 13x15 playable cells.
+const DEFAULT_GRID_HEIGHT := 17  ## Includes 1-tile WALL border -> 13x15 playable cells.
+const CELL_SIZE := 48.0
+const BOARD_ORIGIN := Vector2(280.0, 80.0)  ## Top-left pixel of cell (0, 0) on canvas.
+
+const FIXED_DT := 1.0 / 120.0
+const MAX_SUBSTEPS := 20
+
+# ---------------------------------------------------------------------------
+# Directions (clockwise starting UP — stable order for deterministic AI)
+# ---------------------------------------------------------------------------
+
+const DIRS: Array[Vector2i] = [Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT]
+
+# ---------------------------------------------------------------------------
+# Player tuning defaults (LevelConfig can override per round)
+# ---------------------------------------------------------------------------
+
+const STARTING_LIVES := 3
+const MAX_LIVES_CAP := 6
+const PLAYER_SPEED_CELLS := 7.6
+const SHOVE_COOLDOWN := 0.13
+const PUSH_ANIM_DURATION := 0.20
+const PECK_ANIM_DURATION := 0.26
+const KICK_ANIM_DURATION := PECK_ANIM_DURATION  ## Legacy alias (peck replaced the kick animation).
+const PUSH_SPEED_CELLS := 4.2  ## Base slow-push speed in cells/s (before round speed pacing).
+const INPUT_BUFFER_TIME := 0.22
+const CORNER_SNAP_CELLS := 0.30
+const SPAWN_INVULN_DURATION := 2.6
+const RESPAWN_DELAY := 1.15
+const RESPAWN_SAFE_SHATTER_RADIUS := 1
+const RESPAWN_STUN_RADIUS := 4.0
+const RESPAWN_STUN_DURATION := 2.2
+const PLAYER_HIT_RADIUS := 0.66  ## In cell units (center-to-center contact threshold).
+const STUNNED_SQUISH_RADIUS := 0.62  ## Player touching a STUNNED bee within this distance squishes it.
+
+# ---------------------------------------------------------------------------
+# Global speed pacing (round 1 = 60% of base speed, +2% of base speed per round)
+# ---------------------------------------------------------------------------
+
+const INITIAL_SPEED_FACTOR := 0.60
+const SPEED_FACTOR_PER_ROUND := 0.02
+
+static func round_speed_scale(round_num: int) -> float:
+	return INITIAL_SPEED_FACTOR + SPEED_FACTOR_PER_ROUND * float(maxi(1, round_num) - 1)
+
+# ---------------------------------------------------------------------------
+# Block & slide defaults
+# ---------------------------------------------------------------------------
+
+const SLIDE_SPEED_CELLS := 22.0
+const SLIDE_HIT_RADIUS := 0.80  ## Point-to-segment sweep radius in cell units.
+const CRUSH_STOPS_BLOCK_DEFAULT := false
+
+# ---------------------------------------------------------------------------
+# Enemy AI defaults
+# ---------------------------------------------------------------------------
+
+const ENEMY_BASE_SPEED_CELLS := 3.3
+const ENEMY_SPEED_PER_ROUND := 0.18
+const ENEMY_MAX_SPEED_CELLS := 6.5
+const ENEMY_CHASE_SPEED_MULT := 1.12
+const SPAWN_TELEGRAPH_DURATION := 1.25
+const STUN_DURATION := 2.6
+const STUN_COOLDOWN := 4.0  ## Post-stun immunity so enemies cannot be perma-stunlocked.
+const CHASE_DURATION := 4.0
+const PATROL_DURATION_MIN := 2.2
+const PATROL_DURATION_MAX := 4.6
+const PATROL_STRAIGHT_BIAS := 0.68
+const CHASE_TURN_BIAS := 0.80
+const AGGRO_RANGE_CELLS := 5.5
+const ENEMY_DIG_DELAY := 1.35
+const ENEMY_DIG_TELEGRAPH := 0.75
+const ENEMY_RELOCATE_TIMEOUT := 10.0
+const HATCH_INTERVAL := 3.2
+const HATCH_AFTER_CRUSH_DELAY := 0.65
+const ROUND_CLEAR_SETTLE_DELAY := 0.45
+const ROUND_CLEAR_MAX_WAIT := 1.2
+
+# ---------------------------------------------------------------------------
+# Scoring defaults
+# ---------------------------------------------------------------------------
+
+const ENEMY_CRUSH_POINTS := 400
+const COMBO_SCORE_TABLE: Array[int] = [400, 800, 1600, 3200, 6400]
+const SHATTER_BLOCK_POINTS := 0
+const MAX_DIAMOND_BLOCKS_PER_LEVEL := 3  ## Hard cap: never more than 3 diamond blocks in any level.
+const DIAMOND_ALIGN_COUNT := 3
+const DIAMOND_ALIGN_POINTS := 5000
+const DIAMOND_ALIGN_STUN_DURATION := 4.0
+const DIAMOND_SHATTER_POINTS := 1000
+const DIAMOND_SHATTER_STUN_RADIUS := 3
+const ROUND_CLEAR_BASE_BONUS := 1000
+const PAR_TIME_SECONDS := 75.0
+const TIME_BONUS_PER_SECOND := 50
+const EXTRA_LIFE_FIRST_SCORE := 10000
+const EXTRA_LIFE_SCORE_STEP := 15000
+const AUTO_ADVANCE_TALLY_SECONDS := 0.0  ## >0 auto-advances the tally screen.
+
+# ---------------------------------------------------------------------------
+# Game feel / feedback
+# ---------------------------------------------------------------------------
+
+const SHAKE_WALL_SHATTER := 4.5
+const SHAKE_ENEMY_CRUSH := 3.5
+const SHAKE_COMBO_STEP := 2.5
+const SHAKE_PLAYER_HIT := 15.0
+const SHAKE_DIAMOND := 6.5
+const SHAKE_DECAY := 38.0
+const SHAKE_MAX_OFFSET := 18.0
+const HIT_STOP_PER_EXTRA_KILL := 0.045
+const HIT_STOP_MAX := 0.13
+const WALL_SHAKE_DURATION := 0.85  ## Seconds the wall wave-shake animation plays after a wall peck.
+const BLOCKED_PECK_DAMAGE_ROUND1 := 100  ## % breakage a blocked-from-flying peck deals in round 1 (one kick breaks).
+const BLOCKED_PECK_DAMAGE_FROM_ROUND2 := 70  ## % breakage per blocked peck from round 2 on (blocks survive the first kick).
+const ANGRY_BEE_BONK_DAMAGE := 30  ## % damage an angry bee deals when it bonks a block.
+const ANGRY_BEE_BONK_COOLDOWN := 0.8  ## Seconds between angry-bee bonks.
+const SQUISH_ANGER_CHANCE := 0.20  ## Chance a squish angers a remaining bee.
+const ANGER_NO_PATH_DELAY := 2.0  ## Seconds without a BFS path to the player before a bee angers.
+const TIME_ANGER_CHANCE_PER_SECOND := 0.01  ## Flat per-bee chance to anger per second of non-paused level time.
+
+# ---------------------------------------------------------------------------
+# Warm Pango clone palette (Pango.jpg: coral-red blocks + cream-yellow '+' & bottom
+# bevel, mint-green pinstripe border, green Pango, pale-yellow bees, black floor)
+# ---------------------------------------------------------------------------
+
+const COLOR_BG := Color("070503")
+const COLOR_FLOOR := Color("0a0704")
+const COLOR_GRID_LINE := Color(0.38, 0.26, 0.12, 0.22)
+const COLOR_GRID_DOT := Color(0.65, 0.45, 0.18, 0.28)
+const COLOR_BORDER_GREEN := Color("7bf282")
+const COLOR_BORDER_LIGHT := Color("c1ff9a")
+const COLOR_BORDER_DARK := Color("3cc45a")
+const COLOR_BORDER_EDGE := Color("d4ffb8")
+
+const COLOR_HUD_TEXT := Color("ffe566")
+const COLOR_HUD_CREAM := Color("fff3b8")
+const COLOR_HUD_ACCENT := Color("9dff9d")
+const COLOR_HUD_GREEN := Color("6dff8e")
+const COLOR_HUD_DIM := Color("c2a882")
+const COLOR_HUD_RED := Color("ff5b5c")
+const COLOR_HUD_GOLD := Color("ffe066")
+
+const COLOR_PANEL_BG := Color(0.045, 0.03, 0.018, 0.95)
+const COLOR_PANEL_EDGE := Color(0.45, 0.92, 0.5, 0.6)
+const COLOR_PANEL_EDGE_GOLD := Color(1.0, 0.86, 0.35, 0.7)
+
+const COLOR_BLOCK_RED := Color("fb585b")
+const COLOR_BLOCK_CREAM := Color("fff09d")
+const COLOR_BLOCK_SHARD := Color("fb585b")
+const COLOR_GOLD_SHARD := Color("ffe98a")
+
+const COLOR_PANGO_GREEN := Color("58f88e")
+const COLOR_PANGO_DARK := Color("28c565")
+const COLOR_PANGO_LIGHT := Color("b6ffc7")
+const COLOR_PANGO_BELLY := Color("fff09d")
+const COLOR_PANGO_BEAK := Color("ffe07a")
+const COLOR_PANGO_OUTLINE := Color("0d4526")
+const COLOR_OUTLINE := Color("4d2c0c")
+
+const BEE_COLOR := Color("ffeb8a")
+const BEE_SHADE := Color("ecc24b")
+const ENEMY_COLORS: Array[Color] = [
+	Color("ffeb8a"),  # Pale warm cream-yellow (Pango.jpg bees)
+	Color("ffd45c"),  # Warm honey yellow
+	Color("ffcb45"),  # Golden amber-yellow
+	Color("fff0a0"),  # Soft butter yellow
+]
+const ENEMY_CHASE_COLOR := Color("ffb738")
+const ENEMY_STUN_COLOR := Color("fff7d8")
+
+# ---------------------------------------------------------------------------
+# Tree-independent singleton accessors (safe in --script tests AND game runs)
+# ---------------------------------------------------------------------------
+
+static func root_node(singleton_name: String) -> Variant:
+	var ml := Engine.get_main_loop()
+	if ml is SceneTree:
+		return (ml as SceneTree).root.get_node_or_null(NodePath(singleton_name))
+	return null
+
+static func gm() -> Variant:
+	return root_node("GameManager")
+
+static func sound() -> Variant:
+	return root_node("SoundManager")
+
+static func fx() -> Variant:
+	return root_node("EffectManager")
+
+static func svg() -> Variant:
+	return root_node("SvgManager")
+
+static func gfx() -> Variant:
+	return root_node("GraphicsSettings")
+
+static func main_node() -> Node:
+	var ml := Engine.get_main_loop()
+	if ml is SceneTree:
+		return (ml as SceneTree).get_first_node_in_group("main")
+	return null
+
+# ---------------------------------------------------------------------------
+# Audio convenience wrappers (no-op if SoundManager is absent or in tests)
+# ---------------------------------------------------------------------------
+
+static func play_sfx(event: int, overrides: Dictionary = {}) -> void:
+	var sm = sound()
+	if sm != null:
+		sm.call("play_sfx", event, overrides)
+
+static func play_sfx_named(event_name: String, overrides: Dictionary = {}) -> void:
+	sfx_name_play(event_name, overrides)
+
+static func _fallback_sfx_id(event_name: String) -> int:
+	# Mirror of SoundManager.SoundEvent ordinals (kept in sync).
+	match event_name:
+		"STEP": return 0
+		"PUSH": return 1
+		"SHATTER": return 2
+		"SQUISH": return 3
+		"PLAYER_HIT": return 4
+		"ROUND_CLEAR": return 5
+		"DIAMOND": return 6
+		"HATCH": return 7
+		"STUN": return 8
+		"BUMP": return 9
+		"CRACK": return 10
+		"CLINK": return 11
+		"UI_SELECT": return 12
+		"TALLY": return 13
+		"EXTRA_LIFE": return 14
+		"KICK": return 15
+		"PECK": return 15  ## Peck reuses the crisp kick stream.
+		"RUSTLE": return 16
+	return 0
+
+static func sfx_id(event_name: String) -> int:
+	# Resolve from SoundManager's SoundEvent dictionary when available.
+	# SoundEvent is a script constant enum accessible via get_script_constant_map().
+	var sm = sound()
+	if sm != null:
+		var script: Script = sm.get_script() as Script
+		if script != null:
+			var cmap: Dictionary = script.get_script_constant_map()
+			if cmap.has("SoundEvent"):
+				var emap: Dictionary = cmap["SoundEvent"]
+				if emap.has(event_name):
+					return int(emap[event_name])
+	return _fallback_sfx_id(event_name)
+
+static func sfx_name_play(event_name: String, overrides: Dictionary = {}) -> void:
+	var sm = sound()
+	if sm != null:
+		sm.call("play_sfx", sfx_id(event_name), overrides)
+
+static func request_shake(intensity: float) -> void:
+	var gm_node = gm()
+	if gm_node != null:
+		gm_node.call("request_screen_shake", intensity)
+
+static func play_music(track: String, fade: float = 0.25) -> void:
+	var sm = sound()
+	if sm != null:
+		var path := "res://assets/music/%s.wav" % track if not track.begins_with("res://") else track
+		sm.call("play_music", path, fade)
+
+# ---------------------------------------------------------------------------
+# SVG texture access (delegates to SvgManager when present, static cache fallback)
+# ---------------------------------------------------------------------------
+
+static var _local_svg_cache: Dictionary = {}
+static var _hud_font: Font = null
+
+static func hud_font() -> Font:
+	if _hud_font != null:
+		return _hud_font
+	if ResourceLoader.exists("res://assets/fonts/SourceCodePro-Bold.otf"):
+		_hud_font = ResourceLoader.load("res://assets/fonts/SourceCodePro-Bold.otf") as Font
+	if _hud_font == null:
+		_hud_font = ThemeDB.fallback_font
+	return _hud_font
+
+static func svg_texture(sprite_name: String) -> Texture2D:
+	var sm = svg()
+	if sm != null:
+		var t: Variant = sm.call("get_sprite", sprite_name)
+		if t is Texture2D:
+			return t as Texture2D
+	if _local_svg_cache.has(sprite_name):
+		return _local_svg_cache[sprite_name] as Texture2D
+	var path := "res://assets/svg/%s.svg" % sprite_name
+	if ResourceLoader.exists(path):
+		var tex := ResourceLoader.load(path) as Texture2D
+		if tex != null:
+			_local_svg_cache[sprite_name] = tex
+			return tex
+	return null
+
+static func draw_svg_centered(canvas: CanvasItem, sprite_name: String, center: Vector2, size: Vector2, modulate: Color = Color.WHITE) -> void:
+	var tex := svg_texture(sprite_name)
+	if tex == null:
+		return
+	var rect := Rect2(center - size * 0.5, size)
+	canvas.draw_texture_rect(tex, rect, false, modulate)
+
+# ---------------------------------------------------------------------------
+# Vector drawing helpers (crisp ellipses, polygons, rounded cards)
+# ---------------------------------------------------------------------------
+
+static var _unit_circle_cache: Dictionary = {}
+
+static func unit_circle(segments: int = 24) -> PackedVector2Array:
+	if _unit_circle_cache.has(segments):
+		return _unit_circle_cache[segments] as PackedVector2Array
+	var pts := PackedVector2Array()
+	for i in range(segments):
+		var a := TAU * float(i) / float(segments)
+		pts.append(Vector2(cos(a), sin(a)))
+	_unit_circle_cache[segments] = pts
+	return pts
+
+static func draw_ellipse(canvas: CanvasItem, center: Vector2, radii: Vector2, color: Color, outline: Color = Color.TRANSPARENT, outline_w: float = 0.0, rot: float = 0.0, segments: int = 24) -> void:
+	var unit := unit_circle(segments)
+	var pts := PackedVector2Array()
+	pts.resize(segments + 1)
+	var rot_x := Vector2(cos(rot), sin(rot))
+	var rot_y := Vector2(-sin(rot), cos(rot))
+	for i in range(segments):
+		var u: Vector2 = unit[i]
+		pts[i] = center + rot_x * (u.x * radii.x) + rot_y * (u.y * radii.y)
+	pts[segments] = pts[0]
+	if outline.a > 0.0 and outline_w > 0.0:
+		var fill_outer := PackedVector2Array()
+		fill_outer.resize(segments)
+		for i in range(segments):
+			var u: Vector2 = unit[i]
+			fill_outer[i] = center + rot_x * (u.x * (radii.x + outline_w * 0.5)) + rot_y * (u.y * (radii.y + outline_w * 0.5))
+		canvas.draw_colored_polygon(fill_outer, outline)
+	canvas.draw_colored_polygon(pts.slice(0, segments), color)
+
+static func draw_card(c: Control, rect: Rect2, bg: Color = COLOR_PANEL_BG, border: Color = COLOR_PANEL_EDGE, radius: int = 8, border_w: int = 2) -> void:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = bg
+	sb.border_color = border
+	sb.set_border_width_all(border_w)
+	sb.set_corner_radius_all(radius)
+	sb.anti_aliasing = true
+	c.draw_style_box(sb, rect)
+
+static func make_card_style(bg: Color = COLOR_PANEL_BG, border: Color = COLOR_PANEL_EDGE, radius: int = 10, border_w: int = 2) -> StyleBoxFlat:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = bg
+	sb.border_color = border
+	sb.set_border_width_all(border_w)
+	sb.set_corner_radius_all(radius)
+	sb.content_margin_left = 12
+	sb.content_margin_right = 12
+	sb.content_margin_top = 8
+	sb.content_margin_bottom = 8
+	sb.anti_aliasing = true
+	return sb
