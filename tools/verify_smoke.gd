@@ -108,13 +108,25 @@ func _run() -> void:
 		main.step_manual(1.0 / 60.0)
 	h.expect_near(float(b.round_time), t_before, 0.0001, "Simulation time frozen while paused")
 
-	# Resume via PauseMenu 'P' key
+	# Resume via a REAL dispatched 'P' key event (reaches both Main._input and
+	# PauseMenu._input): must toggle exactly once back to playing.
 	var ke_p := InputEventKey.new()
 	ke_p.keycode = KEY_P
 	ke_p.physical_keycode = KEY_P
 	ke_p.pressed = true
-	main.current_overlay._input(ke_p)
-	h.expect(gm.get("game_state") == &"playing" and main.current_overlay == null, "Pressing P in PauseMenu resumes play")
+	Input.parse_input_event(ke_p)
+	Input.flush_buffered_events()
+	h.expect(gm.get("game_state") == &"playing" and main.current_overlay == null, "Real P key event resumes from pause exactly once (no double toggle)")
+	# Esc also resumes via the same pause action.
+	main._input(ev_pause)
+	h.expect(gm.get("game_state") == &"paused", "Pause action re-enters pause for Esc resume check")
+	var ke_esc := InputEventKey.new()
+	ke_esc.keycode = KEY_ESCAPE
+	ke_esc.physical_keycode = KEY_ESCAPE
+	ke_esc.pressed = true
+	Input.parse_input_event(ke_esc)
+	Input.flush_buffered_events()
+	h.expect(gm.get("game_state") == &"playing" and main.current_overlay == null, "Real Esc key event resumes from pause")
 
 	# --- Clear round 1 legitimately with ArcadeBot (fixed deterministic seed candidates) ---
 	var cleared_r1 := false

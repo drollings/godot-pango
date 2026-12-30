@@ -333,6 +333,7 @@ func _setup_directional_views_scene() -> void:
 		[Vector2i.DOWN, Vector2i.RIGHT, Vector2i.LEFT, Vector2i.UP, Vector2i.DOWN])
 	# Re-apply exact facings AFTER patrol transition so poses are deterministic.
 	b.enemies[0].facing = Vector2i.DOWN
+	b.enemies[0].angry = true  # FRONT-view bee showcases the angry brows/frown.
 	b.enemies[1].facing = Vector2i.RIGHT
 	b.enemies[2].facing = Vector2i.LEFT
 	b.enemies[3].facing = Vector2i.UP

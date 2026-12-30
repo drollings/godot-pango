@@ -397,7 +397,7 @@ func play_music(path: String, fade_duration: float = 0.35) -> void:
 	_current_music_path = path
 
 func _music_target_db() -> float:
-	var mv := 0.35
+	var mv := 0.4
 	var gm = GameConfig.gm()
 	if gm != null:
 		mv = float(gm.get("music_volume"))

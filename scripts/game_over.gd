@@ -47,7 +47,7 @@ func _build() -> void:
 	_new_high_label = UIKit.make_label("NEW HIGH SCORE!" if is_new_high else " ", Vector2(40, 124), 26, GameConfig.COLOR_HUD_GOLD, HORIZONTAL_ALIGNMENT_CENTER, 600, 4, 40)
 	card.add_child(_new_high_label)
 
-	var y := 188.0
+	var y := 168.0
 	_add_line(card, "FINAL SCORE", "%06d" % score, y, 28, GameConfig.COLOR_HUD_TEXT)
 	_add_line(card, "HIGH SCORE", "%06d" % hs, y + 56.0, 24, GameConfig.COLOR_HUD_GOLD)
 
@@ -70,8 +70,6 @@ func _build() -> void:
 		_to_title()
 	)
 	card.add_child(title_btn)
-
-	card.add_child(UIKit.make_label("Press ENTER, SPACE, or R for instant restart.", Vector2(40, 694), 15, GameConfig.COLOR_HUD_DIM, HORIZONTAL_ALIGNMENT_CENTER, 600, 2, 30))
 
 func _add_line(parent: Control, cap: String, val: String, y: float, fsize: int, col: Color) -> void:
 	parent.add_child(UIKit.make_label(cap, Vector2(28, y), fsize - 2, GameConfig.COLOR_HUD_ACCENT, HORIZONTAL_ALIGNMENT_LEFT, 260, 2, 36))

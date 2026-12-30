@@ -736,7 +736,7 @@ func _draw_front_bee(r: float, col: Color) -> void:
 		else:
 			_bee_eye_normal(ep, r * 0.28)
 			if angry:
-				# Angry brow: inner end drops toward the beak (V shape).
+				# Angry brow: rises toward the outer edge, inner end lowered toward the beak.
 				draw_line(Vector2(sx * r * 0.54, -r * 0.52), Vector2(sx * r * 0.14, -r * 0.36), GameConfig.COLOR_OUTLINE, 3.2, true)
 		if state == State.CHASE:
 			draw_line(Vector2(sx * r * 0.14, -r * 0.42), Vector2(sx * r * 0.52, -r * 0.26), GameConfig.COLOR_OUTLINE, 2.6, true)

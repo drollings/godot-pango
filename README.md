@@ -183,13 +183,13 @@ tools/             retro_sfx.py (pure Python stdlib chiptune synth), build_level
 ```bash
 make init      # godot --headless --path . --import
 make build     # headless boot of main scene for 2 frames (compile verification)
-make test      # all 4 headless suites (565 assertions)
+make test      # all 4 headless suites (567 assertions)
 make sfx       # regenerate all chiptune WAVs (pure Python 3 stdlib: pulse, triangle, LFSR noise)
 make levels    # regenerate data/levels/round_01..10.tres via MazeBuilder with layout checks
 make shots     # capture 8 showcase PNGs (peck, wall wave-shake, views, tally...) to /tmp/opencode/pango_shots
 ```
 
-The 4 suites (565 assertions total, all passing with zero `SCRIPT ERROR` output and full backup/restore of user settings and `~/.config/godot-pango/config.json`):
+The 4 suites (567 assertions total, all passing with zero `SCRIPT ERROR` output and full backup/restore of user settings and `~/.config/godot-pango/config.json`):
 - **`verify_grid_and_blocks.gd`** — tile/block enum parity, all 10 handcrafted + 5 endless layouts have 1-wide walkways (zero 2×2 open squares) and dense block walls, `E`/`H` BFS reachability, diamonds never against walls/blocks and never more than 3 per level, default `STOP` impact on all rounds, warm coral block SVG & cream bevel pixel checks, speed pacing formula (`0.60, 0.62, ...`), peck physics, nowhere-to-go crushes vs far block survival, wall-kick stun of EVERY wall-adjacent bee (direct wall peck + wall-backed block peck, immunity ignored) with wall wave-shake state, slow-push bee always shoved away (backward vs facing, else away from block) & squished only when no empty space, stunned squish parity, all 3 diamond modes (peck-fly, never slow-push) + alignment bonus + stun-all, block regrowth, OS JSON config path & keybinding persistence round-trip (incl. legacy `action_kick` migration) preserving gamepad buttons, audio buses, streams & sprite checks.
 - **`verify_ai_and_progression.gd`** — 60%-paced movement math, alignment, reversal, buffered turns, slow push vs peck separation, wall clamps, spawn grace, single life deduction & respawn grace, game over + `user://save.cfg` high score persistence/reload, hatching `H` burst & fallback pads, `max_active` cap, block dig escape & anchored-diamond relocate escape, speed scaling, and oblique view selection (`SIDE`/`FRONT`/`BACK`) for player and bees.
 - **`verify_smoke.gd`** — full `Main` scene loop with real `InputEventAction`/`_input` events: slow push on walk vs peck on `action_peck` (Space), pause/resume, bot-cleared Round 1 tally → Round 2 next level, Game Over & instant restart → Title, shake signals.

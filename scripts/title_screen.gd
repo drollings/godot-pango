@@ -154,7 +154,7 @@ func _build_configure_menu() -> void:
 	_content.add_child(UIKit.make_label("AUDIO & GAMEPLAY OPTIONS", Vector2(60, 10), 22, GameConfig.COLOR_HUD_ACCENT, HORIZONTAL_ALIGNMENT_CENTER, _content.size.x - 120.0, 3, 36))
 
 	var sfx_v := float(gm.get("sound_fx_volume")) if gm != null else 0.8
-	var mus_v := float(gm.get("music_volume")) if gm != null else 0.35
+	var mus_v := float(gm.get("music_volume")) if gm != null else 0.4
 	var stun_on := bool(gm.get("stun_enabled_global")) if gm != null else true
 
 	_add_button("SFX VOLUME: %d%%   (S)" % int(roundf(sfx_v * 100.0)), Vector2(220, 78), _cycle_sfx_volume, GameConfig.COLOR_HUD_TEXT, 21)
@@ -168,7 +168,6 @@ func _build_configure_menu() -> void:
 	_add_button("WINDOW: " + wname.to_upper() + "   (W)", Vector2(220, 300), _cycle_window_mode, GameConfig.COLOR_HUD_ACCENT, 21)
 
 	_add_button("BACK TO TITLE   (Q / ESC)", Vector2(220, 408), _show_main, GameConfig.COLOR_HUD_GOLD, 21)
-	_content.add_child(UIKit.make_label("SETTINGS SAVE AUTOMATICALLY TO user://save.cfg", Vector2(40, 500), 14, GameConfig.COLOR_HUD_DIM, HORIZONTAL_ALIGNMENT_CENTER, _content.size.x - 80.0, 2, 28))
 
 func _build_keys_menu() -> void:
 	_title_label.text = "KEY LAYOUTS"
@@ -276,7 +275,7 @@ func _cycle_music_volume() -> void:
 	var gm = GameConfig.gm()
 	if gm == null:
 		return
-	var steps := [0.0, 0.2, 0.35, 0.55, 0.8, 1.0]
+	var steps := [0.0, 0.2, 0.4, 0.6, 0.8, 1.0]
 	var cur := float(gm.get("music_volume"))
 	var best_i := 0
 	var best_d := 999.0

@@ -108,8 +108,6 @@ func _build() -> void:
 	card.add_child(_tally_bar["bg"])
 	(_tally_bar["bg"] as ColorRect).visible = GameConfig.AUTO_ADVANCE_TALLY_SECONDS > 0.0
 
-	card.add_child(UIKit.make_label("Bonus points have been added to your score.  Press T for title.", Vector2(60, 756), 14, GameConfig.COLOR_HUD_DIM, HORIZONTAL_ALIGNMENT_CENTER, 820, 2, 28))
-
 func _next_round_number() -> int:
 	var gm = GameConfig.gm()
 	if gm != null:

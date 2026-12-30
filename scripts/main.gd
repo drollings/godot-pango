@@ -247,6 +247,13 @@ func _input(event: InputEvent) -> void:
 		elif event.is_action_pressed("restart"):
 			start_new_game()
 			get_viewport().set_input_as_handled()
+	elif gm.get("game_state") == &"paused":
+		# Main solely owns the pause toggle (P/Esc) in both states. PauseMenu must
+		# NOT also handle KEY_P: handling it in both places double-toggles within
+		# one key press (resume -> playing -> paused again).
+		if event.is_action_pressed("pause"):
+			gm.call("toggle_pause")
+			get_viewport().set_input_as_handled()
 
 # ---------------------------------------------------------------------------
 # GameManager signal handlers & FSM state sync

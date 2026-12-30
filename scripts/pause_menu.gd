@@ -78,11 +78,12 @@ func _toggle_sfx() -> void:
 	var gm = GameConfig.gm()
 	if gm != null:
 		var cur := float(gm.get("sound_fx_volume"))
-		var nv := 0.0 if cur > 0.75 else (cur + 0.2)
+		var nv := 0.0 if cur > 0.8 else (cur + 0.2)
 		gm.set("sound_fx_volume", nv)
 		var sm = GameConfig.sound()
 		if sm != null:
 			sm.call("set_sfx_volume", nv)
+		GameConfig.play_sfx_named("UI_SELECT")
 		gm.call("save_game")
 	_rebuild_buttons()
 
@@ -90,11 +91,12 @@ func _toggle_music() -> void:
 	var gm = GameConfig.gm()
 	if gm != null:
 		var cur := float(gm.get("music_volume"))
-		var nv := 0.0 if cur > 0.9 else (cur + 0.15)
+		var nv := 0.0 if cur > 0.8 else (cur + 0.2)
 		gm.set("music_volume", nv)
 		var sm = GameConfig.sound()
 		if sm != null:
 			sm.call("set_music_volume", nv)
+		GameConfig.play_sfx_named("UI_SELECT")
 		gm.call("save_game")
 	_rebuild_buttons()
 
@@ -104,9 +106,9 @@ func _input(event: InputEvent) -> void:
 	var ke := event as InputEventKey
 	if not ke.pressed or ke.is_echo():
 		return
+	# NOTE: P/Esc resume is handled solely by Main (pause action toggle).
+	# Handling KEY_P here too double-toggles within one press (see main.gd).
 	match ke.keycode:
-		KEY_P, KEY_ESCAPE:
-			_emit_and_free(resume_game)
 		KEY_R:
 			_emit_and_free(restart_game)
 		KEY_T:

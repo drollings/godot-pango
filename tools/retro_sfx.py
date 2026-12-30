@@ -503,7 +503,7 @@ def make_title_music():
         ["E5", None, "G5", None, "C6", None, "G5", None],
         ["A5", None, "G5", None, "B5", None, "D5", None],
         ["E5", None, "C5", None, "F5", None, "A5", None],
-        ["G5", None, "C6", None, "", "", "", ""],
+        ["G5", None, "F5", None, "", "", "", ""],
     ]
     chords_full = chords + ["C3", "G2", "A2", "G2"]
     return render_music(138, chords_full, melody_full, bass, lead_duty=0.25, lead_gain=0.32)
