@@ -47,9 +47,9 @@ func _build() -> void:
 	_new_high_label = UIKit.make_label("NEW HIGH SCORE!" if is_new_high else " ", Vector2(40, 124), 26, GameConfig.COLOR_HUD_GOLD, HORIZONTAL_ALIGNMENT_CENTER, 600, 4, 40)
 	card.add_child(_new_high_label)
 
-	var y := 168.0
-	_add_line(card, "FINAL SCORE", "%06d" % score, y, 28, GameConfig.COLOR_HUD_TEXT)
-	_add_line(card, "HIGH SCORE", "%06d" % hs, y + 56.0, 24, GameConfig.COLOR_HUD_GOLD)
+	var y := 154.0
+	_add_line(card, "    FINAL SCORE", "     %06d" % score, y, 42, GameConfig.COLOR_HUD_TEXT)
+	_add_line(card, "     HIGH SCORE", "     %06d" % hs, y + 56.0, 42, GameConfig.COLOR_HUD_GOLD)
 
 	var stats_panel := Panel.new()
 	stats_panel.position = Vector2(84, y + 122.0)
@@ -62,18 +62,18 @@ func _build() -> void:
 	_add_line(stats_panel, "BEST PECK CHAIN", "x%d" % maxi(1, best_chain), 98, 19, GameConfig.COLOR_HUD_GOLD)
 	_add_line(stats_panel, "DIAMOND BONUSES", "%d" % dia, 140, 19, GameConfig.COLOR_HUD_ACCENT)
 
-	var again_btn := UIKit.make_button("PLAY AGAIN   (ENTER / R)", Rect2(110, 536, 460, 60), 23, GameConfig.COLOR_HUD_GREEN, func():
+	var again_btn := UIKit.make_button("(R / ENTER) PLAY AGAIN", Rect2(110, 536, 460, 60), 23, GameConfig.COLOR_HUD_GREEN, func():
 		_restart()
 	)
 	card.add_child(again_btn)
-	var title_btn := UIKit.make_button("TITLE SCREEN   (T)", Rect2(110, 614, 460, 56), 21, GameConfig.COLOR_HUD_ACCENT, func():
+	var title_btn := UIKit.make_button("(Q) QUIT TO MAIN", Rect2(110, 614, 460, 56), 21, GameConfig.COLOR_HUD_ACCENT, func():
 		_to_title()
 	)
 	card.add_child(title_btn)
 
 func _add_line(parent: Control, cap: String, val: String, y: float, fsize: int, col: Color) -> void:
-	parent.add_child(UIKit.make_label(cap, Vector2(28, y), fsize - 2, GameConfig.COLOR_HUD_ACCENT, HORIZONTAL_ALIGNMENT_LEFT, 260, 2, 36))
-	parent.add_child(UIKit.make_label(val, Vector2(280, y), fsize, col, HORIZONTAL_ALIGNMENT_RIGHT, 220, 3, 38))
+	parent.add_child(UIKit.make_label(cap, Vector2(28, y), fsize - 2, GameConfig.COLOR_HUD_ACCENT, HORIZONTAL_ALIGNMENT_LEFT, 24, 2, 36))
+	parent.add_child(UIKit.make_label(val, Vector2(280, y), fsize, col, HORIZONTAL_ALIGNMENT_RIGHT, 200, 3, 38))
 
 func _process(delta: float) -> void:
 	_flash_time += delta
@@ -104,7 +104,7 @@ func _input(event: InputEvent) -> void:
 				KEY_ENTER, KEY_KP_ENTER, KEY_SPACE, KEY_R, KEY_Z, KEY_X:
 					_restart()
 					_consume_input_event()
-				KEY_T, KEY_ESCAPE:
+				KEY_Q, KEY_ESCAPE:
 					_to_title()
 					_consume_input_event()
 

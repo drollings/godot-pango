@@ -540,13 +540,14 @@ func _draw_side(r: float, lean: float = 0.0) -> void:
 	var flipper_c := Vector2(-r * 0.05 + f_ext + lean * 0.7, r * 0.22 + (sin(walk_phase) * 1.8 if moving else 0.0))
 	GameConfig.draw_ellipse(self, flipper_c, Vector2(r * 0.36, r * 0.2), GameConfig.COLOR_PANGO_DARK, GameConfig.COLOR_PANGO_OUTLINE, 1.6, 0.25, 16)
 
-	# Cream eye ring + dark pupil on front-upper head (side profile -> single big eye).
+	# Big eye (side profile -> single large eye) with a large cartoony round pupil.
 	var eye_p := Vector2(r * 0.34 + lean, -r * 0.30)
-	draw_circle(eye_p, r * 0.33, GameConfig.COLOR_PANGO_OUTLINE)
-	draw_circle(eye_p, r * 0.27, GameConfig.COLOR_PANGO_BELLY)
-	var pupil_c := eye_p + Vector2(r * 0.05, 0)
-	draw_rect(Rect2(pupil_c - Vector2(r * 0.11, r * 0.12), Vector2(r * 0.22, r * 0.24)), Color("10160c"))
-	draw_circle(pupil_c + Vector2(-1.0, -1.6), 1.2, Color.WHITE)
+	draw_circle(eye_p, r * 0.39, GameConfig.COLOR_PANGO_OUTLINE)
+	draw_circle(eye_p, r * 0.32, GameConfig.COLOR_PANGO_BELLY)
+	var pupil_c := eye_p + Vector2(r * 0.07, r * 0.02)
+	var pupil_r := r * 0.19
+	draw_circle(pupil_c, pupil_r, Color("10160c"))
+	draw_circle(pupil_c + Vector2(-pupil_r * 0.35, -pupil_r * 0.4), maxf(1.6, pupil_r * 0.32), Color.WHITE)
 
 	# Warm yellow beak pointing forward (+X), opens on shove.
 	var open_amt := push_lunge_val() * 1.4
@@ -580,13 +581,15 @@ func _draw_front(r: float, push_lunge: float = 0.0, lean: float = 0.0) -> void:
 	# Subtle lighter lower chest patch.
 	GameConfig.draw_ellipse(self, Vector2(0, r * 0.34 + lean * 0.5), Vector2(r * 0.62, r * 0.44), GameConfig.COLOR_PANGO_DARK.lerp(GameConfig.COLOR_PANGO_GREEN, 0.45))
 
-	# Two eyes with pale-yellow rings (toward camera).
+	# Two big eyes with pale-yellow rings (toward camera), large cartoony round pupils.
 	for sx in [-1.0, 1.0]:
 		var ep := Vector2(sx * r * 0.35, -r * 0.24 + lean)
-		draw_circle(ep, r * 0.28, GameConfig.COLOR_PANGO_OUTLINE)
-		draw_circle(ep, r * 0.23, GameConfig.COLOR_PANGO_BELLY)
-		draw_rect(Rect2(ep + Vector2(-r * 0.08, -r * 0.10), Vector2(r * 0.17, r * 0.20)), Color("10160c"))
-		draw_circle(ep + Vector2(-r * 0.03, -r * 0.05), 1.1, Color.WHITE)
+		draw_circle(ep, r * 0.33, GameConfig.COLOR_PANGO_OUTLINE)
+		draw_circle(ep, r * 0.27, GameConfig.COLOR_PANGO_BELLY)
+		var pupil_c := ep + Vector2(0.0, r * 0.03)
+		var pupil_r := r * 0.165
+		draw_circle(pupil_c, pupil_r, Color("10160c"))
+		draw_circle(pupil_c + Vector2(-pupil_r * 0.35, -pupil_r * 0.4), maxf(1.5, pupil_r * 0.32), Color.WHITE)
 
 	# Beak pointing down toward camera (opens on push).
 	var open_y := push_lunge_val() * 2.5

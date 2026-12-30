@@ -37,7 +37,7 @@ var current_round: int = 1
 var is_paused: bool = false
 
 var sound_fx_volume: float = 0.8
-var music_volume: float = 0.35
+var music_volume: float = 0.4
 var stun_enabled_global: bool = true
 var debug_hud: bool = false
 var seed_base: int = 0
