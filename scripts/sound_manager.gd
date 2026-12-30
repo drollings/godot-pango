@@ -4,7 +4,7 @@
 ## Audio bus layout (`default_bus_layout.tres`, plus auto-heal if missing):
 ##   Master
 ##   ├── Music   (title & gameplay chiptune loops)
-##   └── SFX     (one-shot polyphonic SFX + block slide loop)
+##   └── SFX     (pooled one-shot SFX + block slide loop)
 ##
 ## Variant file discovery:
 ##   shatter.wav or shatter_01.wav, shatter_02.wav ... map to one SoundEvent.
@@ -33,7 +33,7 @@ enum SoundEvent {
 
 const SFX_DIR := "res://assets/sounds/"
 const MUSIC_DIR := "res://assets/music/"
-const SFX_POLYPHONY := 24
+const SFX_FALLBACK_PLAYERS := 16  ## One-shot SFX player pool size (AudioStreamPlayer per voice).
 
 const EVENT_STEMS: Dictionary = {
 	SoundEvent.STEP: "step",
@@ -130,8 +130,6 @@ const SLIDE_VOLUME_IDLE := -11.0
 const SLIDE_VOLUME_FULL := -3.0
 
 var _streams: Dictionary = {}
-var _sfx_player: AudioStreamPlayer
-var _sfx_playback: AudioStreamPlaybackPolyphonic
 var _fallback_players: Array[AudioStreamPlayer] = []
 var _fallback_idx: int = 0
 var _recent_events: Dictionary = {}  ## event -> Array of int msec for polyphony throttle
@@ -178,17 +176,10 @@ func _ensure_buses() -> void:
 		AudioServer.set_bus_send(AudioServer.get_bus_index(&"Music"), &"Master")
 
 func _build_sfx_player() -> void:
-	var poly_stream := AudioStreamPolyphonic.new()
-	poly_stream.polyphony = SFX_POLYPHONY
-	_sfx_player = AudioStreamPlayer.new()
-	_sfx_player.name = "SFXPolyPlayer"
-	_sfx_player.stream = poly_stream
-	_sfx_player.bus = &"SFX"
-	add_child(_sfx_player)
-	if not _silent_driver:
-		_sfx_player.play()
-		_sfx_playback = _sfx_player.get_stream_playback() as AudioStreamPlaybackPolyphonic
-	for i in range(16):
+	# SFX voices use a pool of one-shot AudioStreamPlayers. (An always-running
+	# AudioStreamPolyphonic player was retired: its server-side playback object
+	# leaked at abrupt exits even when stopped in _exit_tree.)
+	for i in range(SFX_FALLBACK_PLAYERS):
 		var p := AudioStreamPlayer.new()
 		p.name = "SFXOneShot_%d" % i
 		p.bus = &"SFX"
@@ -321,15 +312,12 @@ func play_sfx(event: SoundEvent, overrides: Dictionary = {}) -> void:
 	var pitch: float = float(overrides.get("pitch", randf_range(cfg.get("pitch_min", 1.0), cfg.get("pitch_max", 1.0))))
 	var pan: float = float(overrides.get("pan", 0.0))
 
-	if _sfx_playback != null and is_zero_approx(pan):
-		_sfx_playback.play_stream(stream, 0.0, vol_db, pitch)
-	else:
-		var p := _fallback_players[_fallback_idx]
-		_fallback_idx = (_fallback_idx + 1) % _fallback_players.size()
-		p.stream = stream
-		p.volume_db = vol_db + (absf(pan) * -2.0 if pan != 0.0 else 0.0)
-		p.pitch_scale = pitch
-		p.play()
+	var p := _fallback_players[_fallback_idx]
+	_fallback_idx = (_fallback_idx + 1) % _fallback_players.size()
+	p.stream = stream
+	p.volume_db = vol_db + (absf(pan) * -2.0 if pan != 0.0 else 0.0)
+	p.pitch_scale = pitch
+	p.play()
 
 func play_sfx_panned(event: SoundEvent, pan: float) -> void:
 	play_sfx(event, {"pan": clampf(pan, -1.0, 1.0)})
@@ -479,6 +467,30 @@ func apply_volumes_from_settings() -> void:
 	else:
 		_set_bus_volume(&"SFX", 0.8)
 		_set_bus_volume(&"Music", 1.0)
+
+## Stop every playback and release stream references on exit. Without this,
+## abrupt process ends (editor Stop / SIGTERM) leak the AudioServer-side
+## polyphonic/WAV playback objects and the music stream resources, which the
+## engine reports as ObjectDB/resource leaks at exit. Clean quits already
+## tore the tree down in order, so this is a no-op for them.
+func _exit_tree() -> void:
+	if _music_fade_tween != null and _music_fade_tween.is_valid():
+		_music_fade_tween.kill()
+	for p in _fallback_players:
+		if is_instance_valid(p):
+			p.stop()
+			p.stream = null
+	if _slide_player != null:
+		_slide_player.stop()
+		_slide_player.stream = null
+	if _music_player_a != null:
+		_music_player_a.stop()
+		_music_player_a.stream = null
+	if _music_player_b != null:
+		_music_player_b.stop()
+		_music_player_b.stream = null
+	_streams.clear()
+	_slide_streams.clear()
 
 func _set_bus_volume(bus_name: StringName, linear: float) -> void:
 	var idx := AudioServer.get_bus_index(bus_name)

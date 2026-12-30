@@ -248,10 +248,13 @@ func _input(event: InputEvent) -> void:
 			start_new_game()
 			get_viewport().set_input_as_handled()
 	elif gm.get("game_state") == &"paused":
-		# Main solely owns the pause toggle (P/Esc) in both states. PauseMenu must
-		# NOT also handle KEY_P: handling it in both places double-toggles within
-		# one key press (resume -> playing -> paused again).
-		if event.is_action_pressed("pause"):
+		# Main solely owns the pause RESUME toggle (P / gamepad Start) while paused.
+		# PauseMenu must NOT also handle KEY_P: handling it in both places
+		# double-toggles within one key press (resume -> playing -> paused again).
+		# Esc is reserved for PauseMenu's quit-to-title, so skip it here even
+		# though Esc is also bound to the pause action.
+		var is_escape := event is InputEventKey and (event as InputEventKey).keycode == KEY_ESCAPE
+		if event.is_action_pressed("pause") and not is_escape:
 			gm.call("toggle_pause")
 			get_viewport().set_input_as_handled()
 

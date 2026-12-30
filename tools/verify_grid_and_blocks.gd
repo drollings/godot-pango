@@ -831,7 +831,7 @@ func _test_push_bee_shove_and_squish() -> void:
 	_free_board(b)
 
 func _test_block_damage_and_anger() -> void:
-	print("-- Block damage %: R1 100% / R2+ 70% per blocked peck; angry bees bonk 30% (trapped + chasing), shared anger never calmed by block destruction; anger via no-path (2s) + squish 20% + 1%/s --")
+	print("-- Block damage %: R1 100% / R2+ 70% per blocked peck; angry bees CHEW front blocks 30% (path-out + chase progress, guaranteed at max madness), shared anger never calmed by block destruction; anger via no-path (2s) + squish 20% + 1%/s --")
 	# A) Round 2, durability 1 (100% integrity): first blocked peck 70% survives, second breaks.
 	var b := _spawn_board(_make_config({
 		Vector2i(13, 5): "X", Vector2i(2, 13): "P", Vector2i(12, 14): "E",
@@ -848,7 +848,7 @@ func _test_block_damage_and_anger() -> void:
 	for y in range(17):
 		rows.append("###############" if (y == 0 or y == 16) else "#.............#")
 
-	# B) Angry trapped bee bonks its facing block for 30% per hit; destroying it does NOT calm the bee.
+	# B) Angry trapped bee chews its facing (front) block for 30% per bite; destroying it does NOT calm the bee.
 	b = _spawn_board(_make_config(rows, {"initial_enemies": 0, "enemy_count": 2, "min_blocks": 0, "dig_blocks_when_trapped": false, "unstuck_timeout": 30.0}))
 	b.pending_spawn_budget = 2
 	b._spawn_block_node(Vector2i(2, 8), Block.Kind.BLOCK, false)
@@ -859,11 +859,11 @@ func _test_block_damage_and_anger() -> void:
 	bonk_bee.facing = Vector2i.RIGHT
 	var bonk_target: Block = b.blocks[Vector2i(2, 8)]
 	_step(b, 0.35)
-	h.expect_eq(bonk_target.hp, 70, "Angry bee first bonk deals 30% damage (HP 70)")
+	h.expect_eq(bonk_target.hp, 70, "Angry bee first chew bite deals 30% damage (HP 70)")
 	_step(b, 0.75)
-	h.expect_eq(bonk_target.hp, 40, "Angry bee second bonk deals another 30% (HP 40)")
+	h.expect_eq(bonk_target.hp, 40, "Angry bee second chew bite deals another 30% (HP 40)")
 	_step(b, 2.4)
-	h.expect(not b.has_block_at(Vector2i(2, 8)), "Angry bee bonks destroyed the block at 120% cumulative damage")
+	h.expect(not b.has_block_at(Vector2i(2, 8)), "Angry bee chews destroyed the block at 120% cumulative damage")
 	h.expect(bonk_bee.angry and not bonk_bee.dead, "Destroying the block does NOT calm the bee (shared anger persists, still alive)")
 	_free_board(b)
 
@@ -937,8 +937,8 @@ func _test_block_damage_and_anger() -> void:
 	_step(b, 0.55)
 	h.expect(bump_events[0] >= 1, "Slow push landing pressed against another rock emits the landing bump")
 
-	# F) Angry CHASE bee bonks through a blocking block toward the player (30%),
-	# but a calm chaser never bonks.
+	# F) Angry CHASE bee chews the front blocking block toward the player (30%),
+	# but a calm chaser never chews.
 	b = _spawn_board(_make_config(rows, {"initial_enemies": 0, "enemy_count": 2, "min_blocks": 0, "dig_blocks_when_trapped": false, "unstuck_timeout": 30.0}))
 	b.pending_spawn_budget = 2
 	for bx in range(1, 14):
@@ -948,30 +948,23 @@ func _test_block_damage_and_anger() -> void:
 	b.player.reset_for_spawn(Vector2i(7, 4), 5.0)
 	var barrier_blk: Block = b.blocks[Vector2i(7, 6)]
 	_step(b, 0.35)
-	h.expect_eq(barrier_blk.hp, 100, "Calm chasing bee does not bonk the barrier block")
-	# Teleport to just below the barrier (adjacent), anger it, and let it chase-bonk north.
+	h.expect_eq(barrier_blk.hp, 100, "Calm chasing bee does not chew the barrier block")
+	# Teleport to just below the barrier (adjacent), anger it facing north, and let it chew north.
 	chase_bee.cell = Vector2i(7, 7)
 	chase_bee.from_cell = chase_bee.cell
 	chase_bee.to_cell = chase_bee.cell
 	chase_bee.pos = Vector2(chase_bee.cell)
 	chase_bee.moving = false
 	chase_bee.move_t = 0.0
-	chase_bee.bonk_cooldown = 0.0
+	chase_bee.chew_cooldown = 0.0
+	chase_bee.facing = Vector2i.UP
 	chase_bee.angry = true
 	b.bees_angry = true
-	b.bee_madness = 6  # high madness -> chase-bonk chance 0.95 (seeded roll below succeeds)
-	var seed_try_f := 1
-	var probe_f := RandomNumberGenerator.new()
-	while true:
-		probe_f.seed = seed_try_f
-		if probe_f.randf() < 0.95:
-			break
-		seed_try_f += 1
-	b.rng.seed = seed_try_f
+	b.bee_madness = 1  # below max: front-chew toward the player is deterministic (no roll)
 	if chase_bee.fsm.current_key != &"chase":
 		chase_bee.fsm.transition_to(&"chase")
 	_step(b, 0.35)
-	h.expect_eq(barrier_blk.hp, 70, "Angry chasing bee bonks the blocking block for 30% damage")
+	h.expect_eq(barrier_blk.hp, 70, "Angry chasing bee chews the front blocking block for 30% damage")
 	_free_board(b)
 
 	# G) Flat 1% per-second anger chance per bee on non-paused level time (seeded roll).
@@ -1062,6 +1055,63 @@ func _test_block_damage_and_anger() -> void:
 	h.expect(not bee7.dead, "Stationary-overlap bee displaced out of the block, not squished")
 	h.expect_eq(bee7.cell, Vector2i(5, 7), "Overlapping bee shoved back to (5,7) before crossing the block")
 	h.expect_eq(int(gm7.get("lives")), lives7_before, "Player unharmed (bee never flew through the block)")
+	_free_board(b)
+
+	# H) Angry bee sealed in a pocket chews the block directly in FRONT of it when
+	# seeking a path out (leaving side blocks untouched).
+	b = _spawn_board(_make_config(rows, {"initial_enemies": 0, "enemy_count": 2, "min_blocks": 0, "dig_blocks_when_trapped": false, "unstuck_timeout": 30.0}))
+	b.pending_spawn_budget = 2
+	var pocket_bee := _make_hostile_at(b, Vector2i(5, 8), 0.0)
+	pocket_bee.facing = Vector2i.UP
+	for pc in [Vector2i(5, 7), Vector2i(4, 8), Vector2i(6, 8), Vector2i(4, 9), Vector2i(6, 9), Vector2i(5, 10)]:
+		b._spawn_block_node(pc, Block.Kind.BLOCK, false)
+	pocket_bee.angry = true
+	b.bees_angry = true
+	b.bee_madness = 1
+	var front_blk: Block = b.blocks[Vector2i(5, 7)]
+	var side_blk: Block = b.blocks[Vector2i(4, 8)]
+	b.player.reset_for_spawn(Vector2i(1, 1), 5.0)
+	_step(b, 0.35)
+	h.expect_eq(front_blk.hp, 70, "Pocket angry bee chews the front block (30% per bite seeking a path out)")
+	h.expect_eq(side_blk.hp, 100, "Pocket angry bee leaves side blocks untouched")
+	_free_board(b)
+
+	# I) At MAX madness an angry chaser chews through the block between it and the
+	# player even when a detour around exists (guaranteed, no probability roll).
+	b = _spawn_board(_make_config(rows, {"initial_enemies": 0, "enemy_count": 2, "min_blocks": 0, "dig_blocks_when_trapped": false, "unstuck_timeout": 30.0}))
+	b.pending_spawn_budget = 2
+	for bx in range(3, 14):
+		b._spawn_block_node(Vector2i(bx, 6), Block.Kind.BLOCK, false)
+	var tunnel_bee := _make_hostile_at(b, Vector2i(7, 7), 0.0)
+	tunnel_bee.fsm.transition_to(&"chase")
+	tunnel_bee.facing = Vector2i.UP
+	tunnel_bee.angry = true
+	b.bees_angry = true
+	b.bee_madness = GameConfig.BEE_MAX_MADNESS
+	b.player.reset_for_spawn(Vector2i(7, 4), 5.0)
+	var tunnel_blk: Block = b.blocks[Vector2i(7, 6)]
+	_step(b, 0.35)
+	h.expect_eq(tunnel_blk.hp, 70, "Max-madness chaser chews through the block between it and the player (detour ignored)")
+	_free_board(b)
+
+	# J) At MAX madness a chaser TURNS to face the player when a block lies that
+	# way, then chews straight through it (no sideways bonking).
+	b = _spawn_board(_make_config(rows, {"initial_enemies": 0, "enemy_count": 2, "min_blocks": 0, "dig_blocks_when_trapped": false, "unstuck_timeout": 30.0}))
+	b.pending_spawn_budget = 2
+	for bx in range(3, 14):
+		b._spawn_block_node(Vector2i(bx, 6), Block.Kind.BLOCK, false)
+	var turn_bee := _make_hostile_at(b, Vector2i(7, 7), 0.0)
+	turn_bee.fsm.transition_to(&"chase")
+	turn_bee.facing = Vector2i.RIGHT  # facing AWAY from the player (who is north)
+	turn_bee.angry = true
+	turn_bee.chew_cooldown = 0.0
+	b.bees_angry = true
+	b.bee_madness = GameConfig.BEE_MAX_MADNESS
+	b.player.reset_for_spawn(Vector2i(7, 4), 5.0)
+	var turn_blk: Block = b.blocks[Vector2i(7, 6)]
+	_step(b, 0.01)  # exactly one tick: turn-to-player + first chew, before it moves off again
+	h.expect_eq(turn_bee.facing, Vector2i.UP, "Max-madness chaser turns to face the player (north)")
+	h.expect_eq(turn_blk.hp, 70, "Max-madness chaser chews the block now directly in front (toward player)")
 	_free_board(b)
 
 func cfg_combo(b: GridBoard) -> int:

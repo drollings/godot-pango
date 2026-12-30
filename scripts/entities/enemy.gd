@@ -54,8 +54,8 @@ var trapped_timer: float = 0.0
 var unstuck_timer: float = 0.0
 var dig_target_cell: Vector2i = Vector2i(-1, -1)
 var dig_timer: float = 0.0
-var angry: bool = false  ## Angry bees (angry face) bonk blocks for 30% damage when trapped/chasing blocked.
-var bonk_cooldown: float = 0.0
+var angry: bool = false  ## Angry bees (angry face) chew the block in front of them (30%/bite) when seeking a path out.
+var chew_cooldown: float = 0.0
 var no_path_timer: float = 0.0  ## Seconds spent without a BFS path to the player (angers at the delay).
 var knockback_timer: float = 0.0
 var knockback_duration: float = 0.14
@@ -134,7 +134,7 @@ func reset_to_spawn(p_cell: Vector2i, telegraph: float) -> void:
 	unstuck_timer = 0.0
 	knockback_timer = 0.0
 	angry = board != null and bool(board.get("bees_angry"))  # sync with shared hive state (cleared on respawn)
-	bonk_cooldown = 0.0
+	chew_cooldown = 0.0
 	no_path_timer = 0.0
 	origin_block = null
 	telegraph_duration = maxf(0.05, telegraph)
@@ -168,7 +168,7 @@ func step_sim(dt: float) -> void:
 		return
 	anim_clock += dt
 	stun_immunity_timer = maxf(0.0, stun_immunity_timer - dt)
-	bonk_cooldown = maxf(0.0, bonk_cooldown - dt)
+	chew_cooldown = maxf(0.0, chew_cooldown - dt)
 
 	# Knockback slide from slow-push bee shove: slide to kb_to without self-steering.
 	if knockback_timer > 0.0:
@@ -230,6 +230,17 @@ func step_sim(dt: float) -> void:
 
 ## Bees anger when they cannot find a path to the player for a sustained period
 ## (sealed off by blocks/walls). Bees with a path (or stunned/spawning) never do.
+## True if the player BFS field reaches this bee (its cell, rounded pos, or step target).
+func _has_path_to_player(bfs: Dictionary) -> bool:
+	return bfs.has(cell) or bfs.has(Vector2i(roundi(pos.x), roundi(pos.y))) or (moving and bfs.has(to_cell))
+
+## True when this bee still needs to find a way out: boxed in (no open dirs) or
+## sealed off from the player (no BFS path). Angry bees chew front blocks then.
+func _bee_needs_path_out() -> bool:
+	if board.get_open_enemy_dirs(cell).is_empty():
+		return true
+	return not _has_path_to_player(board.get_player_bfs_distances())
+
 func _update_anger(dt: float) -> void:
 	if angry or dead or board == null:
 		no_path_timer = 0.0
@@ -238,8 +249,7 @@ func _update_anger(dt: float) -> void:
 		no_path_timer = 0.0
 		return
 	var bfs: Dictionary = board.get_player_bfs_distances()
-	var has_path: bool = bfs.has(cell) or bfs.has(Vector2i(roundi(pos.x), roundi(pos.y))) or (moving and bfs.has(to_cell))
-	if has_path:
+	if _has_path_to_player(bfs):
 		no_path_timer = 0.0
 		return
 	no_path_timer += dt
@@ -250,6 +260,36 @@ func _update_anger(dt: float) -> void:
 		else:
 			angry = true
 
+## True if `c` holds a chewable normal BLOCK (not hatch-locked).
+func _is_chewable_block(c: Vector2i) -> bool:
+	return board.has_block_at(c) and int((board.blocks[c] as Block).kind) == Block.Kind.BLOCK and not (board.blocks[c] as Block).hatch_locked
+
+## Dominant-axis direction from this bee toward the player's reference cell.
+func _dir_toward_player() -> Vector2i:
+	if board == null or board.player == null:
+		return Vector2i.ZERO
+	var delta: Vector2i = board.player.get_reference_cell() - cell
+	if delta == Vector2i.ZERO:
+		return Vector2i.ZERO
+	if absi(delta.x) >= absi(delta.y):
+		return Vector2i(signi(delta.x), 0)
+	return Vector2i(0, signi(delta.y))
+
+## Should this bee chew the front block `front` right now? Only when seeking a
+## path out (trapped / no BFS path to the player), or when CHASING and the block
+## in front lies on the way to the player (BFS improves beyond it). Bees only
+## ever chew straight ahead — never side/back blocks.
+func _should_chew_front(front: Vector2i) -> bool:
+	if _bee_needs_path_out():
+		return true
+	if state != State.CHASE:
+		return false
+	var bfs: Dictionary = board.get_player_bfs_distances()
+	if not bfs.has(cell):
+		return true  # No path at all (covered above, kept for safety).
+	var beyond := front + facing
+	return bfs.has(beyond) and int(bfs[beyond]) < int(bfs[cell])
+
 func _advance_movement(dt: float) -> void:
 	var speed: float = base_speed * float(fsm.speed_mult)
 	var budget := speed * dt
@@ -259,10 +299,20 @@ func _advance_movement(dt: float) -> void:
 	while budget > 0.00001 and iter_guard < 6:
 		iter_guard += 1
 		if not moving:
-			# Angry chasers may bonk through a blocking block toward the player
-			# instead of moving (only when no open-floor step improves the path).
-			if angry and state == State.CHASE and bonk_cooldown <= 0.0 and _try_chase_bonk():
-				break
+			if angry and chew_cooldown <= 0.0:
+				# At MAX madness, turn to face the player when a chewable block
+				# lies in the dominant direction toward them — then the front
+				# chew below bites straight through toward the player.
+				if state == State.CHASE and int(board.get("bee_madness")) >= GameConfig.BEE_MAX_MADNESS:
+					var to_p := _dir_toward_player()
+					if to_p != Vector2i.ZERO and to_p != facing and _is_chewable_block(cell + to_p):
+						facing = to_p
+				# Chew ONLY the block straight ahead (path-out seeking, or chase
+				# progress toward the player). No sideways/backward bonking.
+				var front := cell + facing
+				if _is_chewable_block(front) and _should_chew_front(front):
+					_deal_chew_damage(front)
+					break
 			var chosen := _choose_next_dir()
 			if chosen == Vector2i.ZERO:
 				break
@@ -299,11 +349,6 @@ func _advance_movement(dt: float) -> void:
 			# Ultimate relocate failsafe takes priority so dig attempts can never starve it.
 			if unstuck_timer >= config.unstuck_timeout:
 				relocate_to_reachable_cell()
-			elif angry:
-				# Angry bees bonk adjacent blocks for 30% damage (instead of digging).
-				# Destroying the block does NOT calm them (shared anger persists).
-				if bonk_cooldown <= 0.0:
-					_try_bonk_block()
 			elif config.dig_blocks_when_trapped and trapped_timer >= GameConfig.ENEMY_DIG_DELAY and dig_timer <= 0.0:
 				_start_dig()
 		else:
@@ -436,69 +481,18 @@ func complete_spawn() -> void:
 	_sync_state_enum()
 	queue_redraw()
 
-## Angry trapped bee bonks an adjacent BLOCK (facing block first) for 30% damage.
-func _try_bonk_block() -> void:
-	var target := Vector2i(-1, -1)
-	var faced := cell + facing
-	if board.has_block_at(faced) and int((board.blocks[faced] as Block).kind) == Block.Kind.BLOCK and not (board.blocks[faced] as Block).hatch_locked:
-		target = faced
-	else:
-		for d in GameConfig.DIRS:
-			var nc := cell + d
-			if board.has_block_at(nc) and int((board.blocks[nc] as Block).kind) == Block.Kind.BLOCK and not (board.blocks[nc] as Block).hatch_locked:
-				target = nc
-				break
-	if target == Vector2i(-1, -1):
-		return
-	_deal_bonk_damage(target)
-
-## Angry bee in CHASE whose open-floor path to the player is blocked by a BLOCK:
-## bonk the block that leads closest (by BFS) to the player. Returns true if bonked.
-func _try_chase_bonk() -> bool:
-	var bfs: Dictionary = board.get_player_bfs_distances()
-	var cur_dist := 999999
-	if bfs.has(cell):
-		cur_dist = int(bfs[cell])
-	for d in GameConfig.DIRS:
-		var nc := cell + d
-		if board.can_enemy_enter(nc) and bfs.has(nc) and int(bfs[nc]) < cur_dist:
-			return false  # An improving open step exists: move instead of bonking.
-	var best_target := Vector2i(-1, -1)
-	var best_beyond := 999999
-	for d in GameConfig.DIRS:
-		var bc := cell + d
-		if not board.has_block_at(bc):
-			continue
-		var blk: Block = board.blocks[bc]
-		if blk.kind != Block.Kind.BLOCK or blk.hatch_locked:
-			continue
-		var beyond := bc + d
-		if bfs.has(beyond) and int(bfs[beyond]) < best_beyond and int(bfs[beyond]) < cur_dist:
-			best_beyond = int(bfs[beyond])
-			best_target = bc
-	if best_target == Vector2i(-1, -1):
-		return false
-	# The madder the hive, the more likely an angry chaser bonks toward the player.
-	# One roll per attempt (a failed roll imposes a retry delay via bonk_cooldown).
-	var madness := 1
-	if board != null:
-		madness = maxi(1, int(board.get("bee_madness")))
-	var bonk_chance := clampf(GameConfig.CHASE_BONK_BASE_CHANCE + GameConfig.CHASE_BONK_CHANCE_PER_MADNESS * float(madness), 0.0, 0.95)
-	if board.rng.randf() >= bonk_chance:
-		bonk_cooldown = 0.5
-		return false
-	_deal_bonk_damage(best_target)
-	return true
-
-func _deal_bonk_damage(target: Vector2i) -> void:
-	bonk_cooldown = GameConfig.ANGRY_BEE_BONK_COOLDOWN
+## One chew bite on the block at `target` (always the cell directly ahead):
+## 30% damage, short cooldown, recoil + crack flash. Bees stay angry even
+## when the block breaks (shared anger never calms on destruction).
+func _deal_chew_damage(target: Vector2i) -> void:
+	chew_cooldown = GameConfig.CHEW_COOLDOWN
 	facing = target - cell
 	var blk: Block = board.blocks[target]
 	blk.dig_flash = maxf(float(blk.dig_flash), 0.25)
 	blk.trigger_recoil(Vector2(facing))
 	GameConfig.play_sfx_named("CRACK", {"volume_db": -4.0, "pitch": 0.8})
-	if blk.apply_crack_damage(GameConfig.ANGRY_BEE_BONK_DAMAGE):
-		board.shatter_block_at(target, "enemy_bonk", false)  # bees stay angry even when it breaks
+	if blk.apply_crack_damage(GameConfig.CHEW_DAMAGE_PER_HIT):
+		board.shatter_block_at(target, "enemy_chew", false)  # bees stay angry even when it breaks
 	else:
 		blk.queue_redraw()
 

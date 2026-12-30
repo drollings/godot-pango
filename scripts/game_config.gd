@@ -130,15 +130,14 @@ const HIT_STOP_MAX := 0.13
 const WALL_SHAKE_DURATION := 0.85  ## Seconds the wall wave-shake animation plays after a wall peck.
 const BLOCKED_PECK_DAMAGE_ROUND1 := 100  ## % breakage a blocked-from-flying peck deals in round 1 (one kick breaks).
 const BLOCKED_PECK_DAMAGE_FROM_ROUND2 := 70  ## % breakage per blocked peck from round 2 on (blocks survive the first kick).
-const ANGRY_BEE_BONK_DAMAGE := 30  ## % damage an angry bee deals when it bonks a block.
-const ANGRY_BEE_BONK_COOLDOWN := 0.8  ## Seconds between angry-bee bonks.
+const CHEW_DAMAGE_PER_HIT := 30  ## % damage an angry bee deals per chew bite on the block in front of it.
+const CHEW_COOLDOWN := 0.8  ## Seconds between angry-bee chew bites.
 const SQUISH_ANGER_CHANCE := 0.20  ## Chance a squish angers a remaining bee.
 const ANGER_NO_PATH_DELAY := 2.0  ## Seconds without a BFS path to the player before a bee angers.
 const TIME_ANGER_CHANCE_PER_SECOND := 0.01  ## Flat per-bee chance to anger per second of non-paused level time.
 const WALL_KICK_QUOTA_RISK_CHANCE := 0.10  ## Chance a wall kick adds bonus bees to the quota.
 const WALL_KICK_BONUS_BEES := 1  ## Bees added to quota/pending when the wall-kick risk hits.
-const CHASE_BONK_BASE_CHANCE := 0.3  ## Chase-bonk chance at madness 0 (formula: base + per_madness * madness, capped).
-const CHASE_BONK_CHANCE_PER_MADNESS := 0.15  ## Additional chase-bonk chance per hive madness level.
+const BEE_MAX_MADNESS := 5  ## Hive madness cap; at max, angry bees turn to face the player and always chew through blocks toward them.
 
 # ---------------------------------------------------------------------------
 # Warm Pango clone palette (Pango.jpg: coral-red blocks + cream-yellow '+' & bottom

@@ -119,14 +119,14 @@ func _run() -> void:
 	h.expect(gm.get("game_state") == &"playing" and main.current_overlay == null, "Real P key event resumes from pause exactly once (no double toggle)")
 	# Esc also resumes via the same pause action.
 	main._input(ev_pause)
-	h.expect(gm.get("game_state") == &"paused", "Pause action re-enters pause for Esc resume check")
+	h.expect(gm.get("game_state") == &"paused", "Pause action re-enters pause for Esc-to-title check")
 	var ke_esc := InputEventKey.new()
 	ke_esc.keycode = KEY_ESCAPE
 	ke_esc.physical_keycode = KEY_ESCAPE
 	ke_esc.pressed = true
 	Input.parse_input_event(ke_esc)
 	Input.flush_buffered_events()
-	h.expect(gm.get("game_state") == &"playing" and main.current_overlay == null, "Real Esc key event resumes from pause")
+	h.expect(gm.get("game_state") == &"title" and main.overlay_kind == &"title", "Real Esc key event quits pause to title (PauseMenu owns Esc; Main must not toggle-resume it)")
 
 	# --- Clear round 1 legitimately with ArcadeBot (fixed deterministic seed candidates) ---
 	var cleared_r1 := false

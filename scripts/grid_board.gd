@@ -897,19 +897,19 @@ func _point_segment_distance(p: Vector2, a: Vector2, b: Vector2) -> float:
 	var t := clampf((p - a).dot(ab) / l2, 0.0, 1.0)
 	return p.distance_to(a + ab * t)
 
-## Angers the hive (angry faces, bonk-ready). Anger is SHARED hive-wide: every
+## Angers the hive (angry faces, chew-ready). Anger is SHARED hive-wide: every
 ## live bee shares the same state (new spawns sync from bees_angry), and each
-## angering event stacks +1 madness (drives chase-bonk odds). It persists until
+## angering event stacks +1 madness. It persists until
 ## enemies are reset on respawn / a new level loads — destroying blocks does
 ## NOT calm the bees. `e` may be null (wall kick with no live bee yet).
 func anger_enemy(e: Enemy, cause: String) -> void:
 	var newly := not bees_angry
 	bees_angry = true
-	bee_madness += 1
+	bee_madness = mini(GameConfig.BEE_MAX_MADNESS, bee_madness + 1)
 	for other in enemies:
 		if is_instance_valid(other) and not other.dead:
 			other.angry = true
-			other.bonk_cooldown = 0.0
+			other.chew_cooldown = 0.0
 			other.no_path_timer = 0.0
 	if not newly:
 		return
