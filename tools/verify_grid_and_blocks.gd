@@ -257,7 +257,7 @@ func _test_crack_states() -> void:
 	print("-- Shove against wall shatters / crack states with durability & stun --")
 	var cfg := _make_config({
 		Vector2i(1, 2): "P", Vector2i(5, 2): "X", Vector2i(13, 3): "X", Vector2i(12, 8): "E",
-	}, {"block_durability": 2, "stun_enabled": true, "stun_radius_cells": 1, "stun_duration": 2.4, "enemy_count": 2, "initial_enemies": 1})
+	}, {"block_durability": 2, "stun_enabled": true, "stun_duration": 2.4, "enemy_count": 2, "initial_enemies": 1})
 	var b := _spawn_board(cfg)
 	var wall_backed := Vector2i(13, 3)
 	h.expect(b.has_block_at(wall_backed), "Wall-backed block present at (13,3)")
@@ -608,7 +608,7 @@ func _test_peck_crush_and_wall_stun() -> void:
 	b = _spawn_board(_make_config({
 		Vector2i(13, 5): "X",  # directly against right WALL at (14,5)
 		Vector2i(2, 13): "P",
-	}, {"initial_enemies": 0, "enemy_count": 4, "stun_radius_cells": 1, "stun_duration": 2.5, "min_blocks": 0}))
+	}, {"initial_enemies": 0, "enemy_count": 4, "stun_duration": 2.5, "min_blocks": 0}))
 	b.pending_spawn_budget = 4
 	var bee_wall_near := _make_hostile_at(b, Vector2i(13, 4), 0.0)  # against wall (14,4), dist 1 -> STUN
 	var bee_inner_near := _make_hostile_at(b, Vector2i(12, 5), 0.0) # dist 1 from block but NOT against wall -> NO STUN
@@ -992,7 +992,7 @@ func _test_block_damage_and_anger() -> void:
 	b = _spawn_board(_make_config(rows, {"initial_enemies": 0, "enemy_count": 1, "min_blocks": 0}))
 	b.pending_spawn_budget = 0
 	var time_bee := _make_hostile_at(b, Vector2i(5, 3), 0.0)
-	b.round_time = 0.9
+	b.anger_roll_clock = 0.9
 	b._anger_last_second = 0
 	b.rng.seed = seed_try_g  # first board-rng roll (at t=1s) succeeds by construction
 	_step(b, 0.05)

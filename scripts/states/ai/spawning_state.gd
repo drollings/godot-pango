@@ -15,7 +15,6 @@ func update(_delta: float) -> void:
 	if e == null or e.dead:
 		return
 	var total: float = maxf(0.05, float(e.telegraph_total))
-	e.state_timer = maxf(0.0, total - fsm.state_elapsed)
 	if fsm.state_elapsed >= total:
 		e.complete_spawn()
 		var next_key: StringName = &"chase" if e.should_start_in_chase() else &"patrol"

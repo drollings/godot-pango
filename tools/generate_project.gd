@@ -38,8 +38,7 @@ func _initialize() -> void:
 
 	var actions := [
 		"move_up", "move_down", "move_left", "move_right",
-		"action_peck", "action_kick", "action_shove", "pause", "restart",
-		"pull_up", "pull_down", "throttle_up", "throttle_down", "fire", "bomb",
+		"action_peck", "action_kick", "pause", "restart",
 	]
 	for action in actions:
 		var evs: Array = []
@@ -93,22 +92,10 @@ class GameManagerDefaultEvents:
 				return [_k(KEY_LEFT), _k(KEY_A), _b(JOY_BUTTON_DPAD_LEFT), _a(JOY_AXIS_LEFT_X, -1.0)]
 			"move_right":
 				return [_k(KEY_RIGHT), _k(KEY_D), _b(JOY_BUTTON_DPAD_RIGHT), _a(JOY_AXIS_LEFT_X, 1.0)]
-			"action_peck", "action_kick", "action_shove":
+			"action_peck", "action_kick":
 				return [_k(KEY_SPACE), _k(KEY_Z), _k(KEY_X), _b(JOY_BUTTON_A), _b(JOY_BUTTON_X)]
 			"pause":
 				return [_k(KEY_P), _k(KEY_ESCAPE), _b(JOY_BUTTON_START)]
 			"restart":
 				return [_k(KEY_R)]
-			"pull_up":
-				return [_k(KEY_COMMA)]
-			"pull_down":
-				return [_k(KEY_SLASH)]
-			"throttle_up":
-				return [_k(KEY_X)]
-			"throttle_down":
-				return [_k(KEY_Z)]
-			"fire":
-				return [_k(KEY_SPACE), _b(JOY_BUTTON_A)]
-			"bomb":
-				return [_k(KEY_B)]
 		return []

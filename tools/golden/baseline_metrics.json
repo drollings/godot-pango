@@ -1,0 +1,22 @@
+{
+  "source": "headless probes on baseline commit, effects_enabled=false",
+  "sim_us_per_tick": {
+    "round_1": 179.8,
+    "round_14": 190.1,
+    "round_15": 190.7
+  },
+  "advance_sim_time_after_1s_at": {
+    "60fps": 1.0,
+    "30fps": 1.0,
+    "10fps": 1.0,
+    "5fps": 0.8333,
+    "4fps": 0.6667
+  },
+  "sfx_id_us_per_call": 4.47,
+  "make_test_wall_seconds": 49.446,
+  "make_test_assertions": 687,
+  "make_build_wall_seconds": 5.476,
+  "make_levels_wall_seconds": 0.72,
+  "make_sfx_wall_seconds": 4.095,
+  "make_shots_wall_seconds": 2.891
+}

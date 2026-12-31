@@ -40,6 +40,7 @@ var _diamond_gem_icon: TextureRect
 var _impact_info_label: Label
 
 var _time_label: Label
+var _debug_label: Label = null  ## F9 debug readouts (BFS recomputes, tick usec, accumulator remainder).
 var _bottom_hint_label: Label
 var _banner_label: Label
 var _callout_pill: Panel
@@ -47,8 +48,14 @@ var _center_callout_label: Label
 
 var _banner_timer: float = 0.0
 var _callout_timer: float = 0.0
-var _last_best_chain_seen: int = 0
 var _last_round_time_int: int = -1
+var _last_remaining: int = -1  ## HUD readout caches: only touch labels when values change.
+var _last_best_chain_shown: int = -1
+var _last_extra_fill: float = -1.0
+var _diamond_dirty: bool = true  ## Diamond-run readout recompute gate (signals + block-count key).
+var _last_diamond_key: String = ""
+var _last_run_len: int = -1
+var _last_align_gold: bool = false
 
 const COMBO_TITLES := {
 	2: "DOUBLE CRUSH!",
@@ -84,7 +91,17 @@ func set_board(p_board: GridBoard) -> void:
 			board.round_cleared.connect(_on_board_round_cleared)
 		if not board.player_hit_started.is_connected(_on_board_player_hit):
 			board.player_hit_started.connect(_on_board_player_hit)
-		_last_best_chain_seen = board.round_best_chain
+		if not board.block_shattered.is_connected(_on_board_blocks_changed):
+			board.block_shattered.connect(_on_board_blocks_changed)
+		if not board.block_slid.is_connected(_on_board_blocks_changed):
+			board.block_slid.connect(_on_board_blocks_changed)
+		_last_remaining = -1
+		_last_best_chain_shown = -1
+		_last_extra_fill = -1.0
+		_last_diamond_key = "__never__"
+		_last_run_len = -1
+		_diamond_dirty = true
+
 		_last_round_time_int = -1
 		if board.config != null and GameConfig.gm() != null and GameConfig.gm().get("game_state") == &"playing":
 			_callout_timer = 1.4
@@ -179,7 +196,7 @@ func _build_hud() -> void:
 		_life_icons.append(tr)
 
 	_left_add_label("NEXT 1UP", Vector2(16, 466), 14, GameConfig.COLOR_HUD_DIM, 140)
-	_extra_bar = UIKit.make_bar(Rect2(16, 490, 204, 12), Color(0.05, 0.11, 0.16), GameConfig.COLOR_HUD_GREEN)
+	_extra_bar = UIKit.make_bar(Rect2(16, 490, 204, 12), Color(0.05, 0.11, 0.16))
 	_left_panel.add_child(_extra_bar["bg"])
 
 	_left_divider(526)
@@ -235,6 +252,8 @@ DEBUG  F9"
 
 	# --- Bottom arcade bar & banners ---
 	_time_label = _add_root_label("TIME 00.0", Vector2(24, 920), 19, GameConfig.COLOR_HUD_ACCENT)
+	_debug_label = _add_root_label("", Vector2(24, 892), 13, GameConfig.COLOR_HUD_DIM)
+	_debug_label.visible = false
 	_bottom_hint_label = _add_root_label("SPACE PECK  •  P PAUSE", Vector2(1004, 922), 15, GameConfig.COLOR_HUD_DIM, HORIZONTAL_ALIGNMENT_RIGHT, 256)
 	_banner_label = _add_root_label("", Vector2(280, 908), 25, GameConfig.COLOR_HUD_GOLD, HORIZONTAL_ALIGNMENT_CENTER, 720, 4, 44)
 
@@ -317,7 +336,7 @@ func _refresh_board_static_info() -> void:
 	var cfg := board.config
 	_round_name_label.text = cfg.display_name
 	_diamond_rule_label.text = cfg.get_diamond_rule_summary()
-	_impact_info_label.text = "IMPACT:\n" + cfg.get_block_impact_summary() + ("\nBLOCK HP: %d%%" % int(roundi(cfg.get_block_max_damage() * 100.0)))
+	_impact_info_label.text = "IMPACT:\n" + cfg.get_block_impact_summary() + ("\nTOUGHNESS: %d" % int(roundi(cfg.get_block_max_damage())))
 	for n in _diamond_section_nodes:
 		if is_instance_valid(n):
 			n.visible = (cfg.diamond_behavior == LevelConfig.DiamondBehavior.SLIDE_AND_ALIGN_BONUS)
@@ -332,25 +351,46 @@ func _update_dynamic_board_readouts() -> void:
 	var gm := GameConfig.gm()
 	if gm != null and _extra_bar.size() > 0:
 		var fill_rect := _extra_bar["fill"] as ColorRect
-		fill_rect.size.x = float(_extra_bar["full_w"]) * float(gm.call("get_extra_life_progress"))
+		var fill: float = float(_extra_bar["full_w"]) * float(gm.call("get_extra_life_progress"))
+		if fill != _last_extra_fill:
+			_last_extra_fill = fill
+			fill_rect.size.x = fill
 	if board == null or not is_instance_valid(board) or board.config == null:
 		return
 	var rem := board.enemies_remaining()
-	_remaining_count_label.text = "%02d" % rem
-	for i in range(_enemy_icons.size()):
-		_enemy_icons[i].visible = i < rem
+	if rem != _last_remaining:
+		_last_remaining = rem
+		_remaining_count_label.text = "%02d" % rem
+		for i in range(_enemy_icons.size()):
+			_enemy_icons[i].visible = i < rem
 
-	_last_best_chain_seen = board.round_best_chain
-	_best_chain_label.text = "x%d" % maxi(1, board.round_best_chain)
+	if board.round_best_chain != _last_best_chain_shown:
+		_last_best_chain_shown = board.round_best_chain
+		_best_chain_label.text = "x%d" % maxi(1, board.round_best_chain)
 
 	if board.config.diamond_behavior == LevelConfig.DiamondBehavior.SLIDE_AND_ALIGN_BONUS:
-		var run_len := board.get_longest_diamond_run()
-		var need := maxi(2, board.config.diamond_align_count)
-		_align_label.text = "LINE: %d / %d" % [mini(run_len, need), need]
-		_align_label.add_theme_color_override("font_color", GameConfig.COLOR_HUD_GOLD if run_len >= need - 1 else GameConfig.COLOR_HUD_CREAM)
-		for i in range(_diamond_pips.size()):
-			_diamond_pips[i].visible = i < need
-			_diamond_pips[i].modulate = Color.WHITE if i < mini(run_len, need) else Color(0.35, 0.35, 0.42, 0.55)
+		var key := "%d,%d,%d" % [board.blocks.size(), board.sliding_blocks.size(), board.pushed_blocks.size()]
+		if _diamond_dirty or key != _last_diamond_key:
+			_diamond_dirty = false
+			_last_diamond_key = key
+			var run_len := board.get_longest_diamond_run()
+			var need := maxi(2, board.config.diamond_align_count)
+			if run_len != _last_run_len:
+				_last_run_len = run_len
+				_align_label.text = "LINE: %d / %d" % [mini(run_len, need), need]
+				for i in range(_diamond_pips.size()):
+					_diamond_pips[i].visible = i < need
+					_diamond_pips[i].modulate = Color.WHITE if i < mini(run_len, need) else Color(0.35, 0.35, 0.42, 0.55)
+			var gold: bool = run_len >= need - 1
+			if gold != _last_align_gold:
+				_last_align_gold = gold
+				_align_label.add_theme_color_override("font_color", GameConfig.COLOR_HUD_GOLD if gold else GameConfig.COLOR_HUD_CREAM)
+
+	if _debug_label != null:
+		var dbg: bool = gm != null and bool(gm.get("debug_hud"))
+		_debug_label.visible = dbg
+		if dbg:
+			_debug_label.text = "BFSv%d RECOMP %d TICK %dus ACC %.4f" % [int(board.get("_bfs_version")), int(board.get("_bfs_recompute_count")), int(board.get("_last_tick_usec")), float(board.get("_sim_accum"))]
 
 	var t_int := int(floor(board.round_time * 10.0))
 	if t_int != _last_round_time_int:
@@ -381,9 +421,12 @@ func _on_round_changed(new_round: int) -> void:
 	if _round_num_big != null:
 		_round_num_big.text = "%02d" % new_round
 
-func _on_extra_life(new_lives: int) -> void:
+func _on_board_blocks_changed(_cell: Vector2i, _detail: Variant = null) -> void:
+	_diamond_dirty = true
+
+func _on_extra_life(_new_lives: int) -> void:
+	# Lives icons already update via the lives_changed signal; only banner here.
 	show_banner("1UP! EXTRA LIFE", GameConfig.COLOR_HUD_GREEN, 2.4)
-	_on_lives_changed(new_lives)
 
 func _on_board_combo(chain: int, points: int, _world_pos: Vector2) -> void:
 	if chain >= 2:

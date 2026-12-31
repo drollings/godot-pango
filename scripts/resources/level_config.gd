@@ -33,6 +33,9 @@ enum DiamondBehavior {
 }
 
 @export_group("Identity & Layout")
+## Resource schema version; bump with an explicit migration in _migrate_schema().
+const SCHEMA_VERSION := 1
+@export var schema_version: int = SCHEMA_VERSION
 @export var round_number: int = 1
 @export var display_name: String = "Crystal Alley"
 @export var seed: int = 1001
@@ -105,9 +108,6 @@ enum DiamondBehavior {
 ## EVERY bee that is next to a wall on the board, period (classic Pengo
 ## wall-vibration stun) and the wall visibly shakes in an outward wave.
 @export var stun_enabled: bool = true
-## Legacy tuning kept for saved rounds: wall vibration now ignores distance
-## (all wall-adjacent bees are stunned), so this radius no longer limits it.
-@export var stun_radius_cells: int = 1
 @export var stun_duration: float = GameConfig.STUN_DURATION
 ## Post-stun immunity window preventing permanent stunlock.
 @export var stun_cooldown: float = GameConfig.STUN_COOLDOWN
@@ -119,7 +119,6 @@ enum DiamondBehavior {
 @export var diamond_align_points: int = GameConfig.DIAMOND_ALIGN_POINTS
 @export var diamond_align_stun_duration: float = GameConfig.DIAMOND_ALIGN_STUN_DURATION
 @export var diamond_shatter_points: int = GameConfig.DIAMOND_SHATTER_POINTS
-@export var diamond_shatter_stun_radius: int = GameConfig.DIAMOND_SHATTER_STUN_RADIUS
 
 @export_group("Scoring & Round Bonus")
 @export var enemy_crush_points: int = GameConfig.ENEMY_CRUSH_POINTS
@@ -218,7 +217,18 @@ func get_layout_rows() -> PackedStringArray:
 ## Parses layout into canonical grid arrays. Always guarantees a solid WALL border.
 ## Returns Dictionary with keys: width, height, walls (PackedByteArray of 0/1),
 ## block_cells, diamond_cells, hatch_cells, player_spawn, enemy_spawns.
+## Explicit schema migration dispatch, run on every parse (idempotent).
+## Files written before schema_version existed default to the current version.
+func _migrate_schema() -> void:
+	if schema_version > SCHEMA_VERSION:
+		push_error("LevelConfig._migrate_schema: schema_version %d is newer than supported %d (round %d)" % [schema_version, SCHEMA_VERSION, round_number])
+		return
+	if schema_version < SCHEMA_VERSION:
+		# v1: baseline schema, no field migrations required yet.
+		schema_version = SCHEMA_VERSION
+
 func parse_layout() -> Dictionary:
+	_migrate_schema()
 	var rows := get_layout_rows()
 	var src_w := grid_width
 	var src_h := grid_height
@@ -265,7 +275,6 @@ func parse_layout() -> Dictionary:
 	var diamond_cells: Array[Vector2i] = []
 	var hatch_cells: Array[Vector2i] = []
 	var extra_hatch: Array[Vector2i] = []
-	var explicit_enemies: Array[Vector2i] = []
 	var final_enemy_spawns: Array[Vector2i] = []
 	var marker_enemies: Array[Vector2i] = []
 	var player_spawn := Vector2i(maxi(1, w / 2), maxi(1, h - 4))
@@ -318,7 +327,7 @@ func parse_layout() -> Dictionary:
 	if walls[player_spawn.y * w + player_spawn.x] == 1 or block_cells.has(player_spawn) or diamond_cells.has(player_spawn):
 		player_spawn = _find_nearest_floor(player_spawn, walls, block_cells, diamond_cells, w, h)
 
-	final_enemy_spawns = _collect_enemy_spawns(marker_enemies, explicit_enemies, walls, block_cells, diamond_cells, hatch_cells, player_spawn, w, h)
+	final_enemy_spawns = _collect_enemy_spawns(marker_enemies, walls, block_cells, diamond_cells, hatch_cells, player_spawn, w, h)
 
 	return {
 		"width": w,
@@ -331,7 +340,7 @@ func parse_layout() -> Dictionary:
 		"enemy_spawns": final_enemy_spawns,
 	}
 
-func _collect_enemy_spawns(marker_enemies: Array[Vector2i], explicit_enemies: Array[Vector2i], walls: PackedByteArray, block_cells: Array[Vector2i], diamond_cells: Array[Vector2i], hatch_cells: Array[Vector2i], player_spawn: Vector2i, w: int, h: int) -> Array[Vector2i]:
+func _collect_enemy_spawns(marker_enemies: Array[Vector2i], walls: PackedByteArray, block_cells: Array[Vector2i], diamond_cells: Array[Vector2i], hatch_cells: Array[Vector2i], player_spawn: Vector2i, w: int, h: int) -> Array[Vector2i]:
 	var out: Array[Vector2i] = []
 	for c in marker_enemies:
 		if not out.has(c):
@@ -361,10 +370,19 @@ func _collect_enemy_spawns(marker_enemies: Array[Vector2i], explicit_enemies: Ar
 		var cell := _find_nearest_floor(fb, walls, block_cells, diamond_cells, w, h)
 		if cell != player_spawn and not clean.has(cell) and not hatch_cells.has(cell):
 			clean.append(cell)
-	for c in clean:
-		if not out.has(c):
-			out.append(c)
-	return out
+	# Return only valid spawn cells from the caller's ordered list; fallback cells
+	# in `clean` are not appended here so existing RNG stream ordering is preserved.
+	var valid_out: Array[Vector2i] = []
+	for c in out:
+		if c.x < 1 or c.y < 1 or c.x >= w - 1 or c.y >= h - 1:
+			continue
+		if walls[c.y * w + c.x] == 1 or block_cells.has(c) or diamond_cells.has(c) or hatch_cells.has(c):
+			continue
+		if c == player_spawn:
+			continue
+		if not valid_out.has(c):
+			valid_out.append(c)
+	return valid_out
 
 func _find_nearest_floor(origin: Vector2i, walls: PackedByteArray, block_cells: Array[Vector2i], diamond_cells: Array[Vector2i], w: int, h: int) -> Vector2i:
 	var best := Vector2i(maxi(1, w / 2), maxi(1, h / 2))

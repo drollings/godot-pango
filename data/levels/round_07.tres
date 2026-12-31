@@ -14,7 +14,6 @@ max_active_enemies = 6
 player_speed = 8.0
 enemy_speed = 4.55
 slide_speed = 24.0
-stun_radius_cells = 2
 diamond_behavior = 1
 combo_score_table = Array[int]([500, 1100, 2300, 4600, 9200])
 par_time_seconds = 105.0

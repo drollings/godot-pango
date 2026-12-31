@@ -93,11 +93,7 @@ static func generate_layout(seed_val: int, style: int = 0, diamond_count: int = 
 			if g[y][x] == "X" and ((x % 2 == 0 and y % 2 == 1) or (x % 2 == 1 and y % 2 == 0)):
 				uncarved_passages.append(Vector2i(x, y))
 	# Shuffle deterministically.
-	for i in range(uncarved_passages.size() - 1, 0, -1):
-		var j := rng.randi_range(0, i)
-		var tmp := uncarved_passages[i]
-		uncarved_passages[i] = uncarved_passages[j]
-		uncarved_passages[j] = tmp
+	Utils.shuffle(rng, uncarved_passages)
 	var extra_loops := 12 if style % 3 != 2 else 18
 	extra_loops = mini(extra_loops, uncarved_passages.size())
 	for i in range(extra_loops):
@@ -153,11 +149,7 @@ static func generate_layout(seed_val: int, style: int = 0, diamond_count: int = 
 			if g[c.y][c.x] == "." and c != p_cell:
 				node_pool.append(c)
 	# Shuffle candidate order deterministically.
-	for i in range(node_pool.size() - 1, 0, -1):
-		var j := rng.randi_range(0, i)
-		var tmp := node_pool[i]
-		node_pool[i] = node_pool[j]
-		node_pool[j] = tmp
+	Utils.shuffle(rng, node_pool)
 	# Prefer existing 4-way crossroads first, then carve extra passage openings if needed.
 	node_pool.sort_custom(func(a, b): return _open_floor_sides(g, a) > _open_floor_sides(g, b))
 
@@ -170,11 +162,7 @@ static func generate_layout(seed_val: int, style: int = 0, diamond_count: int = 
 			for prev_dc in placed_d:
 				g[prev_dc.y][prev_dc.x] = "."
 			placed_d.clear()
-			for i in range(node_pool.size() - 1, 0, -1):
-				var j2 := rng.randi_range(0, i)
-				var tmp2 := node_pool[i]
-				node_pool[i] = node_pool[j2]
-				node_pool[j2] = tmp2
+			Utils.shuffle(rng, node_pool)
 		for dc in node_pool:
 			if placed_d.size() >= diamond_count:
 				break
@@ -247,11 +235,7 @@ static func generate_layout(seed_val: int, style: int = 0, diamond_count: int = 
 				continue
 			e_cands.append(c)
 	# Prefer spread-out perimeter-ish E markers deterministically.
-	for i in range(e_cands.size() - 1, 0, -1):
-		var j := rng.randi_range(0, i)
-		var tmp := e_cands[i]
-		e_cands[i] = e_cands[j]
-		e_cands[j] = tmp
+	Utils.shuffle(rng, e_cands)
 
 	var e_marks: Array[Vector2i] = []
 	for target_spacing in [4, 3, 2]:

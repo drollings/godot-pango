@@ -27,7 +27,7 @@ func _round_specs() -> Array:
 			"path": "res://data/levels/round_03.tres", "round_number": 3, "display_name": "Crack & Stun", "seed": 3303,
 			"style": 0, "diamonds": 3, "enemy_count": 8, "initial_enemies": 4, "max_active_enemies": 4,
 			"enemy_speed": 3.7, "player_speed": 7.7, "slide_speed": 23.0,
-			"diamond_behavior": 0, "block_impact_mode": 0, "block_durability": 2, "stun_radius_cells": 2, "enemy_color_index": -1,
+			"diamond_behavior": 0, "block_impact_mode": 0, "block_durability": 2, "enemy_color_index": -1,
 			"par_time_seconds": 90.0, "combo_score_table": [400, 900, 1800, 3600, 7200],
 		},
 		{
@@ -55,14 +55,14 @@ func _round_specs() -> Array:
 			"path": "res://data/levels/round_07.tres", "round_number": 7, "display_name": "Anchor Pillars", "seed": 7707,
 			"style": 1, "diamonds": 3, "enemy_count": 11, "initial_enemies": 5, "max_active_enemies": 6,
 			"enemy_speed": 4.55, "player_speed": 8.0, "slide_speed": 24.0,
-			"diamond_behavior": 1, "block_impact_mode": 0, "block_durability": 1, "stun_radius_cells": 2, "enemy_color_index": -1,
+			"diamond_behavior": 1, "block_impact_mode": 0, "block_durability": 1, "enemy_color_index": -1,
 			"par_time_seconds": 105.0, "combo_score_table": [500, 1100, 2300, 4600, 9200],
 		},
 		{
 			"path": "res://data/levels/round_08.tres", "round_number": 8, "display_name": "Shatter Fever", "seed": 8808,
 			"style": 0, "diamonds": 3, "enemy_count": 12, "initial_enemies": 5, "max_active_enemies": 6,
 			"enemy_speed": 4.8, "player_speed": 8.1, "slide_speed": 25.0,
-			"diamond_behavior": 2, "block_impact_mode": 0, "block_durability": 1, "diamond_shatter_points": 1200, "diamond_shatter_stun_radius": 4, "enemy_color_index": -1,
+			"diamond_behavior": 2, "block_impact_mode": 0, "block_durability": 1, "diamond_shatter_points": 1200, "enemy_color_index": -1,
 			"par_time_seconds": 105.0, "combo_score_table": [600, 1200, 2400, 4800, 9600],
 		},
 		{
@@ -90,7 +90,7 @@ func _round_specs() -> Array:
 			"path": "res://data/levels/round_12.tres", "round_number": 12, "display_name": "Shatterworks", "seed": 13212,
 			"style": 0, "diamonds": 3, "enemy_count": 16, "initial_enemies": 5, "max_active_enemies": 6,
 			"enemy_speed": 5.3, "player_speed": 8.5, "slide_speed": 27.0,
-			"diamond_behavior": 2, "block_impact_mode": 0, "block_durability": 1, "diamond_shatter_points": 1400, "diamond_shatter_stun_radius": 4, "enemy_color_index": -1,
+			"diamond_behavior": 2, "block_impact_mode": 0, "block_durability": 1, "diamond_shatter_points": 1400, "enemy_color_index": -1,
 			"par_time_seconds": 130.0, "combo_score_table": [750, 1600, 3200, 6400, 12800],
 		},
 		{
@@ -111,6 +111,7 @@ func _round_specs() -> Array:
 
 func _build_config(spec: Dictionary) -> LevelConfig:
 	var cfg := LevelConfig.new()
+	cfg.schema_version = LevelConfig.SCHEMA_VERSION
 	cfg.round_number = int(spec["round_number"])
 	cfg.display_name = str(spec["display_name"])
 	cfg.seed = int(spec["seed"])
@@ -138,7 +139,7 @@ func _build_config(spec: Dictionary) -> LevelConfig:
 	cfg.combo_score_table = combo
 	cfg.enemy_color_index = int(spec["enemy_color_index"])
 	cfg.min_blocks = 8
-	for opt in ["stun_radius_cells", "diamond_align_points", "diamond_shatter_points", "diamond_shatter_stun_radius", "chase_turn_bias", "chase_duration"]:
+	for opt in ["diamond_align_points", "diamond_shatter_points", "chase_turn_bias", "chase_duration"]:
 		if spec.has(opt):
 			cfg.set(opt, spec[opt])
 	return cfg

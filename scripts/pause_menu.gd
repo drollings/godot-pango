@@ -13,19 +13,7 @@ func _ready() -> void:
 	_build()
 
 func _build() -> void:
-	var root_c := Control.new()
-	root_c.set_anchors_preset(Control.PRESET_FULL_RECT)
-	root_c.mouse_filter = Control.MOUSE_FILTER_STOP
-	add_child(root_c)
-
-	var dim := ColorRect.new()
-	dim.size = GameConfig.DESIGN_SIZE
-	dim.color = Color(0.03, 0.018, 0.005, 0.68)
-	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root_c.add_child(dim)
-
-	var card := UIKit.make_panel(Rect2(340, 192, 600, 576), GameConfig.COLOR_HUD_GOLD, Color(0.05, 0.032, 0.018, 0.97), 14)
-	root_c.add_child(card)
+	var card := UIKit.make_overlay_shell(self, Rect2(340, 192, 600, 576), GameConfig.COLOR_HUD_GOLD, Color(0.05, 0.032, 0.018, 0.97), Color(0.03, 0.018, 0.005, 0.68), 14)
 
 	_title_label = UIKit.make_label("PAUSED", Vector2(40, 26), 58, GameConfig.COLOR_HUD_TEXT, HORIZONTAL_ALIGNMENT_CENTER, 520, 6, 74)
 	card.add_child(_title_label)
@@ -78,7 +66,7 @@ func _toggle_sfx() -> void:
 	var gm = GameConfig.gm()
 	if gm != null:
 		var cur := float(gm.get("sound_fx_volume"))
-		var nv := 0.0 if cur > 0.8 else (cur + 0.2)
+		var nv := GameConfig.toggle_volume(cur)
 		gm.set("sound_fx_volume", nv)
 		var sm = GameConfig.sound()
 		if sm != null:
@@ -91,7 +79,7 @@ func _toggle_music() -> void:
 	var gm = GameConfig.gm()
 	if gm != null:
 		var cur := float(gm.get("music_volume"))
-		var nv := 0.0 if cur > 0.8 else (cur + 0.2)
+		var nv := GameConfig.toggle_volume(cur)
 		gm.set("music_volume", nv)
 		var sm = GameConfig.sound()
 		if sm != null:
@@ -122,6 +110,4 @@ func _input(event: InputEvent) -> void:
 	_consume_input_event()
 
 func _consume_input_event() -> void:
-	var vp := get_viewport()
-	if vp != null:
-		vp.set_input_as_handled()
+	UIKit.consume_input_event(self)

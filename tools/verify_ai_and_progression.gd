@@ -225,7 +225,8 @@ func _test_player_hit_respawn_and_gameover() -> void:
 	h.expect(not b.player_dying, "Player finished death freeze and respawned")
 	h.expect(b.player.invuln_timer > 1.5, "Respawned player granted spawn grace invulnerability (t=%.2f)" % b.player.invuln_timer)
 	h.expect(Vector2(b.player.pos).distance_to(Vector2(b.player_spawn)) < 1.5, "Player respawned at safe spawn point")
-	h.expect(b.round_time < 1.0, "Losing a life reset the seconds timer to 0 (respawn time=%.3f)" % b.round_time)
+	h.expect(b.round_time >= 0.4, "Losing a life does not reset the par bonus clock (time=%.3f)" % b.round_time)
+	h.expect(b.anger_roll_clock < 0.5, "Losing a life resets the anger-roll clock (%.3f)" % b.anger_roll_clock)
 
 	# Force second fatal hit -> game over at 0 lives & config-JSON persistence.
 	b.player.invuln_timer = 0.0

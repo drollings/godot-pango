@@ -16,6 +16,5 @@ enemy_speed = 4.8
 slide_speed = 25.0
 diamond_behavior = 2
 diamond_shatter_points = 1200
-diamond_shatter_stun_radius = 4
 combo_score_table = Array[int]([600, 1200, 2400, 4800, 9600])
 par_time_seconds = 105.0

@@ -12,8 +12,6 @@ var window_mode: int = WindowMode.WINDOWED
 var resolution_x: int = 1280
 var resolution_y: int = 960
 
-const COMMON_WIDTHS := [960, 1024, 1280, 1440, 1600, 1920, 2560]
-const COMMON_HEIGHTS := [720, 768, 900, 960, 1080, 1200, 1440]
 
 func _ready() -> void:
 	_load_settings()

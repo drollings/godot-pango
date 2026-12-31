@@ -33,13 +33,34 @@ const DIRS: Array[Vector2i] = [Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vecto
 # ---------------------------------------------------------------------------
 
 const STARTING_LIVES := 3
+
+## Volume policy: single source for volume defaults and stepping behavior.
+## (Legacy config-load defaults of 0.35 for music are intentionally preserved
+## in GameManager.load_game; these constants govern fresh-install defaults.)
+const DEFAULT_SFX_VOLUME := 0.8
+const DEFAULT_MUSIC_VOLUME := 0.4
+const VOLUME_STEPS: Array[float] = [0.0, 0.2, 0.4, 0.6, 0.8, 1.0]
+
+## Next step in the cyclic volume ladder from the nearest step to `cur`.
+static func next_volume_step(cur: float) -> float:
+	var best_i := 0
+	var best_d := 999.0
+	for i in range(VOLUME_STEPS.size()):
+		var d := absf(VOLUME_STEPS[i] - cur)
+		if d < best_d:
+			best_d = d
+			best_i = i
+	return VOLUME_STEPS[(best_i + 1) % VOLUME_STEPS.size()]
+
+## Pause-menu style toggle: wrap to silence above the default, else +0.2.
+static func toggle_volume(cur: float) -> float:
+	return 0.0 if cur > DEFAULT_SFX_VOLUME else cur + 0.2
 const MAX_LIVES_CAP := 8  ## Max lives (HUD shows up to 2 rows x 4 icons).
 const MAX_QUOTA_BEES := 16  ## Max bees in a level quota (HUD shows up to 16 bee icons).
 const PLAYER_SPEED_CELLS := 7.6
 const SHOVE_COOLDOWN := 0.13
 const PUSH_ANIM_DURATION := 0.20
 const PECK_ANIM_DURATION := 0.26
-const KICK_ANIM_DURATION := PECK_ANIM_DURATION  ## Legacy alias (peck replaced the kick animation).
 const PUSH_SPEED_CELLS := 4.2  ## Base slow-push speed in cells/s (before round speed pacing).
 const INPUT_BUFFER_TIME := 0.22
 const CORNER_SNAP_CELLS := 0.30
@@ -48,7 +69,6 @@ const DEATH_BOUNCE_DURATION := 0.25  ## Quarter-second up-and-down bounce before
 const DEATH_FADE_DURATION := 0.75  ## Post-bounce phase duration (sinking/settle; opacity holds until the tail below).
 const DEATH_FADE_TAIL_DURATION := 0.2  ## Only the final 0.2s of the death animation actually fades out.
 const RESPAWN_DELAY := DEATH_BOUNCE_DURATION + DEATH_FADE_DURATION  ## Bounce + fade; respawn when the animation completes.
-const RESPAWN_SAFE_SHATTER_RADIUS := 1
 const RESPAWN_STUN_RADIUS := 4.0
 const RESPAWN_STUN_DURATION := 2.2
 const PLAYER_HIT_RADIUS := 0.66  ## In cell units (center-to-center contact threshold).
@@ -70,7 +90,7 @@ static func blocked_peck_damage_for_round(round_num: int) -> float:
 
 ## Normalized chew damage per bite: 0.25 in round 1, +0.05 per round.
 static func chew_damage_for_round(round_num: int) -> float:
-	return CHEW_DAMAGE_BASE + CHEW_DAMAGE_PER_ROUND * float(maxi(1, round_num) - 1)
+	return minf(CHEW_DAMAGE_MAX, CHEW_DAMAGE_BASE + CHEW_DAMAGE_PER_ROUND * float(maxi(1, round_num) - 1))
 
 # ---------------------------------------------------------------------------
 # Block & slide defaults
@@ -110,14 +130,12 @@ const ROUND_CLEAR_MAX_WAIT := 1.2
 # ---------------------------------------------------------------------------
 
 const ENEMY_CRUSH_POINTS := 400
-const COMBO_SCORE_TABLE: Array[int] = [400, 800, 1600, 3200, 6400]
 const SHATTER_BLOCK_POINTS := 0
 const MAX_DIAMOND_BLOCKS_PER_LEVEL := 3  ## Hard cap: never more than 3 diamond blocks in any level.
 const DIAMOND_ALIGN_COUNT := 3
 const DIAMOND_ALIGN_POINTS := 5000
 const DIAMOND_ALIGN_STUN_DURATION := 4.0
 const DIAMOND_SHATTER_POINTS := 1000
-const DIAMOND_SHATTER_STUN_RADIUS := 3
 const ROUND_CLEAR_BASE_BONUS := 1000
 const PAR_TIME_SECONDS := 75.0
 const TIME_BONUS_PER_SECOND := 50
@@ -141,9 +159,11 @@ const HIT_STOP_MAX := 0.13
 const WALL_SHAKE_DURATION := 0.85  ## Seconds the wall wave-shake animation plays after a wall peck.
 const BLOCKED_PECK_DAMAGE_BASE := 0.70  ## Normalized damage (0.0-1.0 scale) a blocked-from-flying player peck deals in round 1.
 const BLOCKED_PECK_DAMAGE_PER_ROUND := 0.02  ## Player blocked-peck damage lost per round after round 1.
-const BLOCKED_PECK_DAMAGE_MIN := 0.05  ## Floor for player blocked-peck damage so backed blocks always eventually break.
+const BLOCKED_PECK_DAMAGE_MIN := 0.20  ## Floor for player blocked-peck damage, keeping late-round break times bounded.
 const CHEW_DAMAGE_BASE := 0.25  ## Normalized damage an angry bee deals per chew bite in round 1.
 const CHEW_DAMAGE_PER_ROUND := 0.05  ## Bee chew damage gained per round after round 1.
+const CHEW_DAMAGE_MAX := 1.0  ## Cap on bee chew damage so late rounds cannot one-shot durable blocks.
+const ENEMY_DIG_DAMAGE := 1.0  ## Raw normalized damage dealt by one completed calm-bee dig cycle (durability 1 breaks in one dig, durability 2 in two).
 const SLIDE_IMPACT_GRAZE_DAMAGE := 0.30  ## Normalized damage a sliding-block impact deals when crack_blocks_on_impact is on.
 const CHEW_COOLDOWN := 0.8  ## Seconds between angry-bee chew bites.
 const CHEW_SHORTCUT_MIN_SAVING_CELLS := 4  ## Min BFS cells chewing through a front block must save vs the best open route to the player.
@@ -229,16 +249,6 @@ static func svg() -> Variant:
 static func gfx() -> Variant:
 	return root_node("GraphicsSettings")
 
-static func main_node() -> Node:
-	var ml := Engine.get_main_loop()
-	if ml is SceneTree:
-		return (ml as SceneTree).get_first_node_in_group("main")
-	return null
-
-# ---------------------------------------------------------------------------
-# Audio convenience wrappers (no-op if SoundManager is absent or in tests)
-# ---------------------------------------------------------------------------
-
 static func play_sfx(event: int, overrides: Dictionary = {}) -> void:
 	var sm = sound()
 	if sm != null:
@@ -248,31 +258,17 @@ static func play_sfx_named(event_name: String, overrides: Dictionary = {}) -> vo
 	sfx_name_play(event_name, overrides)
 
 static func _fallback_sfx_id(event_name: String) -> int:
-	# Mirror of SoundManager.SoundEvent ordinals (kept in sync).
-	match event_name:
-		"STEP": return 0
-		"PUSH": return 1
-		"SHATTER": return 2
-		"SQUISH": return 3
-		"PLAYER_HIT": return 4
-		"ROUND_CLEAR": return 5
-		"DIAMOND": return 6
-		"HATCH": return 7
-		"STUN": return 8
-		"BUMP": return 9
-		"CRACK": return 10
-		"CLINK": return 11
-		"UI_SELECT": return 12
-		"TALLY": return 13
-		"EXTRA_LIFE": return 14
-		"KICK": return 15
-		"PECK": return 15  ## Peck reuses the crisp kick stream.
-		"RUSTLE": return 16
-	return 0
+	# Ordinals come from the shared catalog (mirror of SoundManager.SoundEvent).
+	return SfxCatalog.ordinal_of(event_name)
+
+static var _sfx_id_cache: Dictionary = {}  ## event_name -> resolved SoundEvent ordinal (resolved once).
 
 static func sfx_id(event_name: String) -> int:
+	if _sfx_id_cache.has(event_name):
+		return int(_sfx_id_cache[event_name])
 	# Resolve from SoundManager's SoundEvent dictionary when available.
 	# SoundEvent is a script constant enum accessible via get_script_constant_map().
+	var resolved := _fallback_sfx_id(event_name)
 	var sm = sound()
 	if sm != null:
 		var script: Script = sm.get_script() as Script
@@ -281,8 +277,9 @@ static func sfx_id(event_name: String) -> int:
 			if cmap.has("SoundEvent"):
 				var emap: Dictionary = cmap["SoundEvent"]
 				if emap.has(event_name):
-					return int(emap[event_name])
-	return _fallback_sfx_id(event_name)
+					resolved = int(emap[event_name])
+	_sfx_id_cache[event_name] = resolved
+	return resolved
 
 static func sfx_name_play(event_name: String, overrides: Dictionary = {}) -> void:
 	var sm = sound()
@@ -355,9 +352,12 @@ static func unit_circle(segments: int = 24) -> PackedVector2Array:
 	_unit_circle_cache[segments] = pts
 	return pts
 
+static var _ellipse_scratch: PackedVector2Array = []  ## Reused point buffer (caller draws immediately).
+static var _ellipse_scratch_outer: PackedVector2Array = []  ## Reused outline buffer.
+
 static func draw_ellipse(canvas: CanvasItem, center: Vector2, radii: Vector2, color: Color, outline: Color = Color.TRANSPARENT, outline_w: float = 0.0, rot: float = 0.0, segments: int = 24) -> void:
 	var unit := unit_circle(segments)
-	var pts := PackedVector2Array()
+	var pts := _ellipse_scratch
 	pts.resize(segments + 1)
 	var rot_x := Vector2(cos(rot), sin(rot))
 	var rot_y := Vector2(-sin(rot), cos(rot))
@@ -366,22 +366,13 @@ static func draw_ellipse(canvas: CanvasItem, center: Vector2, radii: Vector2, co
 		pts[i] = center + rot_x * (u.x * radii.x) + rot_y * (u.y * radii.y)
 	pts[segments] = pts[0]
 	if outline.a > 0.0 and outline_w > 0.0:
-		var fill_outer := PackedVector2Array()
+		var fill_outer := _ellipse_scratch_outer
 		fill_outer.resize(segments)
 		for i in range(segments):
 			var u: Vector2 = unit[i]
 			fill_outer[i] = center + rot_x * (u.x * (radii.x + outline_w * 0.5)) + rot_y * (u.y * (radii.y + outline_w * 0.5))
 		canvas.draw_colored_polygon(fill_outer, outline)
-	canvas.draw_colored_polygon(pts.slice(0, segments), color)
-
-static func draw_card(c: Control, rect: Rect2, bg: Color = COLOR_PANEL_BG, border: Color = COLOR_PANEL_EDGE, radius: int = 8, border_w: int = 2) -> void:
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = bg
-	sb.border_color = border
-	sb.set_border_width_all(border_w)
-	sb.set_corner_radius_all(radius)
-	sb.anti_aliasing = true
-	c.draw_style_box(sb, rect)
+	canvas.draw_colored_polygon(pts, color)
 
 static func make_card_style(bg: Color = COLOR_PANEL_BG, border: Color = COLOR_PANEL_EDGE, radius: int = 10, border_w: int = 2) -> StyleBoxFlat:
 	var sb := StyleBoxFlat.new()

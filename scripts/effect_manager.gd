@@ -5,7 +5,6 @@ extends Node
 
 signal effect_spawned(effect_name: String, position: Vector2)
 
-const EFFECT_SCRIPT := preload("res://scripts/entities/effect_node.gd")
 
 @export var max_concurrent_effects: int = 96
 var effects_enabled: bool = true
@@ -65,10 +64,16 @@ func _register(effect_name: String, pos: Vector2, e: EffectNode) -> Node2D:
 	effect_spawned.emit(effect_name, pos)
 	return e
 
+func _compact_effects() -> void:
+	for i in range(_active_effects.size() - 1, -1, -1):
+		var e: Node = _active_effects[i] as Node
+		if not is_instance_valid(e) or e.get_parent() == null:
+			_active_effects.remove_at(i)
+
 func _can_spawn() -> bool:
 	if not effects_enabled:
 		return false
-	_active_effects = _active_effects.filter(func(e): return is_instance_valid(e) and e.get_parent() != null)
+	_compact_effects()
 	return _active_effects.size() < max_concurrent_effects
 
 func spawn_block_shatter(pos: Vector2, big: bool = false) -> void:
@@ -133,5 +138,5 @@ func spawn_score_text(world_pos: Vector2, content: String, col: Color, size: int
 	_register("score_text", world_pos, e)
 
 func active_count() -> int:
-	_active_effects = _active_effects.filter(func(e): return is_instance_valid(e) and e.get_parent() != null)
+	_compact_effects()
 	return _active_effects.size()

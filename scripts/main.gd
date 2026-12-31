@@ -29,6 +29,7 @@ var current_overlay: Node = null
 var overlay_kind: StringName = &""
 var loaded_round_num: int = 0
 
+var suppress_next_peck: bool = false  ## Arms one-frame peck suppression after a menu confirm.
 var _hit_stop_remaining: float = 0.0
 var _shake_phase: float = 0.0
 var _flash_layer: CanvasLayer = null
@@ -118,6 +119,7 @@ func start_new_game() -> void:
 	ui.refresh_all()
 	ui.set_side_panels_visible(true)
 	_clear_overlay()
+	suppress_next_peck = true
 	gm.call("start_playing")
 	# FSM may already be active in playing (instant restart): ensure overlays closed.
 	_sync_to_game_state(&"playing")
@@ -132,6 +134,7 @@ func advance_to_next_round() -> void:
 	ui.refresh_all()
 	ui.set_side_panels_visible(true)
 	_clear_overlay()
+	suppress_next_peck = true
 	gm.call("start_playing")
 	_sync_to_game_state(&"playing")
 
@@ -160,8 +163,6 @@ func _load_board_for_round(round_num: int) -> void:
 		board.name = "GridBoard"
 		board_root.add_child(board)
 		board.self_driven = false
-		if ui != null:
-			ui.set_board(board)
 	var cfg := LevelCatalog.get_round_config(round_num)
 	board.load_round(cfg)
 	loaded_round_num = round_num
@@ -196,6 +197,9 @@ func step_manual(delta: float) -> void:
 			fx.set("sim_frozen", false)
 
 		if board.player != null and not board.player.use_virtual_input:
+			if suppress_next_peck:
+				suppress_next_peck = false
+				board.player.suppress_peck_until_release()
 			board.player.poll_input()
 		board.advance_sim(delta)
 

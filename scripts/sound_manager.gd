@@ -35,25 +35,8 @@ const SFX_DIR := "res://assets/sounds/"
 const MUSIC_DIR := "res://assets/music/"
 const SFX_FALLBACK_PLAYERS := 16  ## One-shot SFX player pool size (AudioStreamPlayer per voice).
 
-const EVENT_STEMS: Dictionary = {
-	SoundEvent.STEP: "step",
-	SoundEvent.PUSH: "push",
-	SoundEvent.SHATTER: "shatter",
-	SoundEvent.SQUISH: "squish",
-	SoundEvent.PLAYER_HIT: "player_hit",
-	SoundEvent.ROUND_CLEAR: "round_clear",
-	SoundEvent.DIAMOND: "diamond",
-	SoundEvent.HATCH: "hatch",
-	SoundEvent.STUN: "stun",
-	SoundEvent.BUMP: "bump",
-	SoundEvent.CRACK: "crack",
-	SoundEvent.CLINK: "clink",
-	SoundEvent.UI_SELECT: "ui_select",
-	SoundEvent.TALLY: "tally",
-	SoundEvent.EXTRA_LIFE: "extra_life",
-	SoundEvent.KICK: "kick",
-	SoundEvent.RUSTLE: "rustle",
-}
+## File stems per SoundEvent ordinal, from the shared SfxCatalog.
+var EVENT_STEMS: Dictionary = SfxCatalog.stems_by_ordinal()
 
 const EVENT_CONFIG: Dictionary = {
 	SoundEvent.STEP: {
@@ -142,6 +125,7 @@ var _music_player_a: AudioStreamPlayer
 var _music_player_b: AudioStreamPlayer
 var _music_active_player: AudioStreamPlayer
 var _music_fade_tween: Tween
+var _music_pause_tween: Tween
 var _current_music_path: String = ""
 
 var _paused: bool = false
@@ -223,6 +207,13 @@ func _load_all_streams() -> void:
 	dir.list_dir_end()
 	all_files.sort()
 
+	# Loud guard: catalog NAMES order must match the SoundEvent enum ordinals.
+	var enum_map: Dictionary = (get_script() as Script).get_script_constant_map().get("SoundEvent", {})
+	for oi in range(SfxCatalog.NAMES.size()):
+		var ename: String = SfxCatalog.NAMES[oi]
+		if int(enum_map.get(ename, -999)) != oi:
+			push_error("SoundManager: SfxCatalog ordinal mismatch for %s (catalog=%d, enum=%s)" % [ename, oi, str(enum_map.get(ename, "missing"))])
+
 	for event: int in EVENT_STEMS:
 		var stem: String = EVENT_STEMS[event]
 		var matched: Array[AudioStream] = []
@@ -296,15 +287,14 @@ func play_sfx(event: SoundEvent, overrides: Dictionary = {}) -> void:
 	var now_ms := Time.get_ticks_msec()
 	var max_p := int(cfg.get("max_polyphony", 4))
 	var hist: Array = _recent_events.get(event, [])
-	var fresh: Array = []
-	for ts in hist:
-		if now_ms - int(ts) < 160:
-			fresh.append(ts)
-	if fresh.size() >= max_p:
-		_recent_events[event] = fresh
+	for hi in range(hist.size() - 1, -1, -1):
+		if now_ms - int(hist[hi]) >= 160:
+			hist.remove_at(hi)
+	if hist.size() >= max_p:
+		_recent_events[event] = hist
 		return
-	fresh.append(now_ms)
-	_recent_events[event] = fresh
+	hist.append(now_ms)
+	_recent_events[event] = hist
 
 	var variants: Array = _streams[event]
 	var stream: AudioStream = variants[randi() % variants.size()]
@@ -318,13 +308,6 @@ func play_sfx(event: SoundEvent, overrides: Dictionary = {}) -> void:
 	p.volume_db = vol_db + (absf(pan) * -2.0 if pan != 0.0 else 0.0)
 	p.pitch_scale = pitch
 	p.play()
-
-func play_sfx_panned(event: SoundEvent, pan: float) -> void:
-	play_sfx(event, {"pan": clampf(pan, -1.0, 1.0)})
-
-# ---------------------------------------------------------------------------
-# Music (crossfading A/B pair with seamless WAV/OGG loop)
-# ---------------------------------------------------------------------------
 
 func play_music(path: String, fade_duration: float = 0.35) -> void:
 	if not _initialized:
@@ -346,6 +329,8 @@ func play_music(path: String, fade_duration: float = 0.35) -> void:
 		return
 	if _music_fade_tween and _music_fade_tween.is_valid():
 		_music_fade_tween.kill()
+	if _music_pause_tween and _music_pause_tween.is_valid():
+		_music_pause_tween.kill()
 
 	if path == "":
 		_fade_out_player(_music_active_player, fade_duration)
@@ -384,6 +369,13 @@ func play_music(path: String, fade_duration: float = 0.35) -> void:
 	)
 	_current_music_path = path
 
+## Public read-only view of active music state (avoids callers reading private fields).
+func current_track() -> String:
+	return _current_music_path
+
+func active_music_player() -> AudioStreamPlayer:
+	return _music_active_player
+
 func _music_target_db() -> float:
 	var mv := 0.4
 	var gm = GameConfig.gm()
@@ -398,10 +390,12 @@ func pause_music(fade_duration: float = 0.15) -> void:
 		return
 	if _music_fade_tween and _music_fade_tween.is_valid():
 		_music_fade_tween.kill()
+	if _music_pause_tween and _music_pause_tween.is_valid():
+		_music_pause_tween.kill()
 	var p := _music_active_player
-	var t := create_tween()
-	t.tween_property(p, "volume_db", -40.0, fade_duration)
-	t.tween_callback(func(): if is_instance_valid(p): p.stream_paused = true)
+	_music_pause_tween = create_tween()
+	_music_pause_tween.tween_property(p, "volume_db", -40.0, fade_duration)
+	_music_pause_tween.tween_callback(func(): if is_instance_valid(p): p.stream_paused = true)
 
 func resume_music(fade_duration: float = 0.2) -> void:
 	if _silent_driver:
@@ -414,18 +408,17 @@ func resume_music(fade_duration: float = 0.2) -> void:
 	p.stream_paused = false
 	if _music_fade_tween and _music_fade_tween.is_valid():
 		_music_fade_tween.kill()
+	if _music_pause_tween and _music_pause_tween.is_valid():
+		_music_pause_tween.kill()
 	var t := create_tween()
 	t.tween_property(p, "volume_db", _music_target_db(), fade_duration)
 
 func stop_music() -> void:
+	if _music_pause_tween and _music_pause_tween.is_valid():
+		_music_pause_tween.kill()
 	_music_player_a.stop()
 	_music_player_b.stop()
 	_current_music_path = ""
-
-func fade_out_music(duration: float = 0.2) -> void:
-	if _silent_driver:
-		return
-	_fade_out_player(_music_active_player, maxf(duration, 0.0))
 
 func _fade_out_player(player: AudioStreamPlayer, duration: float) -> void:
 	if duration <= 0.0:
@@ -434,10 +427,6 @@ func _fade_out_player(player: AudioStreamPlayer, duration: float) -> void:
 	var t := create_tween()
 	t.tween_property(player, "volume_db", -80.0, duration)
 	t.tween_callback(player.stop)
-
-func pause_all() -> void:
-	_paused = true
-	stop_slide()
 
 func resume_all() -> void:
 	_paused = false
@@ -456,16 +445,13 @@ func set_music_volume(linear: float) -> void:
 		if _music_active_player.playing:
 			_music_active_player.volume_db = _music_target_db()
 
-func set_master_volume(linear: float) -> void:
-	_set_bus_volume(&"Master", linear)
-
 func apply_volumes_from_settings() -> void:
 	var gm = GameConfig.gm()
 	if gm != null:
 		_set_bus_volume(&"SFX", float(gm.get("sound_fx_volume")))
 		_set_bus_volume(&"Music", 1.0)
 	else:
-		_set_bus_volume(&"SFX", 0.8)
+		_set_bus_volume(&"SFX", GameConfig.DEFAULT_SFX_VOLUME)
 		_set_bus_volume(&"Music", 1.0)
 
 ## Stop every playback and release stream references on exit. Without this,
@@ -476,6 +462,8 @@ func apply_volumes_from_settings() -> void:
 func _exit_tree() -> void:
 	if _music_fade_tween != null and _music_fade_tween.is_valid():
 		_music_fade_tween.kill()
+	if _music_pause_tween != null and _music_pause_tween.is_valid():
+		_music_pause_tween.kill()
 	for p in _fallback_players:
 		if is_instance_valid(p):
 			p.stop()

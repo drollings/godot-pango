@@ -46,11 +46,24 @@ func setup(p_board, cell_pos: Vector2i, p_kind: int, durability: int, hatch_spaw
 	cell = cell_pos
 	pos = Vector2(cell_pos)
 	kind = p_kind
+	state = BlockState.STATIONARY
+	slide_dir = Vector2i.ZERO
+	push_dir = Vector2i.ZERO
+	slide_speed = GameConfig.SLIDE_SPEED_CELLS
+	frac = 0.0
+	crush_chain = 0
+	last_slide_crushes = 0
 	max_damage = float(maxi(1, durability)) if p_kind == Kind.BLOCK else 1.0  ## Raw damage tolerated (durability 1 = 1.0).
 	damage = 0.0
 	crack_level = 0
 	is_hatch_spawn = hatch_spawn
-	state = BlockState.STATIONARY
+	hatch_locked = false
+	hatch_progress = 0.0
+	dig_flash = 0.0
+	recoil_timer = 0.0
+	recoil_dir = Vector2.ZERO
+	destroyed = false
+	anim_clock = 0.0
 	_build_crack_pattern()
 
 func _build_crack_pattern() -> void:

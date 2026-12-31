@@ -52,6 +52,7 @@ var buffer_timer: float = 0.0
 var _prev_held_dir: Vector2i = Vector2i.ZERO
 var _shove_action_pending: bool = false  ## Pending peck request (consumed by step_sim)
 var _prev_peck_held: bool = false
+var _ignore_peck_until_release: bool = false  ## Avoids a held menu-confirm peck firing on the first gameplay frame.
 var _explicit_shove_dir: Vector2i = Vector2i.ZERO
 
 # Virtual input mode for tests / automated bots.
@@ -71,6 +72,7 @@ func setup(p_board, spawn_cell: Vector2i, cfg: LevelConfig) -> void:
 	dying = false
 	dead = false
 	z_index = 20
+	_ignore_peck_until_release = Input.is_action_pressed("action_peck")
 	if board != null:
 		position = board.pos_cells_to_local(pos)
 	queue_redraw()
@@ -101,6 +103,7 @@ func reset_for_spawn(spawn_cell: Vector2i, invuln_duration: float) -> void:
 	virtual_held_dir = Vector2i.ZERO
 	_shove_action_pending = false
 	_explicit_shove_dir = Vector2i.ZERO
+	_ignore_peck_until_release = Input.is_action_pressed("action_peck")
 	visible = true
 	if board != null:
 		position = board.pos_cells_to_local(pos)
@@ -176,6 +179,11 @@ func poll_input() -> void:
 	_prev_held_dir = raw
 	held_dir = raw
 	var peck_now := Input.is_action_pressed("action_peck")
+	if _ignore_peck_until_release:
+		if peck_now:
+			_prev_peck_held = true
+			return
+		_ignore_peck_until_release = false
 	if (peck_now and not _prev_peck_held) or Input.is_action_just_pressed("action_peck"):
 		_shove_action_pending = true
 	_prev_peck_held = peck_now
@@ -199,11 +207,14 @@ func trigger_virtual_peck(dir: Vector2i = Vector2i.ZERO) -> void:
 		_explicit_shove_dir = dir
 	_shove_action_pending = true
 
-func trigger_virtual_kick(dir: Vector2i = Vector2i.ZERO) -> void:
-	trigger_virtual_peck(dir)  ## Legacy alias.
-
 func trigger_virtual_shove(dir: Vector2i = Vector2i.ZERO) -> void:
 	trigger_virtual_peck(dir)  ## Legacy alias.
+
+## Suppresses peck edges while the menu-confirm peck key remains physically held.
+func suppress_peck_until_release() -> void:
+	_ignore_peck_until_release = true
+	_prev_peck_held = true
+	_shove_action_pending = false
 
 func clear_virtual_input() -> void:
 	virtual_held_dir = Vector2i.ZERO
@@ -235,13 +246,25 @@ func step_sim(dt: float) -> void:
 	if use_virtual_input:
 		held_dir = virtual_held_dir
 
-	var speed := config.get_player_speed()
-	var budget := speed * dt
+	_step_walk(config.get_player_speed() * dt)
+	_step_peck_action()
+	if _step_slow_push(dt):
+		return
+
+	var render_pos := pos
+	if bump_timer > 0.0:
+		render_pos += Vector2(bump_dir) * sin(bump_timer / 0.12 * PI) * 0.12
+	position = board.pos_cells_to_local(render_pos)
+	queue_redraw()
+
+func _step_walk(budget: float) -> void:
 	var want_dir: Vector2i = buffered_dir if buffer_timer > 0.0 else held_dir
 	var safety_iter := 0
 
 	while budget > 0.00001 and safety_iter < 8:
 		safety_iter += 1
+		if push_block_ref != null:
+			break  # Active slow push owns movement; walking/corner logic must not mutate its cells.
 		if not moving:
 			if want_dir == Vector2i.ZERO:
 				break
@@ -318,6 +341,7 @@ func step_sim(dt: float) -> void:
 			move_t = 0.0
 			move_dir = Vector2i.ZERO
 
+func _step_peck_action() -> void:
 	# Peck action (`action_peck`, Space / Z / X) — Pango pecks blocks flying.
 	if _shove_action_pending:
 		_shove_action_pending = false
@@ -340,8 +364,9 @@ func step_sim(dt: float) -> void:
 			else:
 				GameConfig.play_sfx_named("PUSH", {"volume_db": -12.0, "pitch": 1.45})
 
+func _step_slow_push(dt: float) -> bool:
 	# Slow push: walking into a pushable block slowly pushes it (player follows in lockstep).
-	want_dir = buffered_dir if buffer_timer > 0.0 else held_dir
+	var want_dir: Vector2i = buffered_dir if buffer_timer > 0.0 else held_dir
 	var want_push: bool = push_block_ref != null or (want_dir != Vector2i.ZERO and board.can_slow_push_block(cell + want_dir, want_dir))
 	if want_push:
 		var time_left := dt
@@ -367,13 +392,8 @@ func step_sim(dt: float) -> void:
 				_finish_slow_push_step()
 		position = board.pos_cells_to_local(pos)
 		queue_redraw()
-		return
-
-	var render_pos := pos
-	if bump_timer > 0.0:
-		render_pos += Vector2(bump_dir) * sin(bump_timer / 0.12 * PI) * 0.12
-	position = board.pos_cells_to_local(render_pos)
-	queue_redraw()
+		return true
+	return false
 
 func _begin_step(dir: Vector2i) -> void:
 	from_cell = cell
@@ -413,6 +433,9 @@ func _begin_slow_push_on(b: Block, target: Vector2i, dir: Vector2i) -> void:
 	push_block_start = target
 	push_block_dest = target + dir
 	push_progress = 0.0
+	from_cell = cell
+	to_cell = cell
+	move_t = 0.0
 	moving = true
 	move_dir = dir
 	facing = dir
@@ -440,8 +463,16 @@ func _abort_slow_push() -> void:
 		push_progress = 0.0
 		if is_instance_valid(b) and not b.destroyed and board != null:
 			board.finish_slow_push(b, snap)
+	push_dir = Vector2i.ZERO
+	push_block_dest = Vector2i.ZERO
 	moving = false
 	move_t = 0.0
+	move_dir = Vector2i.ZERO
+	from_cell = cell
+	to_cell = cell
+	pos = Vector2(cell)
+	if board != null:
+		position = board.pos_cells_to_local(pos)
 
 func _trigger_wall_bump(dir: Vector2i) -> void:
 	bump_dir = dir

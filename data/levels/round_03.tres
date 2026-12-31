@@ -14,6 +14,5 @@ player_speed = 7.7
 enemy_speed = 3.7
 slide_speed = 23.0
 block_durability = 2
-stun_radius_cells = 2
 combo_score_table = Array[int]([400, 900, 1800, 3600, 7200])
 par_time_seconds = 90.0

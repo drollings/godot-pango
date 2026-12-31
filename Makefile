@@ -1,4 +1,4 @@
-.PHONY: all help init build assets sfx levels run shots clean test verify format export verify-headers
+.PHONY: all help init build assets sfx levels run shots clean test verify smoke profile replay format export verify-headers
 
 GODOT ?= godot
 PYTHON ?= python3
@@ -10,7 +10,13 @@ VERIFY_SUITES := \
 	res://tools/verify_grid_and_blocks.gd \
 	res://tools/verify_ai_and_progression.gd \
 	res://tools/verify_smoke.gd \
-	res://tools/verify_determinism.gd
+	res://tools/verify_determinism.gd \
+	res://tools/verify_characterization.gd
+
+# Fast between-milestone gate: build check only (headless boot, compile-checks
+# all scripts). No verification suites run here; heavyweight suites
+# (determinism bot waves, golden characterization replay, calibration) run
+# under `make test` / their own commands, never in `make smoke`.
 
 all: help
 
@@ -24,8 +30,12 @@ help:
 	@echo "levels     - Regenerate data/levels/*.tres from tools/build_levels.gd"
 	@echo "run        - Launch the game"
 	@echo "shots      - Capture showcase PNGs to /tmp/opencode/pango_shots (clean quit(0), ~3s)"
-	@echo "test       - Run all headless verification suites (alias: verify)"
-	@echo "verify     - Run all 4 deterministic/grid/AI/smoke verification suites"
+	@echo "smoke      - Build check only: headless boot compile-check (~2s), no suites"
+	@echo "test       - Run all headless verification suites (alias: verify; comprehensive)"
+	@echo "verify     - Run all 5 deterministic/grid/AI/smoke/characterization suites"
+	@echo "profile    - Tick-time probe (tools/profile_ticks.gd, prints us/tick)"
+	@echo "replay     - Golden characterization replay (tools/verify_characterization.gd)"
+	@echo "verify-headers - Print Godot version (toolchain sanity)"
 	@echo "clean      - Remove .godot cache folder"
 	@echo "export     - Export Linux release build to build/linux/pango.x86_64"
 	@echo ""
@@ -56,6 +66,16 @@ shots:
 
 clean:
 	rm -rf $(PROJECT_DIR)/.godot
+
+smoke:
+	@if [ ! -f $(PROJECT_DIR)/.godot/global_script_class_cache.cfg ]; then $(MAKE) init; fi
+	timeout 15 $(GODOT) --headless --path $(PROJECT_DIR) --quit-after 2
+
+profile:
+	$(GODOT) --headless --path $(PROJECT_DIR) --script res://tools/profile_ticks.gd
+
+replay:
+	$(GODOT) --headless --path $(PROJECT_DIR) --script res://tools/verify_characterization.gd
 
 test: verify
 

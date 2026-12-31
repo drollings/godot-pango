@@ -18,6 +18,7 @@ signal player_destroyed
 signal game_state_changed(state_name: StringName)
 signal diamond_bonus_awarded(points: int)
 
+const CONFIG_MIGRATION_VERSION := 1  ## Legacy user:// config migration dispatch version.
 const SAVE_PATH := "user://save.cfg"  ## Legacy settings file (migration source only; settings now live in the OS config JSON).
 const LEGACY_KEYBINDINGS_CFG := "user://keybindings.cfg"
 const CONFIG_SUBDIR := "godot-pango"
@@ -36,8 +37,8 @@ var lives: int = GameConfig.STARTING_LIVES
 var current_round: int = 1
 var is_paused: bool = false
 
-var sound_fx_volume: float = 0.8
-var music_volume: float = 0.4
+var sound_fx_volume: float = GameConfig.DEFAULT_SFX_VOLUME
+var music_volume: float = GameConfig.DEFAULT_MUSIC_VOLUME
 var stun_enabled_global: bool = true
 var debug_hud: bool = false
 var seed_base: int = 0
@@ -50,6 +51,8 @@ var last_round_summary: Dictionary = {}
 
 var _next_extra_life_at: int = GameConfig.EXTRA_LIFE_FIRST_SCORE
 var _mute_sfx_backup: float = -1.0
+var _settings_dirty: bool = false  ## Coalesces high-score writes until a run/round boundary.
+var _persistence: GameConfigPersistence = null  ## On-disk config payload IO (settings state stays here).
 
 func _ready() -> void:
 	_ensure_default_input_actions()
@@ -62,7 +65,7 @@ func _init_game_fsm() -> void:
 	var GameStateMachineClass := load("res://scripts/states/game/game_state_machine.gd") as GDScript
 	game_fsm = GameStateMachineClass.new() as StateMachine
 	game_fsm.name = "GameStateMachine"
-	game_fsm.set("self_driven", false)
+	game_fsm.self_driven = false
 
 	var state_paths := {
 		"Title": "res://scripts/states/game/title_state.gd",
@@ -82,15 +85,12 @@ func _init_game_fsm() -> void:
 		game_fsm.connect("game_state_changed", _on_game_state_changed)
 	game_fsm.initialize(&"title")
 
-func _on_game_state_changed(state_name: String) -> void:
+func _on_game_state_changed(state_name: StringName) -> void:
 	game_state = StringName(state_name)
 	game_state_changed.emit(game_state)
 
 func get_current_game_state() -> String:
 	return String(game_state)
-
-func is_playing() -> bool:
-	return game_state == &"playing"
 
 func _transition_game(key: StringName) -> void:
 	if game_fsm != null and game_fsm.is_active():
@@ -120,7 +120,7 @@ func add_score(points: int, _player_id: int = 0) -> void:
 	if score > high_score:
 		high_score = score
 		high_score_changed.emit(high_score)
-		save_game()
+		_settings_dirty = true
 
 	while score >= _next_extra_life_at:
 		_next_extra_life_at += GameConfig.EXTRA_LIFE_SCORE_STEP
@@ -169,6 +169,10 @@ func round_clear(summary: Dictionary) -> void:
 	save_game()
 	_transition_game(&"level_complete")
 
+func _exit_tree() -> void:
+	if _settings_dirty:
+		save_game()
+
 func toggle_pause() -> void:
 	if game_state == &"playing":
 		_transition_game(&"paused")
@@ -186,49 +190,16 @@ func request_screen_shake(intensity: float) -> void:
 func request_hit_stop(duration: float) -> void:
 	hit_stop_requested.emit(duration)
 
-func toggle_mute_sfx() -> bool:
-	if sound_fx_volume > 0.001:
-		_mute_sfx_backup = sound_fx_volume
-		sound_fx_volume = 0.0
-	else:
-		sound_fx_volume = _mute_sfx_backup if _mute_sfx_backup > 0.0 else 0.8
-	var sm = GameConfig.sound()
-	if sm != null:
-		sm.call("set_sfx_volume", sound_fx_volume)
-	save_game()
-	return sound_fx_volume <= 0.001
-
-# ---------------------------------------------------------------------------
-# Persistence: game settings AND keybindings share ONE OS config JSON file
-# (see get_keybindings_config_path): {"app", "version", "keybindings", "settings"}.
-# save_game()/save_keybindings() each merge their section into the existing
-# payload so neither overwrites the other. Legacy user://save.cfg is read once
-# as a migration source when the JSON has no "settings" yet.
-# ---------------------------------------------------------------------------
+func _get_persistence() -> GameConfigPersistence:
+	if _persistence == null:
+		_persistence = GameConfigPersistence.new(get_keybindings_config_path())
+	return _persistence
 
 func _read_config_payload() -> Dictionary:
-	var path := get_keybindings_config_path()
-	if FileAccess.file_exists(path):
-		var f := FileAccess.open(path, FileAccess.READ)
-		if f != null:
-			var raw := f.get_as_text()
-			f.close()
-			var parsed: Variant = JSON.parse_string(raw)
-			if parsed is Dictionary:
-				return parsed as Dictionary
-	return {}
+	return _get_persistence().read_payload()
 
 func _write_config_payload(payload: Dictionary) -> void:
-	payload["app"] = "pango"
-	payload["version"] = 1
-	var abs_path := ProjectSettings.globalize_path(get_keybindings_config_path())
-	DirAccess.make_dir_recursive_absolute(abs_path.get_base_dir())
-	var f := FileAccess.open(abs_path, FileAccess.WRITE)
-	if f != null:
-		f.store_string(JSON.stringify(payload, "\t", true) + "\n")
-		f.close()
-	else:
-		push_warning("GameManager: could not write config to %s" % abs_path)
+	_get_persistence().write_payload(payload)
 
 func save_game() -> void:
 	var payload := _read_config_payload()
@@ -239,9 +210,7 @@ func save_game() -> void:
 		"stun_enabled_global": stun_enabled_global,
 	}
 	_write_config_payload(payload)
-
-func save_high_score() -> void:
-	save_game()
+	_settings_dirty = false
 
 func load_game() -> void:
 	var payload := _read_config_payload()
@@ -249,7 +218,7 @@ func load_game() -> void:
 	if settings is Dictionary:
 		var sd := settings as Dictionary
 		high_score = maxi(0, int(sd.get("high_score", 0)))
-		sound_fx_volume = clampf(float(sd.get("sound_fx_volume", 0.8)), 0.0, 1.0)
+		sound_fx_volume = clampf(float(sd.get("sound_fx_volume", GameConfig.DEFAULT_SFX_VOLUME)), 0.0, 1.0)
 		music_volume = clampf(float(sd.get("music_volume", 0.35)), 0.0, 1.0)
 		stun_enabled_global = bool(sd.get("stun_enabled_global", true))
 		return
@@ -258,7 +227,7 @@ func load_game() -> void:
 	if cfg.load(SAVE_PATH) != OK:
 		return
 	high_score = maxi(0, int(cfg.get_value("pango", "high_score", 0)))
-	sound_fx_volume = clampf(float(cfg.get_value("pango", "sound_fx_volume", 0.8)), 0.0, 1.0)
+	sound_fx_volume = clampf(float(cfg.get_value("pango", "sound_fx_volume", GameConfig.DEFAULT_SFX_VOLUME)), 0.0, 1.0)
 	music_volume = clampf(float(cfg.get_value("pango", "music_volume", 0.35)), 0.0, 1.0)
 	stun_enabled_global = bool(cfg.get_value("pango", "stun_enabled_global", true))
 	save_game()
@@ -318,7 +287,7 @@ static func default_events_for(action: String) -> Array:
 	return []
 
 func _ensure_default_input_actions() -> void:
-	var all_actions := RE_BINDABLE_ACTIONS + ["action_shove", "pause", "restart", "pull_up", "pull_down", "throttle_up", "throttle_down", "fire", "bomb"]
+	var all_actions := RE_BINDABLE_ACTIONS + ["pause", "restart"]
 	for action in all_actions:
 		if not InputMap.has_action(action):
 			InputMap.add_action(action, 0.35)

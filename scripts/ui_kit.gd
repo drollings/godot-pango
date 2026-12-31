@@ -46,6 +46,30 @@ static func make_wrapped_label(text: String, pos: Vector2, size: Vector2, font_s
 	l.offset_bottom = pos.y + size.y
 	return l
 
+## Shared overlay shell: full-rect root + dim backdrop + centered card panel.
+## Returns the card; callers add their content to it.
+static func make_overlay_shell(host: Node, card_rect: Rect2, border: Color, bg: Color, dim_color: Color, radius: int = 14, root_name: String = "") -> Panel:
+	var root_c := Control.new()
+	if root_name != "":
+		root_c.name = root_name
+	root_c.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root_c.mouse_filter = Control.MOUSE_FILTER_STOP
+	host.add_child(root_c)
+	var dim := ColorRect.new()
+	dim.size = GameConfig.DESIGN_SIZE
+	dim.color = dim_color
+	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root_c.add_child(dim)
+	var card := make_panel(card_rect, border, bg, radius)
+	root_c.add_child(card)
+	return card
+
+## Mark the current input event handled (shared overlay input consumption).
+static func consume_input_event(node: Node) -> void:
+	var vp := node.get_viewport()
+	if vp != null:
+		vp.set_input_as_handled()
+
 static func make_panel(rect: Rect2, border: Color = GameConfig.COLOR_PANEL_EDGE, bg: Color = GameConfig.COLOR_PANEL_BG, radius: int = 10) -> Panel:
 	var p := Panel.new()
 	p.position = rect.position
@@ -103,7 +127,7 @@ static func action_primary_key_name(action_name: String) -> String:
 				return OS.get_keycode_string(code)
 	return action_name.trim_prefix("action_").to_upper()
 
-static func make_bar(rect: Rect2, bg: Color, border: Color) -> Dictionary:
+static func make_bar(rect: Rect2, bg: Color) -> Dictionary:
 	var bg_rect := ColorRect.new()
 	bg_rect.position = rect.position
 	bg_rect.size = rect.size
@@ -115,4 +139,4 @@ static func make_bar(rect: Rect2, bg: Color, border: Color) -> Dictionary:
 	fill.color = GameConfig.COLOR_HUD_GOLD
 	fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bg_rect.add_child(fill)
-	return {"bg": bg_rect, "fill": fill, "full_w": rect.size.x, "border": border}
+	return {"bg": bg_rect, "fill": fill, "full_w": rect.size.x}

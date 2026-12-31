@@ -11,7 +11,6 @@ var summary: Dictionary = {}
 
 var _elapsed: float = 0.0
 var _done: bool = false
-var _value_labels: Dictionary = {}
 var _next_config: LevelConfig = null
 var _preview: LevelPreviewWidget = null
 var _next_info_label: Label
@@ -29,19 +28,7 @@ func _build() -> void:
 
 	_next_config = LevelCatalog.get_round_config(_next_round_number())
 
-	var root_c := Control.new()
-	root_c.set_anchors_preset(Control.PRESET_FULL_RECT)
-	root_c.mouse_filter = Control.MOUSE_FILTER_STOP
-	add_child(root_c)
-
-	var dim := ColorRect.new()
-	dim.size = GameConfig.DESIGN_SIZE
-	dim.color = Color(0.03, 0.02, 0.005, 0.78)
-	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root_c.add_child(dim)
-
-	var card := UIKit.make_panel(Rect2(170, 74, 940, 812), GameConfig.COLOR_HUD_GOLD, Color(0.05, 0.032, 0.018, 0.98), 16)
-	root_c.add_child(card)
+	var card := UIKit.make_overlay_shell(self, Rect2(170, 74, 940, 812), GameConfig.COLOR_HUD_GOLD, Color(0.05, 0.032, 0.018, 0.98), Color(0.03, 0.02, 0.005, 0.78), 16)
 
 	card.add_child(UIKit.make_label("ROUND CLEAR!", Vector2(120, 22), 58, GameConfig.COLOR_HUD_GREEN, HORIZONTAL_ALIGNMENT_CENTER, 700, 7, 74))
 	card.add_child(UIKit.make_icon_rect("pango_icon", Vector2(74, 74), Vector2(32, 24), true))
@@ -104,7 +91,7 @@ func _build() -> void:
 	)
 	card.add_child(next_btn)
 
-	_tally_bar = UIKit.make_bar(Rect2(290, 730, 360, 10), Color(0.08, 0.14, 0.18), GameConfig.COLOR_HUD_GREEN)
+	_tally_bar = UIKit.make_bar(Rect2(290, 730, 360, 10), Color(0.08, 0.14, 0.18))
 	card.add_child(_tally_bar["bg"])
 	(_tally_bar["bg"] as ColorRect).visible = GameConfig.AUTO_ADVANCE_TALLY_SECONDS > 0.0
 
@@ -119,7 +106,6 @@ func _add_row(parent: Control, x: float, y: float, key: String, caption: String,
 	parent.add_child(UIKit.make_label(caption, Vector2(x, y), fsize, GameConfig.COLOR_HUD_ACCENT if key.begins_with("TALLY_CLEAR") or key.begins_with("TALLY_TIME") else GameConfig.COLOR_HUD_TEXT, HORIZONTAL_ALIGNMENT_LEFT, 280, 2, 32))
 	var vl := UIKit.make_label(value, Vector2(x + region_w - 180.0, y), fsize, val_col, HORIZONTAL_ALIGNMENT_RIGHT, 180, 3, 32)
 	parent.add_child(vl)
-	_value_labels[key] = vl
 
 func _process(delta: float) -> void:
 	_elapsed += delta
@@ -197,6 +183,4 @@ class LevelPreviewWidget extends Control:
 		draw_circle(origin + (Vector2(pc) + Vector2(0.5, 0.5)) * cs, cs * 0.36, GameConfig.COLOR_PANGO_GREEN)
 
 func _consume_input_event() -> void:
-	var vp := get_viewport()
-	if vp != null:
-		vp.set_input_as_handled()
+	UIKit.consume_input_event(self)

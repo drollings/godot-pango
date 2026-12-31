@@ -4,7 +4,6 @@ extends CanvasLayer
 ## and Key Layouts rebinding — mirrors reference project's title screen flow.
 
 signal start_game
-signal back_to_menu
 
 enum Mode { MAIN, CONFIGURE, KEYS }
 
@@ -25,22 +24,8 @@ func _ready() -> void:
 	_rebuild_content()
 
 func _build_shell() -> void:
-	var root_c := Control.new()
-	root_c.name = "OverlayRoot"
-	root_c.set_anchors_preset(Control.PRESET_FULL_RECT)
-	root_c.mouse_filter = Control.MOUSE_FILTER_STOP
-	add_child(root_c)
-
-	var dim := ColorRect.new()
-	dim.position = Vector2.ZERO
-	dim.size = GameConfig.DESIGN_SIZE
-	dim.color = Color(0.03, 0.02, 0.008, 0.62)
-	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root_c.add_child(dim)
-
-	_card = UIKit.make_panel(Rect2(200, 78, 880, 806), GameConfig.COLOR_BORDER_GREEN, Color(0.048, 0.032, 0.018, 0.96), 16)
+	_card = UIKit.make_overlay_shell(self, Rect2(200, 78, 880, 806), GameConfig.COLOR_BORDER_GREEN, Color(0.048, 0.032, 0.018, 0.96), Color(0.03, 0.02, 0.008, 0.62), 16, "OverlayRoot")
 	_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root_c.add_child(_card)
 
 	# Header accent bar
 	var header_strip := ColorRect.new()
@@ -153,18 +138,14 @@ func _build_configure_menu() -> void:
 	_title_label.text = "CONFIGURE"
 	_content.add_child(UIKit.make_label("AUDIO & GAMEPLAY OPTIONS", Vector2(60, 10), 22, GameConfig.COLOR_HUD_ACCENT, HORIZONTAL_ALIGNMENT_CENTER, _content.size.x - 120.0, 3, 36))
 
-	var sfx_v := float(gm.get("sound_fx_volume")) if gm != null else 0.8
-	var mus_v := float(gm.get("music_volume")) if gm != null else 0.4
+	var sfx_v := float(gm.get("sound_fx_volume")) if gm != null else GameConfig.DEFAULT_SFX_VOLUME
+	var mus_v := float(gm.get("music_volume")) if gm != null else GameConfig.DEFAULT_MUSIC_VOLUME
 	var stun_on := bool(gm.get("stun_enabled_global")) if gm != null else true
 
 	_add_button("(1) SFX VOLUME:   %d%%" % int(roundf(sfx_v * 100.0)), Vector2(220, 78), _cycle_sfx_volume, GameConfig.COLOR_HUD_TEXT, 21)
 	_add_button("(2) MUSIC VOLUME: %d%%" % int(roundf(mus_v * 100.0)), Vector2(220, 152), _cycle_music_volume, GameConfig.COLOR_HUD_TEXT, 21)
 	_add_button("(3) SHATTER STUN: %s" % ("ON" if stun_on else "OFF"), Vector2(220, 226), _toggle_stun_rule, GameConfig.COLOR_HUD_GREEN, 21)
 
-	var wname := "Windowed"
-	var gfx = GameConfig.gfx()
-	if gfx != null:
-		wname = gfx.call("get_window_mode_name")
 	_add_button("(ESC) BACK TO TITLE", Vector2(220, 408), _show_main, GameConfig.COLOR_HUD_GOLD, 21)
 
 func _build_keys_menu() -> void:
@@ -246,16 +227,8 @@ func _cycle_sfx_volume() -> void:
 	var gm = GameConfig.gm()
 	if gm == null:
 		return
-	var steps := [0.0, 0.2, 0.4, 0.6, 0.8, 1.0]
 	var cur := float(gm.get("sound_fx_volume"))
-	var best_i := 0
-	var best_d := 999.0
-	for i in range(steps.size()):
-		var d := absf(steps[i] - cur)
-		if d < best_d:
-			best_d = d
-			best_i = i
-	var nv: float = steps[(best_i + 1) % steps.size()]
+	var nv: float = GameConfig.next_volume_step(cur)
 	var sm = GameConfig.sound()
 	if sm != null:
 		sm.call("set_sfx_volume", nv)
@@ -269,16 +242,8 @@ func _cycle_music_volume() -> void:
 	var gm = GameConfig.gm()
 	if gm == null:
 		return
-	var steps := [0.0, 0.2, 0.4, 0.6, 0.8, 1.0]
 	var cur := float(gm.get("music_volume"))
-	var best_i := 0
-	var best_d := 999.0
-	for i in range(steps.size()):
-		var d := absf(steps[i] - cur)
-		if d < best_d:
-			best_d = d
-			best_i = i
-	var nv: float = steps[(best_i + 1) % steps.size()]
+	var nv: float = GameConfig.next_volume_step(cur)
 	var sm = GameConfig.sound()
 	if sm != null:
 		sm.call("set_music_volume", nv)
@@ -415,6 +380,4 @@ func _assign_key(ke: InputEventKey) -> void:
 	_show_status("Key updated and saved!")
 
 func _consume_input_event() -> void:
-	var vp := get_viewport()
-	if vp != null:
-		vp.set_input_as_handled()
+	UIKit.consume_input_event(self)

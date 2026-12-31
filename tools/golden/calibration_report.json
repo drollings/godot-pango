@@ -1,0 +1,318 @@
+{
+	"accumulator": [
+		{
+			"dt": 0.0167,
+			"loss": 0.0,
+			"sim_time": 1.0
+		},
+		{
+			"dt": 0.0333,
+			"loss": 0.0,
+			"sim_time": 1.0
+		},
+		{
+			"dt": 0.2,
+			"loss": 0.1667,
+			"sim_time": 0.8333
+		},
+		{
+			"dt": 0.25,
+			"loss": 0.3333,
+			"sim_time": 0.6667
+		}
+	],
+	"axis_classification": {
+		"producer_confidence_frozen": {
+			"CHASE_TURN_BIAS": 0.8,
+			"PATROL_STRAIGHT_BIAS": 0.68,
+			"SQUISH_ANGER_CHANCE": 0.2,
+			"TIME_ANGER_CHANCE_PER_SECOND": 0.01,
+			"WALL_KICK_QUOTA_RISK_CHANCE": 0.1
+		},
+		"task_value_or_correctness_calibrated": [
+			"CHEW_SHORTCUT_MIN_SAVING_CELLS",
+			"BLOCKED_PECK_DAMAGE_MIN",
+			"chew_damage_for_round",
+			"ENEMY_RELOCATE_TIMEOUT",
+			"MAX_SUBSTEPS_accumulator_remainder",
+			"save_coalescing",
+			"redraw_coalescing"
+		]
+	},
+	"chew_saving": {
+		"axis": "task_value_correctness",
+		"cases": [
+			{
+				"barrier_len": 1,
+				"fires_at_4": false,
+				"saving": 2
+			},
+			{
+				"barrier_len": 3,
+				"fires_at_4": true,
+				"saving": 6
+			},
+			{
+				"barrier_len": 5,
+				"fires_at_4": true,
+				"saving": 10
+			},
+			{
+				"barrier_len": 7,
+				"fires_at_4": true,
+				"saving": 14
+			},
+			{
+				"barrier_len": 9,
+				"fires_at_4": true,
+				"saving": 18
+			},
+			{
+				"barrier_len": 11,
+				"fires_at_4": true,
+				"saving": 22
+			}
+		],
+		"must_not_fire_control_ok": true,
+		"precision": 1.0,
+		"recall": 1.0
+	},
+	"control_group": {
+		"golden_trace_match": true,
+		"layouts_match": true,
+		"ok": true,
+		"round_1_bot_cleared": true
+	},
+	"damage_curves": [
+		{
+			"bites_dur1": 4,
+			"bites_dur2": 8,
+			"blocked_peck": 0.7,
+			"chew": 0.25,
+			"pecks_dur1": 2,
+			"pecks_dur2": 3,
+			"round": 1
+		},
+		{
+			"bites_dur1": 3,
+			"bites_dur2": 5,
+			"blocked_peck": 0.62,
+			"chew": 0.45,
+			"pecks_dur1": 2,
+			"pecks_dur2": 4,
+			"round": 5
+		},
+		{
+			"bites_dur1": 2,
+			"bites_dur2": 3,
+			"blocked_peck": 0.52,
+			"chew": 0.7,
+			"pecks_dur1": 2,
+			"pecks_dur2": 4,
+			"round": 10
+		},
+		{
+			"bites_dur1": 2,
+			"bites_dur2": 3,
+			"blocked_peck": 0.44,
+			"chew": 0.9,
+			"pecks_dur1": 3,
+			"pecks_dur2": 5,
+			"round": 14
+		},
+		{
+			"bites_dur1": 2,
+			"bites_dur2": 3,
+			"blocked_peck": 0.42,
+			"chew": 0.95,
+			"pecks_dur1": 3,
+			"pecks_dur2": 5,
+			"round": 15
+		},
+		{
+			"bites_dur1": 1,
+			"bites_dur2": 2,
+			"blocked_peck": 0.4,
+			"chew": 1.0,
+			"pecks_dur1": 3,
+			"pecks_dur2": 5,
+			"round": 16
+		},
+		{
+			"bites_dur1": 1,
+			"bites_dur2": 2,
+			"blocked_peck": 0.32,
+			"chew": 1.0,
+			"pecks_dur1": 4,
+			"pecks_dur2": 7,
+			"round": 20
+		},
+		{
+			"bites_dur1": 1,
+			"bites_dur2": 2,
+			"blocked_peck": 0.2,
+			"chew": 1.0,
+			"pecks_dur1": 5,
+			"pecks_dur2": 10,
+			"round": 30
+		},
+		{
+			"bites_dur1": 1,
+			"bites_dur2": 2,
+			"blocked_peck": 0.2,
+			"chew": 1.0,
+			"pecks_dur1": 5,
+			"pecks_dur2": 10,
+			"round": 34
+		},
+		{
+			"bites_dur1": 1,
+			"bites_dur2": 2,
+			"blocked_peck": 0.2,
+			"chew": 1.0,
+			"pecks_dur1": 5,
+			"pecks_dur2": 10,
+			"round": 40
+		},
+		{
+			"bites_dur1": 1,
+			"bites_dur2": 2,
+			"blocked_peck": 0.2,
+			"chew": 1.0,
+			"pecks_dur1": 5,
+			"pecks_dur2": 10,
+			"round": 50
+		},
+		{
+			"bites_dur1": 1,
+			"bites_dur2": 2,
+			"blocked_peck": 0.2,
+			"chew": 1.0,
+			"pecks_dur1": 5,
+			"pecks_dur2": 10,
+			"round": 100
+		}
+	],
+	"endless_clearability": {
+		"bot_seed_base": 9200,
+		"cap": "par_time_seconds * 2, 3 lives, no forced invulnerability",
+		"cleared_count": 0,
+		"cleared_fraction": 0.0,
+		"rows": [
+			{
+				"cleared": false,
+				"lives_left": 0,
+				"par_time": 142.0,
+				"quota": 16,
+				"round": 15,
+				"score": 1700,
+				"seeds_tried": 2,
+				"time": 15.5833333333337
+			},
+			{
+				"cleared": false,
+				"lives_left": 0,
+				"par_time": 144.0,
+				"quota": 16,
+				"round": 16,
+				"score": 7750,
+				"seeds_tried": 2,
+				"time": 21.7833333333334
+			},
+			{
+				"cleared": false,
+				"lives_left": 0,
+				"par_time": 146.0,
+				"quota": 16,
+				"round": 17,
+				"score": 3400,
+				"seeds_tried": 2,
+				"time": 14.5333333333336
+			},
+			{
+				"cleared": false,
+				"lives_left": 0,
+				"par_time": 148.0,
+				"quota": 16,
+				"round": 18,
+				"score": 4350,
+				"seeds_tried": 2,
+				"time": 17.366666666667
+			},
+			{
+				"cleared": false,
+				"lives_left": 0,
+				"par_time": 150.0,
+				"quota": 16,
+				"round": 19,
+				"score": 6150,
+				"seeds_tried": 2,
+				"time": 12.6000000000002
+			},
+			{
+				"cleared": false,
+				"lives_left": 0,
+				"par_time": 152.0,
+				"quota": 16,
+				"round": 20,
+				"score": 2550,
+				"seeds_tried": 2,
+				"time": 12.5500000000002
+			},
+			{
+				"cleared": false,
+				"lives_left": 0,
+				"par_time": 154.0,
+				"quota": 16,
+				"round": 21,
+				"score": 6250,
+				"seeds_tried": 2,
+				"time": 12.7500000000002
+			},
+			{
+				"cleared": false,
+				"lives_left": 0,
+				"par_time": 156.0,
+				"quota": 16,
+				"round": 22,
+				"score": 13250,
+				"seeds_tried": 2,
+				"time": 19.4166666666668
+			}
+		],
+		"sabotaged_cleared": false,
+		"sabotaged_rejected": true,
+		"seeds_per_round_max": 2,
+		"total": 8
+	},
+	"relocation_timeout": [
+		{
+			"bound_ok": true,
+			"elapsed": 2.86,
+			"escaped": true,
+			"unstuck_timeout": 2.0
+		},
+		{
+			"bound_ok": true,
+			"elapsed": 4.0,
+			"escaped": true,
+			"unstuck_timeout": 4.0
+		},
+		{
+			"bound_ok": true,
+			"elapsed": 6.47,
+			"escaped": true,
+			"unstuck_timeout": 10.0
+		}
+	],
+	"save_coalescing": {
+		"baseline_full_saves": 0,
+		"high_score_increments": 8,
+		"task_value": "coalesce without losing high score at run boundary"
+	},
+	"visual_controls": {
+		"must_not_fire_control_ok": true,
+		"peck_anim_first_frame": true,
+		"wall_shake_first_frame": true
+	}
+}

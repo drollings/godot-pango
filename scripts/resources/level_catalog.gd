@@ -34,6 +34,23 @@ static func get_round_config(round_num: int) -> LevelConfig:
 			return dup
 	return generate_endless_config(rn)
 
+## Endless baseline: continuity anchor derived from the round-14 handcrafted
+## spec. Endless rounds continue from these values (no difficulty cliff at the
+## handcrafted/endless boundary); bounded increments thereafter.
+const ENDLESS_BASELINE_ROUND := 14
+const ENDLESS_PLAYER_SPEED := 8.7
+const ENDLESS_SLIDE_SPEED := 28.0
+const ENDLESS_SLIDE_SPEED_MAX := 30.0
+const ENDLESS_ENEMY_SPEED := 5.6
+const ENDLESS_COMBO_TABLE: Array[int] = [850, 1800, 3600, 7200, 14400]
+const ENDLESS_ALIGN_POINTS := 10000
+const ENDLESS_PAR_TIME := 140.0
+const ENDLESS_INITIAL_ENEMIES := 6
+const ENDLESS_MAX_ACTIVE := 7
+const ENDLESS_CHASE_TURN_BIAS := 0.86
+const ENDLESS_CHASE_DURATION := 5.5
+const ENDLESS_DURABILITY := 2
+
 ## Endless waves: deterministic mazes with 1-cell-wide walkways, scaling counts and
 ## global speed pacing handled by LevelConfig (60% + 2%/round of base speeds).
 static func generate_endless_config(round_num: int) -> LevelConfig:
@@ -48,23 +65,29 @@ static func generate_endless_config(round_num: int) -> LevelConfig:
 		rn % 3,
 		3,  ## Exactly 3 diamonds (hard cap per level).
 		4,
-		5,
+		ENDLESS_INITIAL_ENEMIES,  ## Enough distinct E spawns for the baseline initial wave.
 		MazeBuilder.diamond_spacing_for_round(rn)  ## Higher rounds spread diamonds further apart.
 	)
 
 	var names := ["Maze Drift", "Honeycomb Run", "Pillar Labyrinth", "Beeline Gauntlet"]
 	var idx := rn - LEVEL_PATHS.size()
 	cfg.display_name = "%s %d" % [names[posmod(idx, names.size())], maxi(1, idx)]
+	var k := maxi(0, rn - ENDLESS_BASELINE_ROUND)
 	cfg.enemy_count = mini(GameConfig.MAX_QUOTA_BEES, 6 + rn)
-	cfg.initial_enemies = mini(4, 3 + rn / 4)
-	cfg.max_active_enemies = mini(7, 3 + (rn + 1) / 2)
-	# Base reference speeds (multiplied by 0.60 + 0.02*(round-1) via get_*_speed()).
-	cfg.enemy_speed = minf(GameConfig.ENEMY_MAX_SPEED_CELLS, GameConfig.ENEMY_BASE_SPEED_CELLS + float(rn - 1) * GameConfig.ENEMY_SPEED_PER_ROUND)
-	cfg.player_speed = minf(9.2, GameConfig.PLAYER_SPEED_CELLS + 0.05 * float(rn - LEVEL_PATHS.size()))
-	cfg.slide_speed = GameConfig.SLIDE_SPEED_CELLS
-	cfg.block_durability = 2 if (rn % 4 == 1) else 1
+	cfg.initial_enemies = ENDLESS_INITIAL_ENEMIES
+	cfg.max_active_enemies = ENDLESS_MAX_ACTIVE
+	# Base reference speeds continue from the round-14 baseline (multiplied by
+	# 0.60 + 0.02*(round-1) via get_*_speed()); increments are bounded.
+	cfg.enemy_speed = minf(GameConfig.ENEMY_MAX_SPEED_CELLS, ENDLESS_ENEMY_SPEED + GameConfig.ENEMY_SPEED_PER_ROUND * float(k))
+	cfg.player_speed = minf(9.2, ENDLESS_PLAYER_SPEED + 0.05 * float(k))
+	cfg.slide_speed = minf(ENDLESS_SLIDE_SPEED_MAX, ENDLESS_SLIDE_SPEED + 0.25 * float(k))
+	cfg.block_durability = ENDLESS_DURABILITY
 	cfg.hatch_interval = maxf(1.8, GameConfig.HATCH_INTERVAL - 0.06 * float(rn))
-	cfg.chase_duration = minf(7.0, GameConfig.CHASE_DURATION + 0.2 * float(rn))
+	cfg.chase_duration = minf(7.0, ENDLESS_CHASE_DURATION + 0.05 * float(k))
+	cfg.chase_turn_bias = ENDLESS_CHASE_TURN_BIAS
+	cfg.combo_score_table = ENDLESS_COMBO_TABLE.duplicate()
+	cfg.diamond_align_points = ENDLESS_ALIGN_POINTS
+	cfg.par_time_seconds = ENDLESS_PAR_TIME + minf(40.0, 2.0 * float(k))
 	cfg.min_blocks = 10
 	cfg.enemy_color_index = -1
 	return cfg

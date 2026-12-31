@@ -22,7 +22,6 @@ func _ready() -> void:
 			child.state_machine = self
 			if not child.finished.is_connected(_change_state):
 				child.finished.connect(_change_state)
-			states_map[String(child.name).to_snake_case()] = child
 			states_map[StringName(String(child.name).to_snake_case())] = child
 
 func initialize(start_key: StringName) -> void:

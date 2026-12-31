@@ -23,19 +23,7 @@ func _build() -> void:
 	var prev_hs := int(gm.get("high_score_at_run_start")) if gm != null else 0
 	var is_new_high := score > prev_hs and score > 0
 
-	var root_c := Control.new()
-	root_c.set_anchors_preset(Control.PRESET_FULL_RECT)
-	root_c.mouse_filter = Control.MOUSE_FILTER_STOP
-	add_child(root_c)
-
-	var dim := ColorRect.new()
-	dim.size = GameConfig.DESIGN_SIZE
-	dim.color = Color(0.03, 0.015, 0.005, 0.82)
-	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root_c.add_child(dim)
-
-	var card := UIKit.make_panel(Rect2(300, 96, 680, 768), GameConfig.COLOR_HUD_RED, Color(0.06, 0.028, 0.018, 0.97), 16)
-	root_c.add_child(card)
+	var card := UIKit.make_overlay_shell(self, Rect2(300, 96, 680, 768), GameConfig.COLOR_HUD_RED, Color(0.06, 0.028, 0.018, 0.97), Color(0.03, 0.015, 0.005, 0.82), 16)
 
 	_title_label = UIKit.make_label("GAME OVER", Vector2(40, 28), 64, GameConfig.COLOR_HUD_RED, HORIZONTAL_ALIGNMENT_CENTER, 600, 8, 82)
 	card.add_child(_title_label)
@@ -108,6 +96,4 @@ func _input(event: InputEvent) -> void:
 					_consume_input_event()
 
 func _consume_input_event() -> void:
-	var vp := get_viewport()
-	if vp != null:
-		vp.set_input_as_handled()
+	UIKit.consume_input_event(self)

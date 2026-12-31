@@ -555,6 +555,33 @@ SFX_BUILDERS = {
 }
 
 
+def _catalog_stems(root):
+    """Stems declared in scripts/sfx_catalog.gd (single catalog source)."""
+    import re
+    path = os.path.join(root, "scripts", "sfx_catalog.gd")
+    text = open(path, encoding="utf-8").read()
+    m = re.search(r"const STEMS: Array\[String\] = \[(.*?)\]", text, re.S)
+    if not m:
+        raise SystemExit("retro_sfx: could not parse STEMS from sfx_catalog.gd")
+    return re.findall(r'"([^"]+)"', m.group(1))
+
+
+def _validate_catalog(root):
+    import re
+    stems = _catalog_stems(root)
+    builder_bases = set()
+    for name in SFX_BUILDERS:
+        base = re.sub(r"_\d+$", "", name)
+        builder_bases.add(base)
+    # "slide" is the dedicated slide-loop stem (SoundManager slide player),
+    # not a SoundEvent; variant builders (shatter_01...) map to their base stem.
+    allowed_bases = set(stems) | {"slide"}
+    missing = [s for s in stems if s not in builder_bases]
+    extra = sorted(builder_bases - allowed_bases)
+    if missing or extra:
+        raise SystemExit("retro_sfx: catalog/builders mismatch missing=%s extra=%s" % (missing, extra))
+
+
 def main():
     parser = argparse.ArgumentParser(description="Generate Pango retro chiptune WAVs.")
     parser.add_argument("target", nargs="?", default="all", help="SFX name, 'music', or 'all'")
@@ -563,6 +590,7 @@ def main():
     args = parser.parse_args()
 
     root = args.project
+    _validate_catalog(root)
     if args.target in ("all", "sfx") and args.output is None:
         for name, fn in SFX_BUILDERS.items():
             p = os.path.join(root, "assets", "sounds", name + ".wav")

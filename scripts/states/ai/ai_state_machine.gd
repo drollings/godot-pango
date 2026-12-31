@@ -13,7 +13,7 @@ var can_move: bool = true
 var state_elapsed: float = 0.0
 var min_state_time: float = 0.0
 
-const STATE_ORDER: Array[StringName] = [&"spawning", &"patrol", &"chase", &"stunned"]
+const STATE_ORDER: Array[StringName] = AIStates.ORDER
 
 func _init() -> void:
 	self_driven = false
@@ -34,17 +34,12 @@ func _change_state(state_name: StringName) -> void:
 	if not states_map.has(state_name):
 		push_warning("AIStateMachine._change_state: unknown state '%s'" % state_name)
 		return
-	previous_key = current_key
-	current_state.exit()
-	current_state = states_map[state_name]
-	current_key = state_name
 	state_elapsed = 0.0
 	min_state_time = 0.0
 	speed_mult = 1.0
 	steering_mode = &"patrol"
 	can_move = true
-	current_state.enter()
-	state_changed.emit(current_state)
+	super._change_state(state_name)
 
 func tick(delta: float) -> void:
 	state_elapsed += delta
