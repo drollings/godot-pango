@@ -5,10 +5,7 @@ extends Node
 
 
 static func _enabled() -> bool:
-	var gm = GameConfig.gm()
-	if gm == null:
-		return false
-	return bool(gm.get("debug_hud"))
+	return GameServices.from_tree().is_debug_hud()
 
 static func event(kind: String, data: Dictionary = {}, source: String = "pango") -> void:
 	if not _enabled():

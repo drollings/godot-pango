@@ -148,15 +148,19 @@ func _initialize() -> void:
 	var ok := true
 	for spec in _round_specs():
 		var cfg := _build_config(spec)
-		var data := cfg.parse_layout()
-		var w := int(data["width"])
-		var h := int(data["height"])
-		var walls: PackedByteArray = data["walls"]
-		var blocks_arr: Array[Vector2i] = data["block_cells"]
-		var dias: Array[Vector2i] = data["diamond_cells"]
-		var hatch: Array[Vector2i] = data["hatch_cells"]
-		var p: Vector2i = data["player_spawn"]
-		var es: Array[Vector2i] = data["enemy_spawns"]
+		var parse_result := cfg.parse_layout_typed()
+		if not parse_result.is_ok():
+			ok = false
+			continue
+		var data := parse_result.layout
+		var w := data.width
+		var h := data.height
+		var walls: PackedByteArray = data.walls
+		var blocks_arr: Array[Vector2i] = data.block_cells
+		var dias: Array[Vector2i] = data.diamond_cells
+		var hatch: Array[Vector2i] = data.hatch_cells
+		var p: Vector2i = data.player_spawn
+		var es: Array[Vector2i] = data.enemy_spawns
 
 		# 1) Verify ZERO 2x2 open floor squares -> all walkways strictly 1 tile wide.
 		var two_by_two := 0

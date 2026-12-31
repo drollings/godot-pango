@@ -8,6 +8,7 @@ const LEFT_PANEL_ORIGIN := Vector2(20, 84)
 const RIGHT_PANEL_ORIGIN := Vector2(1024, 84)
 
 var board: GridBoard = null
+var services: GameServices = null
 
 var _root: Control
 var _score_label: Label
@@ -41,6 +42,7 @@ var _impact_info_label: Label
 
 var _time_label: Label
 var _debug_label: Label = null  ## F9 debug readouts (BFS recomputes, tick usec, accumulator remainder).
+var _controls_label: Label
 var _bottom_hint_label: Label
 var _banner_label: Label
 var _callout_pill: Panel
@@ -63,21 +65,23 @@ const COMBO_TITLES := {
 	4: "QUAD CRUSH!",
 }
 
+func configure_services(p_services: GameServices) -> void:
+	services = p_services
+
+func _get_services() -> GameServices:
+	if services == null:
+		services = GameServices.from_tree()
+	return services
+
 func _ready() -> void:
 	layer = 10
 	_build_hud()
-	var gm := GameConfig.gm()
-	if gm != null:
-		if gm.has_signal("score_changed") and not gm.is_connected("score_changed", _on_score_changed):
-			gm.connect("score_changed", _on_score_changed)
-		if gm.has_signal("high_score_changed") and not gm.is_connected("high_score_changed", _on_high_score_changed):
-			gm.connect("high_score_changed", _on_high_score_changed)
-		if gm.has_signal("lives_changed") and not gm.is_connected("lives_changed", _on_lives_changed):
-			gm.connect("lives_changed", _on_lives_changed)
-		if gm.has_signal("round_changed") and not gm.is_connected("round_changed", _on_round_changed):
-			gm.connect("round_changed", _on_round_changed)
-		if gm.has_signal("extra_life_awarded") and not gm.is_connected("extra_life_awarded", _on_extra_life):
-			gm.connect("extra_life_awarded", _on_extra_life)
+	services = _get_services()
+	services.connect_game_signal("score_changed", _on_score_changed)
+	services.connect_game_signal("high_score_changed", _on_high_score_changed)
+	services.connect_game_signal("lives_changed", _on_lives_changed)
+	services.connect_game_signal("round_changed", _on_round_changed)
+	services.connect_game_signal("extra_life_awarded", _on_extra_life)
 	refresh_all()
 
 func set_board(p_board: GridBoard) -> void:
@@ -95,6 +99,8 @@ func set_board(p_board: GridBoard) -> void:
 			board.block_shattered.connect(_on_board_blocks_changed)
 		if not board.block_slid.is_connected(_on_board_blocks_changed):
 			board.block_slid.connect(_on_board_blocks_changed)
+		if not board.readout_changed.is_connected(_on_board_readout_changed):
+			board.readout_changed.connect(_on_board_readout_changed)
 		_last_remaining = -1
 		_last_best_chain_shown = -1
 		_last_extra_fill = -1.0
@@ -103,7 +109,7 @@ func set_board(p_board: GridBoard) -> void:
 		_diamond_dirty = true
 
 		_last_round_time_int = -1
-		if board.config != null and GameConfig.gm() != null and GameConfig.gm().get("game_state") == &"playing":
+		if board.config != null and _get_services().is_game_manager_available() and _get_services().get_game_state() == &"playing":
 			_callout_timer = 1.4
 			_center_callout_label.text = "ROUND %02d — READY!" % board.config.round_number
 		else:
@@ -242,19 +248,13 @@ func _build_hud() -> void:
 
 	_right_divider(556)
 	_right_add_label("CONTROLS", Vector2(16, 568), 18, GameConfig.COLOR_HUD_ACCENT, 204)
-	var help_text := "MOVE   Arrows/WASD
-PECK   Space / Z / X
-PUSH   Walk into blocks
-PAUSE  P / Esc
-RESTART R
-DEBUG  F9"
-	_right_add_label(help_text, Vector2(16, 600), 13, GameConfig.COLOR_HUD_DIM, 206, 2, 180)
+	_controls_label = _right_add_label(_build_controls_text(), Vector2(16, 600), 13, GameConfig.COLOR_HUD_DIM, 206, 2, 180)
 
 	# --- Bottom arcade bar & banners ---
 	_time_label = _add_root_label("TIME 00.0", Vector2(24, 920), 19, GameConfig.COLOR_HUD_ACCENT)
 	_debug_label = _add_root_label("", Vector2(24, 892), 13, GameConfig.COLOR_HUD_DIM)
 	_debug_label.visible = false
-	_bottom_hint_label = _add_root_label("SPACE PECK  •  P PAUSE", Vector2(1004, 922), 15, GameConfig.COLOR_HUD_DIM, HORIZONTAL_ALIGNMENT_RIGHT, 256)
+	_bottom_hint_label = _add_root_label(_build_bottom_hint_text(), Vector2(1004, 922), 15, GameConfig.COLOR_HUD_DIM, HORIZONTAL_ALIGNMENT_RIGHT, 256)
 	_banner_label = _add_root_label("", Vector2(280, 908), 25, GameConfig.COLOR_HUD_GOLD, HORIZONTAL_ALIGNMENT_CENTER, 720, 4, 44)
 
 	# Compact center top pill for "ROUND XX — READY!" (non-intrusive, clears on first move).
@@ -295,6 +295,29 @@ func _right_divider(local_y: float) -> void:
 	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_right_panel.add_child(r)
 
+func _build_bottom_hint_text() -> String:
+	return "%s PECK  •  %s PAUSE" % [
+		UIKit.action_primary_key_name("action_peck").to_upper(),
+		UIKit.action_primary_key_name("pause").to_upper(),
+	]
+
+func _build_controls_text() -> String:
+	return "MOVE   %s/%s/%s/%s\nPECK   %s\nPUSH   Walk into blocks\nPAUSE  %s\nRESTART %s\nDEBUG  F9" % [
+		UIKit.action_primary_key_name("move_up"),
+		UIKit.action_primary_key_name("move_down"),
+		UIKit.action_primary_key_name("move_left"),
+		UIKit.action_primary_key_name("move_right"),
+		UIKit.action_key_names("action_peck"),
+		UIKit.action_key_names("pause"),
+		UIKit.action_key_names("restart"),
+	]
+
+func refresh_control_hints() -> void:
+	if _bottom_hint_label != null:
+		_bottom_hint_label.text = _build_bottom_hint_text()
+	if _controls_label != null:
+		_controls_label.text = _build_controls_text()
+
 func show_banner(text: String, col: Color = GameConfig.COLOR_HUD_GOLD, duration: float = 2.0) -> void:
 	if _banner_label == null:
 		return
@@ -318,25 +341,32 @@ func _process(delta: float) -> void:
 			_center_callout_label.text = ""
 	elif _callout_pill != null and _callout_pill.visible:
 		_callout_pill.visible = false
-	_update_dynamic_board_readouts()
+	_update_time_readout()
+	if _debug_label != null:
+		_update_debug_readout()
 
 func refresh_all() -> void:
-	var gm := GameConfig.gm()
-	if gm != null:
-		_on_score_changed(int(gm.get("score")))
-		_on_high_score_changed(int(gm.get("high_score")))
-		_on_lives_changed(int(gm.get("lives")))
-		_on_round_changed(int(gm.get("current_round")))
+	var svc := _get_services()
+	if svc.is_game_manager_available():
+		_on_score_changed(svc.get_score())
+		_on_high_score_changed(svc.get_high_score())
+		_on_lives_changed(svc.get_lives())
+		_on_round_changed(svc.get_current_round())
+	refresh_control_hints()
 	_refresh_board_static_info()
-	_update_dynamic_board_readouts()
+	_diamond_dirty = true
+	_update_board_readouts()
+	_update_extra_bar()
+	_update_time_readout()
+	_update_debug_readout()
 
 func _refresh_board_static_info() -> void:
 	if board == null or not is_instance_valid(board) or board.config == null:
 		return
 	var cfg := board.config
 	_round_name_label.text = cfg.display_name
-	_diamond_rule_label.text = cfg.get_diamond_rule_summary()
-	_impact_info_label.text = "IMPACT:\n" + cfg.get_block_impact_summary() + ("\nTOUGHNESS: %d" % int(roundi(cfg.get_block_max_damage())))
+	_diamond_rule_label.text = LevelSummaryText.diamond_rule_summary(cfg)
+	_impact_info_label.text = "IMPACT:\n" + LevelSummaryText.block_impact_summary(cfg) + ("\nTOUGHNESS: %d" % int(roundi(cfg.get_block_max_damage())))
 	for n in _diamond_section_nodes:
 		if is_instance_valid(n):
 			n.visible = (cfg.diamond_behavior == LevelConfig.DiamondBehavior.SLIDE_AND_ALIGN_BONUS)
@@ -348,54 +378,72 @@ func _refresh_board_static_info() -> void:
 		_speed_segments[i].color = GameConfig.COLOR_HUD_GOLD.lerp(GameConfig.COLOR_BLOCK_RED, float(i) / 5.0) if i < lit else Color(0.16, 0.11, 0.06)
 
 func _update_dynamic_board_readouts() -> void:
-	var gm := GameConfig.gm()
-	if gm != null and _extra_bar.size() > 0:
-		var fill_rect := _extra_bar["fill"] as ColorRect
-		var fill: float = float(_extra_bar["full_w"]) * float(gm.call("get_extra_life_progress"))
-		if fill != _last_extra_fill:
-			_last_extra_fill = fill
-			fill_rect.size.x = fill
+	_update_board_readouts()
+	_update_extra_bar()
+	_update_time_readout()
+	_update_debug_readout()
+
+func _on_board_readout_changed() -> void:
+	_diamond_dirty = true
+	_update_board_readouts()
+
+func _update_board_readouts() -> void:
 	if board == null or not is_instance_valid(board) or board.config == null:
 		return
-	var rem := board.enemies_remaining()
+	var rem := board.get_remaining_enemy_count()
 	if rem != _last_remaining:
 		_last_remaining = rem
 		_remaining_count_label.text = "%02d" % rem
 		for i in range(_enemy_icons.size()):
 			_enemy_icons[i].visible = i < rem
 
-	if board.round_best_chain != _last_best_chain_shown:
-		_last_best_chain_shown = board.round_best_chain
-		_best_chain_label.text = "x%d" % maxi(1, board.round_best_chain)
+	var best_chain := board.get_best_chain()
+	if best_chain != _last_best_chain_shown:
+		_last_best_chain_shown = best_chain
+		_best_chain_label.text = "x%d" % maxi(1, best_chain)
 
-	if board.config.diamond_behavior == LevelConfig.DiamondBehavior.SLIDE_AND_ALIGN_BONUS:
-		var key := "%d,%d,%d" % [board.blocks.size(), board.sliding_blocks.size(), board.pushed_blocks.size()]
-		if _diamond_dirty or key != _last_diamond_key:
-			_diamond_dirty = false
-			_last_diamond_key = key
-			var run_len := board.get_longest_diamond_run()
-			var need := maxi(2, board.config.diamond_align_count)
-			if run_len != _last_run_len:
-				_last_run_len = run_len
-				_align_label.text = "LINE: %d / %d" % [mini(run_len, need), need]
-				for i in range(_diamond_pips.size()):
-					_diamond_pips[i].visible = i < need
-					_diamond_pips[i].modulate = Color.WHITE if i < mini(run_len, need) else Color(0.35, 0.35, 0.42, 0.55)
-			var gold: bool = run_len >= need - 1
-			if gold != _last_align_gold:
-				_last_align_gold = gold
-				_align_label.add_theme_color_override("font_color", GameConfig.COLOR_HUD_GOLD if gold else GameConfig.COLOR_HUD_CREAM)
+	if board.config.diamond_behavior == LevelConfig.DiamondBehavior.SLIDE_AND_ALIGN_BONUS and _diamond_dirty:
+		_diamond_dirty = false
+		var run_len := board.get_diamond_run_length()
+		var need := maxi(2, board.config.diamond_align_count)
+		if run_len != _last_run_len:
+			_last_run_len = run_len
+			_align_label.text = "LINE: %d / %d" % [mini(run_len, need), need]
+			for i in range(_diamond_pips.size()):
+				_diamond_pips[i].visible = i < need
+				_diamond_pips[i].modulate = Color.WHITE if i < mini(run_len, need) else Color(0.35, 0.35, 0.42, 0.55)
+		var gold: bool = run_len >= need - 1
+		if gold != _last_align_gold:
+			_last_align_gold = gold
+			_align_label.add_theme_color_override("font_color", GameConfig.COLOR_HUD_GOLD if gold else GameConfig.COLOR_HUD_CREAM)
 
-	if _debug_label != null:
-		var dbg: bool = gm != null and bool(gm.get("debug_hud"))
-		_debug_label.visible = dbg
-		if dbg:
-			_debug_label.text = "BFSv%d RECOMP %d TICK %dus ACC %.4f" % [int(board.get("_bfs_version")), int(board.get("_bfs_recompute_count")), int(board.get("_last_tick_usec")), float(board.get("_sim_accum"))]
+func _update_extra_bar() -> void:
+	var svc := _get_services()
+	if svc.is_game_manager_available() and _extra_bar.size() > 0:
+		var fill_rect := _extra_bar["fill"] as ColorRect
+		var fill: float = float(_extra_bar["full_w"]) * svc.get_extra_life_progress()
+		if fill != _last_extra_fill:
+			_last_extra_fill = fill
+			fill_rect.size.x = fill
 
-	var t_int := int(floor(board.round_time * 10.0))
+func _update_time_readout() -> void:
+	if board == null or not is_instance_valid(board) or board.config == null:
+		return
+	var round_t := board.get_round_time()
+	var t_int := int(floor(round_t * 10.0))
 	if t_int != _last_round_time_int:
 		_last_round_time_int = t_int
-		_time_label.text = "TIME %04.1f" % board.round_time
+		_time_label.text = "TIME %04.1f" % round_t
+
+func _update_debug_readout() -> void:
+	if _debug_label == null:
+		return
+	var svc := _get_services()
+	var dbg: bool = svc.is_debug_hud()
+	_debug_label.visible = dbg
+	if dbg and board != null and is_instance_valid(board):
+		var stats := board.get_debug_stats()
+		_debug_label.text = "BFSv%d RECOMP %d TICK %dus ACC %.4f" % [int(stats["bfs_version"]), int(stats["bfs_recompute_count"]), int(stats["last_tick_usec"]), float(stats["sim_accum"])]
 
 # ---------------------------------------------------------------------------
 # Signal handlers
@@ -404,6 +452,7 @@ func _update_dynamic_board_readouts() -> void:
 func _on_score_changed(new_score: int) -> void:
 	if _score_label != null:
 		_score_label.text = "SCORE:%06d" % new_score
+	_update_extra_bar()
 
 func _on_high_score_changed(new_high: int) -> void:
 	if _high_label != null:
@@ -414,6 +463,7 @@ func _on_lives_changed(new_lives: int) -> void:
 		_lives_label.text = "L:%d" % new_lives
 	for i in range(_life_icons.size()):
 		_life_icons[i].visible = i < new_lives
+	_update_extra_bar()
 
 func _on_round_changed(new_round: int) -> void:
 	if _round_label != null:

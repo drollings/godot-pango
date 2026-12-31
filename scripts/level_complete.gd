@@ -8,6 +8,7 @@ signal back_to_title
 
 ## Set by Main before add_child (mirrors reference project's bonus_info pattern).
 var summary: Dictionary = {}
+var services: GameServices = null
 
 var _elapsed: float = 0.0
 var _done: bool = false
@@ -16,15 +17,21 @@ var _preview: LevelPreviewWidget = null
 var _next_info_label: Label
 var _tally_bar: Dictionary = {}
 
+func configure_services(p_services: GameServices) -> void:
+	services = p_services
+
+func _get_services() -> GameServices:
+	if services == null:
+		services = GameServices.from_tree()
+	return services
+
 func _ready() -> void:
 	layer = 20
 	_build()
 
 func _build() -> void:
 	if summary.is_empty():
-		var gm = GameConfig.gm()
-		if gm != null:
-			summary = gm.get("last_round_summary") as Dictionary
+		summary = _get_services().get_last_round_summary()
 
 	_next_config = LevelCatalog.get_round_config(_next_round_number())
 
@@ -81,14 +88,13 @@ func _build() -> void:
 	var foe_count := _next_config.enemy_count if _next_config != null else 6
 	var spd_scale := _next_config.get_speed_scale() if _next_config != null else 0.6
 	var spd_tiles := _next_config.get_enemy_speed() if _next_config != null else 2.0
-	var rule_txt := _next_config.get_block_impact_summary() if _next_config != null else ""
+	var rule_txt := LevelSummaryText.block_impact_summary(_next_config) if _next_config != null else ""
 	_next_info_label = UIKit.make_wrapped_label("FOES: %d\nSPEED: %d%% (%.2f t/s)\nRULE: %s" % [foe_count, int(roundi(spd_scale * 100.0)), spd_tiles, rule_txt], Vector2(18, 312), Vector2(280, 110), 13, GameConfig.COLOR_HUD_ACCENT)
 	pv_panel.add_child(_next_info_label)
 
 	# Continue button & auto-advance bar
-	var next_btn := UIKit.make_button("(%s) START ROUND %02d" % [UIKit.action_primary_key_name("action_peck"), nr], Rect2(190, 654, 560, 62), 23, GameConfig.COLOR_HUD_GREEN, func():
-		_advance_now()
-	)
+	var next_cb := func(): _advance_now()
+	var next_btn := UIKit.make_button("(%s) START ROUND %02d" % [UIKit.action_primary_key_name("action_peck"), nr], Rect2(190, 654, 560, 62), 23, GameConfig.COLOR_HUD_GREEN, next_cb, _get_services())
 	card.add_child(next_btn)
 
 	_tally_bar = UIKit.make_bar(Rect2(290, 730, 360, 10), Color(0.08, 0.14, 0.18))
@@ -96,9 +102,9 @@ func _build() -> void:
 	(_tally_bar["bg"] as ColorRect).visible = GameConfig.AUTO_ADVANCE_TALLY_SECONDS > 0.0
 
 func _next_round_number() -> int:
-	var gm = GameConfig.gm()
-	if gm != null:
-		return int(gm.get("current_round")) + 1
+	var svc := _get_services()
+	if svc.is_game_manager_available():
+		return svc.get_current_round() + 1
 	return int(summary.get("round", 1)) + 1
 
 func _add_row(parent: Control, x: float, y: float, key: String, caption: String, value: String, val_col: Color, fsize: int = 18) -> void:
@@ -113,19 +119,19 @@ func _process(delta: float) -> void:
 	if _elapsed < 0.65:
 		var tick_phase := int(_elapsed * 14.0)
 		if tick_phase != int((_elapsed - delta) * 14.0):
-			GameConfig.play_sfx_named("TALLY", {"volume_db": -8.0})
+			_get_services().play_sfx_named("TALLY", {"volume_db": -8.0})
 	if GameConfig.AUTO_ADVANCE_TALLY_SECONDS > 0.0 and not _done:
 		var frac := clampf(_elapsed / GameConfig.AUTO_ADVANCE_TALLY_SECONDS, 0.0, 1.0)
 		if _tally_bar.has("fill") and is_instance_valid(_tally_bar["fill"]):
 			(_tally_bar["fill"] as ColorRect).size.x = float(_tally_bar["full_w"]) * frac
 		if _elapsed >= GameConfig.AUTO_ADVANCE_TALLY_SECONDS:
+			_get_services().play_sfx_named("UI_SELECT")
 			_advance_now()
 
 func _advance_now() -> void:
 	if _done:
 		return
 	_done = true
-	GameConfig.play_sfx_named("UI_SELECT")
 	emit_signal("next_level")
 
 func _input(event: InputEvent) -> void:
@@ -134,6 +140,8 @@ func _input(event: InputEvent) -> void:
 	# The peck action (whatever key/button it is bound to) starts the next
 	# round, replacing Enter/ui_accept. Works for keyboard and gamepad alike.
 	if event.is_action_pressed("action_peck"):
+		if not _done:
+			_get_services().play_sfx_named("UI_SELECT")
 		_advance_now()
 		_consume_input_event()
 		return
@@ -147,39 +155,34 @@ func _input(event: InputEvent) -> void:
 
 
 class LevelPreviewWidget extends Control:
-	var _data: Dictionary = {}
-	var _diamonds: Array = []
+	var _layout: ParsedLayout = null
 
 	func configure_from(cfg: LevelConfig) -> void:
 		if cfg == null:
 			return
-		_data = cfg.parse_layout()
-		_diamonds = _data["diamond_cells"]
+		var result := cfg.parse_layout_typed()
+		_layout = result.layout if result.is_ok() else null
 		queue_redraw()
 
 	func _draw() -> void:
-		if _data.is_empty():
+		if _layout == null:
 			return
-		var w := int(_data["width"])
-		var h := int(_data["height"])
+		var w := _layout.width
+		var h := _layout.height
 		var cs := minf(size.x / float(w), size.y / float(h))
 		var origin := Vector2((size.x - cs * float(w)) * 0.5, (size.y - cs * float(h)) * 0.5)
 		draw_rect(Rect2(origin, Vector2(w, h) * cs), GameConfig.COLOR_FLOOR)
-		var walls: PackedByteArray = _data["walls"]
 		for y in range(h):
 			for x in range(w):
-				if walls[y * w + x] == 1:
+				if _layout.walls[y * w + x] == 1:
 					draw_rect(Rect2(origin + Vector2(x, y) * cs, Vector2(cs, cs)), GameConfig.COLOR_BORDER_GREEN)
-		for c in (_data["block_cells"] as Array):
-			var ci: Vector2i = c
+		for ci in _layout.block_cells:
 			draw_rect(Rect2(origin + Vector2(ci) * cs + Vector2(1, 1), Vector2(cs - 2, cs - 2)), GameConfig.COLOR_BLOCK_RED)
-		for c in _diamonds:
-			var dc: Vector2i = c
+		for dc in _layout.diamond_cells:
 			draw_rect(Rect2(origin + Vector2(dc) * cs + Vector2(1, 1), Vector2(cs - 2, cs - 2)), GameConfig.COLOR_BLOCK_CREAM)
-		for c in (_data["enemy_spawns"] as Array):
-			var ec: Vector2i = c
+		for ec in _layout.enemy_spawns:
 			draw_circle(origin + (Vector2(ec) + Vector2(0.5, 0.5)) * cs, cs * 0.3, GameConfig.BEE_COLOR)
-		var pc: Vector2i = _data["player_spawn"]
+		var pc := _layout.player_spawn
 		draw_circle(origin + (Vector2(pc) + Vector2(0.5, 0.5)) * cs, cs * 0.36, GameConfig.COLOR_PANGO_GREEN)
 
 func _consume_input_event() -> void:

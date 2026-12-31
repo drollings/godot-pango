@@ -1,4 +1,4 @@
-.PHONY: all help init build assets sfx levels run shots clean test verify smoke profile replay format export verify-headers
+.PHONY: all help init build assets sfx levels run shots clean test verify smoke profile profile-scenarios replay format export verify-headers repo-check boot-log-test clean-clone-check boundary-report quality-report quality-calibrate quality-verify lint
 
 GODOT ?= godot
 PYTHON ?= python3
@@ -35,6 +35,14 @@ help:
 	@echo "verify     - Run all 5 deterministic/grid/AI/smoke/characterization suites"
 	@echo "profile    - Tick-time probe (tools/profile_ticks.gd, prints us/tick)"
 	@echo "replay     - Golden characterization replay (tools/verify_characterization.gd)"
+	@echo "profile-scenarios - Deterministic operation-counter profile scenarios"
+	@echo "repo-check - Verify project sources/UIDs are tracked and caches ignored"
+	@echo "boot-log-test - Control tests for the startup log error checker"
+	@echo "quality-report - Print quality/architecture/performance diagnostics"
+	@echo "quality-calibrate - Rebuild and verify labeled quality/performance calibration"
+	@echo "quality-verify - Verify existing calibration report freshness and schema"
+	@echo "lint       - Run exact and calibrated quality/architecture/performance gates"
+	@echo "clean-clone-check - Export clean tree to temp dir, init, smoke, lint, and test"
 	@echo "verify-headers - Print Godot version (toolchain sanity)"
 	@echo "clean      - Remove .godot cache folder"
 	@echo "export     - Export Linux release build to build/linux/pango.x86_64"
@@ -69,10 +77,55 @@ clean:
 
 smoke:
 	@if [ ! -f $(PROJECT_DIR)/.godot/global_script_class_cache.cfg ]; then $(MAKE) init; fi
-	timeout 15 $(GODOT) --headless --path $(PROJECT_DIR) --quit-after 2
+	@tmp=$$(mktemp /tmp/pango-smoke.XXXXXX.log); \
+		timeout 15 $(GODOT) --headless --path $(PROJECT_DIR) --quit-after 2 >$$tmp 2>&1; \
+		status=$$?; \
+		cat $$tmp; \
+		$(PYTHON) $(PROJECT_DIR)/tools/check_boot_log.py $$tmp; \
+		check=$$?; \
+		rm -f $$tmp; \
+		[ $$status -eq 0 ] && [ $$check -eq 0 ]
+
+repo-check:
+	$(PYTHON) $(PROJECT_DIR)/tools/check_repo_files.py
+
+boundary-report:
+	$(PYTHON) $(PROJECT_DIR)/tools/check_boundaries.py
+
+quality-report:
+	$(PYTHON) $(PROJECT_DIR)/tools/check_quality.py report
+
+quality-calibrate:
+	$(PYTHON) $(PROJECT_DIR)/tools/check_quality.py calibrate
+
+quality-verify:
+	$(PYTHON) $(PROJECT_DIR)/tools/check_quality.py verify
+
+lint:
+	$(PYTHON) $(PROJECT_DIR)/tools/check_quality.py lint
+
+boot-log-test:
+	$(PYTHON) $(PROJECT_DIR)/tools/check_boot_log.py --self-test
+	$(PYTHON) $(PROJECT_DIR)/tools/boot_log_fixture_test.py
+
+clean-clone-check:
+	@tmp=$$(mktemp -d /tmp/pango-clean.XXXXXX); \
+		trap 'rm -rf "$$tmp"' EXIT; \
+		cd $(PROJECT_DIR); \
+		while IFS= read -r -d '' f; do \
+			if [ -e "$$f" ]; then mkdir -p "$$tmp/$$(dirname "$$f")"; cp -p "$$f" "$$tmp/$$f"; fi; \
+		done < <(git ls-files -z --cached --others --exclude-standard); \
+		$(MAKE) -C "$$tmp" init >/dev/null && \
+		$(MAKE) -C "$$tmp" smoke && \
+		$(MAKE) -C "$$tmp" quality-calibrate && \
+		$(MAKE) -C "$$tmp" lint && \
+		$(MAKE) -C "$$tmp" test
 
 profile:
 	$(GODOT) --headless --path $(PROJECT_DIR) --script res://tools/profile_ticks.gd
+
+profile-scenarios:
+	$(GODOT) --headless --path $(PROJECT_DIR) --script res://tools/profile_scenarios.gd
 
 replay:
 	$(GODOT) --headless --path $(PROJECT_DIR) --script res://tools/verify_characterization.gd

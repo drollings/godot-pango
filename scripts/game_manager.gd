@@ -21,11 +21,17 @@ signal diamond_bonus_awarded(points: int)
 const CONFIG_MIGRATION_VERSION := 1  ## Legacy user:// config migration dispatch version.
 const SAVE_PATH := "user://save.cfg"  ## Legacy settings file (migration source only; settings now live in the OS config JSON).
 const LEGACY_KEYBINDINGS_CFG := "user://keybindings.cfg"
-const CONFIG_SUBDIR := "godot-pango"
-const CONFIG_FILENAME := "config.json"
-const RE_BINDABLE_ACTIONS: Array[String] = [
-	"move_up", "move_down", "move_left", "move_right", "action_peck",
-]
+const CONFIG_SUBDIR := GameConfigPersistence.CONFIG_SUBDIR
+const CONFIG_FILENAME := GameConfigPersistence.CONFIG_FILENAME
+const GAME_STATE_MACHINE_SCRIPT := preload("res://scripts/states/game/game_state_machine.gd")
+const GAME_STATE_SCRIPTS := {
+	"Title": preload("res://scripts/states/game/title_state.gd"),
+	"Playing": preload("res://scripts/states/game/playing_state.gd"),
+	"Paused": preload("res://scripts/states/game/paused_state.gd"),
+	"GameOver": preload("res://scripts/states/game/game_over_state.gd"),
+	"LevelComplete": preload("res://scripts/states/game/level_complete_state.gd"),
+}
+static var RE_BINDABLE_ACTIONS: Array[String] = ActionCatalog.bindable_actions()
 
 var game_fsm: StateMachine = null
 var game_state: StringName = &"title"
@@ -62,22 +68,16 @@ func _ready() -> void:
 	_init_game_fsm()
 
 func _init_game_fsm() -> void:
-	var GameStateMachineClass := load("res://scripts/states/game/game_state_machine.gd") as GDScript
-	game_fsm = GameStateMachineClass.new() as StateMachine
+	game_fsm = GAME_STATE_MACHINE_SCRIPT.new() as StateMachine
 	game_fsm.name = "GameStateMachine"
 	game_fsm.self_driven = false
 
-	var state_paths := {
-		"Title": "res://scripts/states/game/title_state.gd",
-		"Playing": "res://scripts/states/game/playing_state.gd",
-		"Paused": "res://scripts/states/game/paused_state.gd",
-		"GameOver": "res://scripts/states/game/game_over_state.gd",
-		"LevelComplete": "res://scripts/states/game/level_complete_state.gd",
-	}
-	for state_name in state_paths:
-		var script := load(state_paths[state_name]) as GDScript
+	var state_services := GameServices.from_tree()
+	for state_name in GAME_STATE_SCRIPTS:
+		var script := GAME_STATE_SCRIPTS[state_name] as GDScript
 		var state_node := script.new() as State
 		state_node.name = state_name
+		state_node.services = state_services
 		game_fsm.add_child(state_node)
 
 	add_child(game_fsm)
@@ -128,7 +128,7 @@ func add_score(points: int, _player_id: int = 0) -> void:
 			lives += 1
 			lives_changed.emit(lives)
 			extra_life_awarded.emit(lives)
-			GameConfig.play_sfx_named("EXTRA_LIFE")
+			GameServices.from_tree().play_sfx_named("EXTRA_LIFE")
 
 func lose_life() -> int:
 	lives = maxi(0, lives - 1)
@@ -195,25 +195,36 @@ func _get_persistence() -> GameConfigPersistence:
 		_persistence = GameConfigPersistence.new(get_keybindings_config_path())
 	return _persistence
 
-func _read_config_payload() -> Dictionary:
-	return _get_persistence().read_payload()
+func _read_config_result() -> ConfigReadResult:
+	return _get_persistence().read_result()
 
-func _write_config_payload(payload: Dictionary) -> void:
-	_get_persistence().write_payload(payload)
-
-func save_game() -> void:
-	var payload := _read_config_payload()
-	payload["settings"] = {
-		"high_score": high_score,
-		"sound_fx_volume": sound_fx_volume,
-		"music_volume": music_volume,
-		"stun_enabled_global": stun_enabled_global,
-	}
-	_write_config_payload(payload)
-	_settings_dirty = false
+func save_game() -> bool:
+	var next_high_score := high_score
+	var next_sfx_volume := sound_fx_volume
+	var next_music_volume := music_volume
+	var next_stun := stun_enabled_global
+	var ok := _get_persistence().update_payload(func(payload: Dictionary) -> void:
+		var raw_settings: Variant = payload.get("settings", null)
+		var settings: Dictionary = (raw_settings as Dictionary).duplicate(true) if raw_settings is Dictionary else {}
+		settings["high_score"] = next_high_score
+		settings["sound_fx_volume"] = next_sfx_volume
+		settings["music_volume"] = next_music_volume
+		settings["stun_enabled_global"] = next_stun
+		payload["settings"] = settings
+	)
+	if ok:
+		_settings_dirty = false
+	return ok
 
 func load_game() -> void:
-	var payload := _read_config_payload()
+	var result := _read_config_result()
+	if result.is_protected():
+		high_score = 0
+		sound_fx_volume = GameConfig.DEFAULT_SFX_VOLUME
+		music_volume = 0.35
+		stun_enabled_global = true
+		return
+	var payload := result.payload
 	var settings: Variant = payload.get("settings", null)
 	if settings is Dictionary:
 		var sd := settings as Dictionary
@@ -236,59 +247,11 @@ func load_game() -> void:
 # Input map structure (reference-compatible actions + discrete grid actions)
 # ---------------------------------------------------------------------------
 
-static func _key_event(physical: Key) -> InputEventKey:
-	var e := InputEventKey.new()
-	e.device = -1
-	e.physical_keycode = physical
-	return e
-
-static func _joy_button_event(button: JoyButton) -> InputEventJoypadButton:
-	var e := InputEventJoypadButton.new()
-	e.device = -1
-	e.button_index = button
-	return e
-
-static func _joy_axis_event(axis: JoyAxis, value: float) -> InputEventJoypadMotion:
-	var e := InputEventJoypadMotion.new()
-	e.device = -1
-	e.axis = axis
-	e.axis_value = value
-	return e
-
 static func default_events_for(action: String) -> Array:
-	match action:
-		"move_up":
-			return [_key_event(KEY_UP), _key_event(KEY_W), _joy_button_event(JOY_BUTTON_DPAD_UP), _joy_axis_event(JOY_AXIS_LEFT_Y, -1.0)]
-		"move_down":
-			return [_key_event(KEY_DOWN), _key_event(KEY_S), _joy_button_event(JOY_BUTTON_DPAD_DOWN), _joy_axis_event(JOY_AXIS_LEFT_Y, 1.0)]
-		"move_left":
-			return [_key_event(KEY_LEFT), _key_event(KEY_A), _joy_button_event(JOY_BUTTON_DPAD_LEFT), _joy_axis_event(JOY_AXIS_LEFT_X, -1.0)]
-		"move_right":
-			return [_key_event(KEY_RIGHT), _key_event(KEY_D), _joy_button_event(JOY_BUTTON_DPAD_RIGHT), _joy_axis_event(JOY_AXIS_LEFT_X, 1.0)]
-		"action_peck", "action_kick", "action_shove":  ## action_kick/action_shove: legacy aliases.
-			return [_key_event(KEY_SPACE), _key_event(KEY_Z), _key_event(KEY_X), _joy_button_event(JOY_BUTTON_A), _joy_button_event(JOY_BUTTON_X)]
-		"pause":
-			return [_key_event(KEY_P), _joy_button_event(JOY_BUTTON_START)]
-		"restart":
-			return [_key_event(KEY_R)]
-		# Reference Sopwith-compatible actions (preserved in map).
-		"pull_up":
-			return [_key_event(KEY_COMMA)]
-		"pull_down":
-			return [_key_event(KEY_SLASH)]
-		"throttle_up":
-			return [_key_event(KEY_X)]
-		"throttle_down":
-			return [_key_event(KEY_Z)]
-		"fire":
-			return [_key_event(KEY_SPACE), _joy_button_event(JOY_BUTTON_A)]
-		"bomb":
-			return [_key_event(KEY_B)]
-	return []
+	return ActionCatalog.default_events_for(action)
 
 func _ensure_default_input_actions() -> void:
-	var all_actions := RE_BINDABLE_ACTIONS + ["pause", "restart"]
-	for action in all_actions:
+	for action in ActionCatalog.all_actions():
 		if not InputMap.has_action(action):
 			InputMap.add_action(action, 0.35)
 		if InputMap.action_get_events(action).is_empty():
@@ -301,30 +264,14 @@ func _ensure_default_input_actions() -> void:
 ## Windows %APPDATA%/godot-pango/config.json,
 ## Android <OS.get_data_dir()>/godot-pango/config.json (app-private data dir).
 static func get_keybindings_config_path() -> String:
-	var base := ""
-	match OS.get_name():
-		"macOS":
-			base = OS.get_environment("HOME").path_join("Library/Application Support")
-		"Windows":
-			base = OS.get_environment("APPDATA")
-			if base == "":
-				base = OS.get_environment("HOME").path_join("AppData/Roaming")
-		"Android":
-			base = OS.get_data_dir()
-		_:
-			# Linux and other Unix-like OSes
-			var xdg := OS.get_environment("XDG_CONFIG_HOME")
-			if xdg != "":
-				base = xdg
-			else:
-				base = OS.get_environment("HOME").path_join(".config")
-	if base == "" or base == "/":
-		return ProjectSettings.globalize_path("user://" + CONFIG_FILENAME)
-	return base.path_join(CONFIG_SUBDIR).path_join(CONFIG_FILENAME)
+	return GameConfigPersistence.default_config_path()
 
 func _load_keybindings() -> void:
 	# 1) Preferred OS config JSON (unified payload shared with game settings).
-	var data := _read_config_payload()
+	var result := _read_config_result()
+	if result.is_protected():
+		return
+	var data := result.payload
 	var kb: Variant = data.get("keybindings", null)
 	if kb is Dictionary:
 		var applied := false
@@ -401,7 +348,7 @@ func rebind_action_key(action_name: String, ke: InputEventKey) -> void:
 	InputMap.action_add_event(action_name, new_ev)
 
 ## Saves keybindings into the unified OS config JSON (merged with settings).
-func save_keybindings() -> void:
+func save_keybindings() -> bool:
 	var kb: Dictionary = {}
 	for action_name in RE_BINDABLE_ACTIONS:
 		var key_arr: Array = []
@@ -411,9 +358,9 @@ func save_keybindings() -> void:
 				key_arr.append({"physical_keycode": ke.physical_keycode, "keycode": ke.keycode})
 		if not key_arr.is_empty():
 			kb[action_name] = key_arr
-	var payload := _read_config_payload()  # preserve any "settings" section
-	payload["keybindings"] = kb
-	_write_config_payload(payload)
+	return _get_persistence().update_payload(func(payload: Dictionary) -> void:
+		payload["keybindings"] = kb
+	)
 
 func reset_keybindings_to_default() -> void:
 	for action_name in RE_BINDABLE_ACTIONS:

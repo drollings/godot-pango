@@ -21,7 +21,6 @@ var slide_speed: float = GameConfig.SLIDE_SPEED_CELLS
 var frac: float = 0.0
 
 var crush_chain: int = 0
-var last_slide_crushes: int = 0
 ## Normalized damage taken: 0.0 undamaged, >= 1.0 destroyed. Raw incoming damage is
 ## divided by max_damage (block durability), so durability 2 blocks tolerate 2.0 raw.
 const CRACK_CATEGORY_SIZE := 0.2  ## Each 0.2 damage band is one crack drawing category (levels 1-5).
@@ -52,7 +51,6 @@ func setup(p_board, cell_pos: Vector2i, p_kind: int, durability: int, hatch_spaw
 	slide_speed = GameConfig.SLIDE_SPEED_CELLS
 	frac = 0.0
 	crush_chain = 0
-	last_slide_crushes = 0
 	max_damage = float(maxi(1, durability)) if p_kind == Kind.BLOCK else 1.0  ## Raw damage tolerated (durability 1 = 1.0).
 	damage = 0.0
 	crack_level = 0
@@ -66,6 +64,25 @@ func setup(p_board, cell_pos: Vector2i, p_kind: int, durability: int, hatch_spaw
 	anim_clock = 0.0
 	_build_crack_pattern()
 
+func mark_visual_active() -> void:
+	if board is GridBoard:
+		(board as GridBoard).mark_block_visual_active(self)
+
+func mark_visual_dirty() -> void:
+	if board is GridBoard:
+		(board as GridBoard).mark_visual_dirty(self)
+	else:
+		queue_redraw()
+
+func pulse_dig_flash(value: float) -> void:
+	if value > dig_flash:
+		dig_flash = value
+		mark_visual_active()
+		mark_visual_dirty()
+
+func needs_visual_tick() -> bool:
+	return not destroyed and (recoil_timer > 0.0 or dig_flash > 0.0 or hatch_locked)
+
 func _build_crack_pattern() -> void:
 	# Deterministic jagged crack polylines (in local unit [-1, 1] coordinates).
 	_crack_segs = [
@@ -77,9 +94,6 @@ func _build_crack_pattern() -> void:
 		[Vector2(-0.42, 0.12), Vector2(-0.55, -0.15), Vector2(-0.78, -0.05)],
 	]
 
-func is_diamond() -> bool:
-	return kind == Kind.DIAMOND
-
 func start_slide(dir: Vector2i, speed: float) -> void:
 	state = BlockState.SLIDING
 	slide_dir = dir
@@ -89,7 +103,7 @@ func start_slide(dir: Vector2i, speed: float) -> void:
 	crusher_reset()
 	recoil_timer = 0.0
 	hatch_locked = false
-	queue_redraw()
+	mark_visual_dirty()
 
 func crusher_reset() -> void:
 	crush_chain = 0
@@ -99,26 +113,33 @@ func apply_crack_damage(amount: float = CRACK_CATEGORY_SIZE) -> bool:
 	## if this destroys the block (damage >= 1.0, scaled by durability).
 	if state == BlockState.SHATTERED or kind != Kind.BLOCK:
 		return false
+	var before := damage
 	if amount > 0.0:
 		damage += amount / maxf(max_damage, 0.0001)
 	if damage <= 0.0:
 		crack_level = 0
 	else:
 		crack_level = clampi(int(ceil(damage / CRACK_CATEGORY_SIZE - 0.000001)), 1, 5)
+	if damage != before:
+		mark_visual_dirty()
 	return damage >= 1.0
 
 func trigger_recoil(dir: Vector2) -> void:
 	recoil_timer = 0.18
 	recoil_dir = dir
+	mark_visual_active()
+	mark_visual_dirty()
 
-func tick_visual(dt: float) -> void:
+func tick_visual(dt: float) -> bool:
+	if not needs_visual_tick():
+		return false
 	anim_clock += dt
 	if recoil_timer > 0.0:
 		recoil_timer = maxf(0.0, recoil_timer - dt)
 	if dig_flash > 0.0:
 		dig_flash = maxf(0.0, dig_flash - dt)
-	if is_hatch_spawn or dig_flash > 0.0 or recoil_timer > 0.0 or hatch_locked or state == BlockState.PUSHING:
-		queue_redraw()
+	mark_visual_dirty()
+	return needs_visual_tick()
 
 func _draw() -> void:
 	if destroyed or state == BlockState.SHATTERED or board == null:
@@ -185,9 +206,6 @@ func _draw() -> void:
 				pts.append(base_pos + (pt as Vector2) * half_ext)
 			draw_polyline(pts, Color(0.32, 0.05, 0.08, 0.9), line_w + 1.8, true)
 			draw_polyline(pts, Color("fff09d"), line_w, true)
-
-	if state == BlockState.SLIDING:
-		queue_redraw()
 
 func _draw_slide_streaks(cell_px: float) -> void:
 	var d := Vector2(slide_dir)

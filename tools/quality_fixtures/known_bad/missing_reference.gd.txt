@@ -1,0 +1,3 @@
+extends Node
+
+const MISSING := preload("res://scripts/not_a_real_script.gd")

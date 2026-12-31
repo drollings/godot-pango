@@ -21,10 +21,10 @@ func update(delta: float) -> void:
 	if not fsm.can_transition():
 		return
 	if fsm.state_elapsed >= e.patrol_duration:
-		finished.emit(&"chase")
+		finished.emit(AIStates.key_for(AIStates.State.CHASE))
 		return
 	_aggro_check_accum += delta
 	if _aggro_check_accum >= 0.5:
 		_aggro_check_accum = 0.0
 		if e.proximity_aggro_roll():
-			finished.emit(&"chase")
+			finished.emit(AIStates.key_for(AIStates.State.CHASE))

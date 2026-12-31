@@ -21,5 +21,5 @@ func update(_delta: float) -> void:
 		return
 	if fsm.state_elapsed >= e.stun_duration_total:
 		e.stun_immunity_timer = e.config.stun_cooldown
-		var next_key: StringName = &"chase" if e.should_start_in_chase() else &"patrol"
+		var next_key: StringName = AIStates.key_for(AIStates.State.CHASE) if e.should_start_in_chase() else AIStates.key_for(AIStates.State.PATROL)
 		finished.emit(next_key)

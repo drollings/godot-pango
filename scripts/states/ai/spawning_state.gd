@@ -17,5 +17,5 @@ func update(_delta: float) -> void:
 	var total: float = maxf(0.05, float(e.telegraph_total))
 	if fsm.state_elapsed >= total:
 		e.complete_spawn()
-		var next_key: StringName = &"chase" if e.should_start_in_chase() else &"patrol"
+		var next_key: StringName = AIStates.key_for(AIStates.State.CHASE) if e.should_start_in_chase() else AIStates.key_for(AIStates.State.PATROL)
 		finished.emit(next_key)

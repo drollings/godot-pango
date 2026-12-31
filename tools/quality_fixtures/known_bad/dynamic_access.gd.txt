@@ -1,0 +1,7 @@
+extends RefCounted
+
+func read_value(obj: Object) -> Variant:
+	return obj.get("value")
+
+func invoke(obj: Object) -> Variant:
+	return obj.call("run")

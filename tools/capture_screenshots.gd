@@ -261,10 +261,13 @@ func _remove_block_silent(b: GridBoard, c: Vector2i) -> void:
 		var blk: Block = b.blocks[c]
 		b.blocks.erase(c)
 		if blk != null and is_instance_valid(blk):
+			b._state.unregister_block(blk.kind)
+			b._state.unmark_visual_active(blk)
 			if blk.get_parent() != null:
 				blk.get_parent().remove_child(blk)
 			blk.queue_free()
 	b._bfs_dirty = true
+	b.notify_readout_changed()
 
 func _clear_fx() -> void:
 	var fx = root.get_node_or_null("EffectManager")

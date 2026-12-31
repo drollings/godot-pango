@@ -1,0 +1,548 @@
+{
+  "checker_sha256": "3622a073fbf4571f2825f4c8ec36307335bbe74f3932fd756869435e844cefb2",
+  "checks": {
+    "architecture_autoloads": {
+      "axis": "task_correctness",
+      "blocking": true,
+      "calibrated_blocking_ok": true,
+      "controls_clean": true,
+      "false_positive_rate": 0.0,
+      "fn": 0,
+      "fp": 0,
+      "known_bad_detected": true,
+      "precision": 1.0,
+      "recall": 1.0,
+      "tn": 2,
+      "tp": 1
+    },
+    "architecture_missing_references": {
+      "axis": "task_correctness",
+      "blocking": true,
+      "calibrated_blocking_ok": true,
+      "controls_clean": true,
+      "false_positive_rate": 0.0,
+      "fn": 0,
+      "fp": 0,
+      "known_bad_detected": true,
+      "precision": 1.0,
+      "recall": 1.0,
+      "tn": 1,
+      "tp": 1
+    },
+    "architecture_uid_sidecars": {
+      "axis": "task_correctness",
+      "blocking": true,
+      "calibrated_blocking_ok": true,
+      "controls_clean": true,
+      "false_positive_rate": 0.0,
+      "fn": 0,
+      "fp": 0,
+      "known_bad_detected": true,
+      "precision": 1.0,
+      "recall": 1.0,
+      "tn": 1,
+      "tp": 1
+    },
+    "architecture_untyped_board": {
+      "axis": "task_correctness",
+      "blocking": true,
+      "calibrated_blocking_ok": true,
+      "controls_clean": true,
+      "false_positive_rate": 0.0,
+      "fn": 0,
+      "fp": 0,
+      "known_bad_detected": true,
+      "precision": 1.0,
+      "recall": 1.0,
+      "tn": 1,
+      "tp": 1
+    },
+    "boot_log": {
+      "axis": "task_correctness",
+      "blocking": true,
+      "calibrated_blocking_ok": true,
+      "controls_clean": true,
+      "false_positive_rate": 0.0,
+      "fn": 0,
+      "fp": 0,
+      "known_bad_detected": true,
+      "precision": 1.0,
+      "recall": 1.0,
+      "tn": 2,
+      "tp": 1
+    },
+    "complexity": {
+      "axis": "producer_confidence",
+      "blocking": true,
+      "calibrated_blocking_ok": true,
+      "controls_clean": true,
+      "false_positive_rate": 0.0,
+      "fn": 0,
+      "fp": 0,
+      "known_bad_detected": true,
+      "precision": 1.0,
+      "recall": 1.0,
+      "tn": 2,
+      "tp": 1
+    },
+    "config_safety": {
+      "axis": "task_correctness",
+      "blocking": true,
+      "calibrated_blocking_ok": true,
+      "controls_clean": true,
+      "false_positive_rate": 0.0,
+      "fn": 0,
+      "fp": 0,
+      "known_bad_detected": true,
+      "precision": 1.0,
+      "recall": 1.0,
+      "tn": 2,
+      "tp": 1
+    },
+    "duplication": {
+      "axis": "producer_confidence",
+      "blocking": true,
+      "calibrated_blocking_ok": true,
+      "controls_clean": true,
+      "false_positive_rate": 0.0,
+      "fn": 0,
+      "fp": 0,
+      "known_bad_detected": true,
+      "precision": 1.0,
+      "recall": 1.0,
+      "tn": 2,
+      "tp": 1
+    },
+    "dynamic_access": {
+      "axis": "producer_confidence",
+      "blocking": true,
+      "calibrated_blocking_ok": true,
+      "controls_clean": true,
+      "false_positive_rate": 0.0,
+      "fn": 0,
+      "fp": 0,
+      "known_bad_detected": true,
+      "precision": 1.0,
+      "recall": 1.0,
+      "tn": 2,
+      "tp": 1
+    },
+    "file_length": {
+      "axis": "producer_confidence",
+      "blocking": true,
+      "calibrated_blocking_ok": true,
+      "controls_clean": true,
+      "false_positive_rate": 0.0,
+      "fn": 0,
+      "fp": 0,
+      "known_bad_detected": true,
+      "precision": 1.0,
+      "recall": 1.0,
+      "tn": 2,
+      "tp": 1
+    },
+    "function_length": {
+      "axis": "producer_confidence",
+      "blocking": true,
+      "calibrated_blocking_ok": true,
+      "controls_clean": true,
+      "false_positive_rate": 0.0,
+      "fn": 0,
+      "fp": 0,
+      "known_bad_detected": true,
+      "precision": 1.0,
+      "recall": 1.0,
+      "tn": 2,
+      "tp": 1
+    },
+    "layout_safety": {
+      "axis": "task_correctness",
+      "blocking": true,
+      "calibrated_blocking_ok": true,
+      "controls_clean": true,
+      "false_positive_rate": 0.0,
+      "fn": 0,
+      "fp": 0,
+      "known_bad_detected": true,
+      "precision": 1.0,
+      "recall": 1.0,
+      "tn": 2,
+      "tp": 1
+    }
+  },
+  "control_cases": [
+    {
+      "check": "boot_log",
+      "expected_fire": false,
+      "fired": false,
+      "name": "production_tree:boot_log"
+    },
+    {
+      "check": "dynamic_access",
+      "expected_fire": false,
+      "fired": false,
+      "name": "production_tree:dynamic_access"
+    },
+    {
+      "check": "file_length",
+      "expected_fire": false,
+      "fired": false,
+      "name": "production_tree:file_length"
+    },
+    {
+      "check": "function_length",
+      "expected_fire": false,
+      "fired": false,
+      "name": "production_tree:function_length"
+    },
+    {
+      "check": "complexity",
+      "expected_fire": false,
+      "fired": false,
+      "name": "production_tree:complexity"
+    },
+    {
+      "check": "duplication",
+      "expected_fire": false,
+      "fired": false,
+      "name": "production_tree:duplication"
+    },
+    {
+      "check": "architecture_autoloads",
+      "expected_fire": false,
+      "fired": false,
+      "name": "production_tree:architecture_autoloads"
+    },
+    {
+      "check": "architecture_untyped_board",
+      "expected_fire": false,
+      "fired": false,
+      "name": "production_tree:architecture_untyped_board"
+    },
+    {
+      "check": "architecture_missing_references",
+      "expected_fire": false,
+      "fired": false,
+      "name": "production_tree:architecture_missing_references"
+    },
+    {
+      "check": "architecture_uid_sidecars",
+      "expected_fire": false,
+      "fired": false,
+      "name": "production_tree:architecture_uid_sidecars"
+    },
+    {
+      "check": "config_safety",
+      "expected_fire": false,
+      "fired": false,
+      "name": "production_tree:config_safety"
+    },
+    {
+      "check": "layout_safety",
+      "expected_fire": false,
+      "fired": false,
+      "name": "production_tree:layout_safety"
+    },
+    {
+      "check": "dynamic_access",
+      "expected_fire": false,
+      "fired": false,
+      "name": "approved_small_modules:dynamic_access"
+    },
+    {
+      "check": "file_length",
+      "expected_fire": false,
+      "fired": false,
+      "name": "approved_small_modules:file_length"
+    },
+    {
+      "check": "function_length",
+      "expected_fire": false,
+      "fired": false,
+      "name": "approved_small_modules:function_length"
+    },
+    {
+      "check": "complexity",
+      "expected_fire": false,
+      "fired": false,
+      "name": "approved_small_modules:complexity"
+    },
+    {
+      "check": "duplication",
+      "expected_fire": false,
+      "fired": false,
+      "name": "approved_small_modules:duplication"
+    },
+    {
+      "check": "architecture_autoloads",
+      "expected_fire": false,
+      "fired": false,
+      "name": "approved_small_modules:architecture_autoloads"
+    },
+    {
+      "check": "boot_log",
+      "expected_fire": false,
+      "fired": false,
+      "name": "control_fixture:clean_boot_log"
+    },
+    {
+      "check": "config_safety",
+      "expected_fire": false,
+      "fired": false,
+      "name": "control_fixture:valid_config"
+    },
+    {
+      "check": "layout_safety",
+      "expected_fire": false,
+      "fired": false,
+      "name": "control_fixture:valid_layout"
+    }
+  ],
+  "corpus": {
+    "controls": 21,
+    "controls_all_clean": true,
+    "known_bad": 12,
+    "known_bad_all_detected": true
+  },
+  "gameplay_calibration": {
+    "chew_precision": 1.0,
+    "chew_recall": 1.0,
+    "control_group_ok": true,
+    "exists": true,
+    "must_not_fire_control_ok": true,
+    "ok": true,
+    "path": "tools/golden/calibration_report.json"
+  },
+  "known_bad_cases": [
+    {
+      "check": "dynamic_access",
+      "expected_fire": true,
+      "fired": true,
+      "fixture": "tools/quality_fixtures/known_bad/dynamic_access.gd.txt",
+      "name": "known_bad:dynamic_access"
+    },
+    {
+      "check": "architecture_autoloads",
+      "expected_fire": true,
+      "fired": true,
+      "fixture": "tools/quality_fixtures/known_bad/bare_autoload.gd.txt",
+      "name": "known_bad:bare_autoload"
+    },
+    {
+      "check": "architecture_untyped_board",
+      "expected_fire": true,
+      "fired": true,
+      "fixture": "tools/quality_fixtures/known_bad/untyped_board.gd.txt",
+      "name": "known_bad:untyped_board"
+    },
+    {
+      "check": "architecture_missing_references",
+      "expected_fire": true,
+      "fired": true,
+      "fixture": "tools/quality_fixtures/known_bad/missing_reference.gd.txt",
+      "name": "known_bad:missing_reference"
+    },
+    {
+      "check": "file_length",
+      "expected_fire": true,
+      "fired": true,
+      "fixture": "tools/quality_fixtures/known_bad/long_file.gd.txt",
+      "name": "known_bad:long_file"
+    },
+    {
+      "check": "function_length",
+      "expected_fire": true,
+      "fired": true,
+      "fixture": "tools/quality_fixtures/known_bad/long_function.gd.txt",
+      "name": "known_bad:long_function"
+    },
+    {
+      "check": "complexity",
+      "expected_fire": true,
+      "fired": true,
+      "fixture": "tools/quality_fixtures/known_bad/high_complexity.gd.txt",
+      "name": "known_bad:high_complexity"
+    },
+    {
+      "check": "duplication",
+      "expected_fire": true,
+      "fired": true,
+      "fixture": "tools/quality_fixtures/known_bad/duplicate_a.gd.txt",
+      "name": "known_bad:duplicate_pair"
+    },
+    {
+      "check": "config_safety",
+      "expected_fire": true,
+      "fired": true,
+      "fixture": "tools/quality_fixtures/known_bad/future_config.json",
+      "name": "known_bad:future_config"
+    },
+    {
+      "check": "layout_safety",
+      "expected_fire": true,
+      "fired": true,
+      "fixture": "tools/quality_fixtures/known_bad/invalid_layout.txt",
+      "name": "known_bad:invalid_layout"
+    },
+    {
+      "check": "boot_log",
+      "expected_fire": true,
+      "fired": true,
+      "fixture": "tools/quality_fixtures/known_bad/broken_boot.log.txt",
+      "name": "known_bad:broken_boot_log"
+    },
+    {
+      "check": "architecture_uid_sidecars",
+      "expected_fire": true,
+      "fired": true,
+      "fixture": "generated:missing_uid.gd",
+      "name": "known_bad:missing_uid_sidecar"
+    }
+  ],
+  "performance": {
+    "advisory_reason": "Wall-clock measurements vary with host load; kept advisory/report-only after calibration.",
+    "baseline_max_us_per_tick": 186.3,
+    "baseline_median_us_per_tick": 164.4,
+    "baseline_p95_us_per_tick": 186.3,
+    "baseline_runs_us_per_tick": [
+      161.0,
+      168.1,
+      164.4,
+      186.3,
+      163.5
+    ],
+    "blocking": false,
+    "calibrated_ok": true,
+    "control_false_positive_rate": 0.0,
+    "deterministic_counters": {
+      "blocking": true,
+      "calibrated_blocking_ok": true,
+      "error": "",
+      "fired": false,
+      "noop_idle_ok": true,
+      "round1_idle_scan_ok": true,
+      "scenarios": {
+        "multi_slide": {
+          "active_blocks": 2,
+          "bfs_recomputes": 0,
+          "blocks": 3,
+          "diamonds": 0,
+          "full_block_scans": 0,
+          "full_enemy_scans": 0,
+          "resolution_scans": 0,
+          "ticks": 120,
+          "timing_samples": 120,
+          "total_us": 5458,
+          "us_per_tick": 45.5
+        },
+        "noop_idle": {
+          "active_blocks": 0,
+          "bfs_recomputes": 0,
+          "blocks": 1,
+          "diamonds": 1,
+          "full_block_scans": 0,
+          "full_enemy_scans": 0,
+          "resolution_scans": 0,
+          "ticks": 30,
+          "timing_samples": 30,
+          "total_us": 513,
+          "us_per_tick": 17.1
+        },
+        "round14_crowded": {
+          "active_blocks": 0,
+          "bfs_recomputes": 2,
+          "blocks": 58,
+          "diamonds": 3,
+          "full_block_scans": 0,
+          "full_enemy_scans": 0,
+          "resolution_scans": 0,
+          "ticks": 600,
+          "timing_samples": 600,
+          "total_us": 146636,
+          "us_per_tick": 244.4
+        },
+        "round1_effects": {
+          "active_blocks": 0,
+          "bfs_recomputes": 4,
+          "blocks": 68,
+          "diamonds": 3,
+          "full_block_scans": 0,
+          "full_enemy_scans": 0,
+          "resolution_scans": 0,
+          "ticks": 600,
+          "timing_samples": 600,
+          "total_us": 88110,
+          "us_per_tick": 146.8
+        },
+        "round1_idle": {
+          "active_blocks": 0,
+          "bfs_recomputes": 3,
+          "blocks": 68,
+          "diamonds": 3,
+          "full_block_scans": 0,
+          "full_enemy_scans": 0,
+          "resolution_scans": 0,
+          "ticks": 600,
+          "timing_samples": 600,
+          "total_us": 112007,
+          "us_per_tick": 186.7
+        },
+        "round6_angry": {
+          "active_blocks": 0,
+          "bfs_recomputes": 1,
+          "blocks": 72,
+          "diamonds": 3,
+          "full_block_scans": 0,
+          "full_enemy_scans": 0,
+          "resolution_scans": 0,
+          "ticks": 600,
+          "timing_samples": 600,
+          "total_us": 105525,
+          "us_per_tick": 175.9
+        }
+      }
+    },
+    "errors": [],
+    "regression_detection_rate": 1.0,
+    "regression_fixture_runs_us_per_tick": [
+      1406.1,
+      1357.5,
+      1301.1
+    ],
+    "threshold_us_per_tick": 372.6
+  },
+  "rules": {
+    "baseline_profile_runs": 5,
+    "complexity_threshold": 120,
+    "duplication_exclusions": {
+      "entities/enemy.gd": "shared GridMover/view/service public property forwarding wrappers",
+      "entities/player.gd": "shared GridMover/view/service public property forwarding wrappers",
+      "game_config.gd": "compatibility facade forwarding tuning/palette/drawing aliases and delegates",
+      "grid/board_event_bus.gd": "board event signal declarations mirror GridBoard compatibility signals",
+      "grid/game_system_base.gd": "shared typed state forwarding properties and system wrappers",
+      "grid_board.gd": "grid lifecycle facade forwarding public board/system APIs"
+    },
+    "duplication_max_windows": 3,
+    "duplication_window": 10,
+    "dynamic_access_allowlist": [
+      "game_config.gd",
+      "game_config_persistence.gd",
+      "game_drawing.gd",
+      "game_manager.gd",
+      "game_services.gd",
+      "grid_board.gd",
+      "level_complete.gd",
+      "main.gd",
+      "pause_menu.gd",
+      "sound_manager.gd",
+      "title_screen.gd",
+      "ui.gd",
+      "ui_kit.gd",
+      "utils.gd"
+    ],
+    "file_length_threshold": 900,
+    "function_length_threshold": 260,
+    "regression_profile_runs": 3
+  },
+  "schema_version": 1
+}

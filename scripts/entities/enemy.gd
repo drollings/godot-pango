@@ -7,20 +7,46 @@ extends Node2D
 ## - Smart corridor BFS chase bias, random intersection turns, vibration stun,
 ##   and two-layer anti-softlock escape (block digging + reachable-pad relocation).
 
-enum State { SPAWNING, PATROL, CHASE, STUNNED }
-enum View { SIDE, FRONT, BACK }
+const State = AIStates.State
+const View = ObliqueView.View
 
 var board = null
 var config: LevelConfig = null
+var services: GameServices = null
 var fsm: AIStateMachine = null
 var rng := RandomNumberGenerator.new()
 
-var cell: Vector2i = Vector2i.ZERO
-var from_cell: Vector2i = Vector2i.ZERO
-var to_cell: Vector2i = Vector2i.ZERO
-var move_t: float = 0.0
-var moving: bool = false
-var move_dir: Vector2i = Vector2i.ZERO
+var mover: GridMover = GridMover.new()
+var cell: Vector2i:
+	get:
+		return mover.cell
+	set(value):
+		mover.cell = value
+var from_cell: Vector2i:
+	get:
+		return mover.from_cell
+	set(value):
+		mover.from_cell = value
+var to_cell: Vector2i:
+	get:
+		return mover.to_cell
+	set(value):
+		mover.to_cell = value
+var move_t: float:
+	get:
+		return mover.move_t
+	set(value):
+		mover.move_t = value
+var moving: bool:
+	get:
+		return mover.moving
+	set(value):
+		mover.moving = value
+var move_dir: Vector2i:
+	get:
+		return mover.move_dir
+	set(value):
+		mover.move_dir = value
 var last_move_dir: Vector2i = Vector2i.DOWN
 var pos: Vector2 = Vector2.ZERO
 var facing: Vector2i = Vector2i.DOWN
@@ -61,7 +87,8 @@ var _initial_facing_set: bool = false
 
 func setup(p_board, spawn_cell: Vector2i, cfg: LevelConfig, seed_value: int, p_spawn_index: int, initial_telegraph: float, from_hatch_block = null) -> void:
 	board = p_board
-	angry = board != null and bool(board.get("bees_angry"))  # shared hive anger state
+	services = p_board.services if p_board != null else null
+	angry = board != null and bool(board.bees_angry)  # shared hive anger state
 	config = cfg
 	cell = spawn_cell
 	from_cell = spawn_cell
@@ -80,7 +107,17 @@ func setup(p_board, spawn_cell: Vector2i, cfg: LevelConfig, seed_value: int, p_s
 	_build_fsm()
 	if board != null:
 		position = board.pos_cells_to_local(pos)
-	queue_redraw()
+	mark_visual_dirty()
+
+func _play_sfx(event_name: String, overrides: Dictionary = {}) -> void:
+	if services != null:
+		services.play_sfx_named(event_name, overrides)
+
+func mark_visual_dirty() -> void:
+	if board is GridBoard:
+		(board as GridBoard).mark_visual_dirty(self)
+	else:
+		queue_redraw()
 
 func _assign_body_color() -> void:
 	if config == null:
@@ -96,30 +133,24 @@ func _build_fsm() -> void:
 	fsm = AIStateMachine.new()
 	fsm.name = "EnemyFSM"
 	fsm.self_driven = false
-	for key in AIStates.ORDER:
-		var script := load(AIStates.SCRIPTS[key]) as GDScript
-		var st := script.new() as State
+	for key in AIStates.order():
+		var st := AIStates.script_for(key).new() as State
 		st.name = String(key).capitalize()
 		fsm.add_child(st)
 	if not fsm.state_changed.is_connected(_on_fsm_state_changed):
 		fsm.state_changed.connect(_on_fsm_state_changed)
 	add_child(fsm)
 	fsm.set_ai_controller(self)
-	fsm.initialize(&"spawning")
+	fsm.initialize(AIStates.key_for(AIStates.State.SPAWNING))
 	_sync_state_enum()
 
 func _on_fsm_state_changed(_current_state: State) -> void:
 	_sync_state_enum()
-	queue_redraw()
+	mark_visual_dirty()
 
 func reset_to_spawn(p_cell: Vector2i, telegraph: float) -> void:
-	cell = p_cell
-	from_cell = p_cell
-	to_cell = p_cell
+	mover.reset(p_cell)
 	pos = Vector2(p_cell)
-	move_t = 0.0
-	moving = false
-	move_dir = Vector2i.ZERO
 	dig_timer = 0.0
 	dig_target_cell = Vector2i(-1, -1)
 	trapped_timer = 0.0
@@ -133,22 +164,27 @@ func reset_to_spawn(p_cell: Vector2i, telegraph: float) -> void:
 	anim_clock = 0.0
 	walk_phase = 0.0
 	_assign_body_color()
-	angry = board != null and bool(board.get("bees_angry"))  # sync with shared hive state (cleared on respawn)
+	angry = board != null and bool(board.bees_angry)  # sync with shared hive state (cleared on respawn)
 	chew_cooldown = 0.0
 	no_path_timer = 0.0
+	if origin_block != null and is_instance_valid(origin_block) and not origin_block.destroyed:
+		origin_block.hatch_locked = false
+		origin_block.hatch_progress = 0.0
+		origin_block.mark_visual_dirty()
 	origin_block = null
 	telegraph_duration = maxf(0.05, telegraph)
 	telegraph_total = telegraph_duration
 	if fsm != null:
-		if fsm.current_key == &"spawning":
+		var spawning_key := AIStates.key_for(AIStates.State.SPAWNING)
+		if fsm.current_key == spawning_key:
 			fsm.state_elapsed = 0.0
 			fsm.current_state.enter()
 		else:
-			fsm.transition_to(&"spawning")
+			fsm.transition_to(spawning_key)
 	_sync_state_enum()
 	if board != null:
 		position = board.pos_cells_to_local(pos)
-	queue_redraw()
+	mark_visual_dirty()
 
 func _sync_state_enum() -> void:
 	if fsm == null:
@@ -158,6 +194,8 @@ func _sync_state_enum() -> void:
 		state = idx
 	else:
 		push_error("Enemy._sync_state_enum: unknown FSM state '%s'" % String(fsm.current_key))
+	if board is GridBoard:
+		(board as GridBoard).set_enemy_stunned(self, state == State.STUNNED and not dead)
 
 func get_state_name() -> String:
 	return State.keys()[state]
@@ -195,7 +233,7 @@ func step_sim(dt: float) -> void:
 		if knockback_timer <= 0.0:
 			pos = kb_to
 		position = board.pos_cells_to_local(pos)
-		queue_redraw()
+		mark_visual_dirty()
 		return
 
 	# Digging pause: enemy chews an adjacent BLOCK open (never targets WALL/diamond).
@@ -204,7 +242,7 @@ func step_sim(dt: float) -> void:
 		if board.blocks.has(dig_target_cell):
 			var blk = board.blocks[dig_target_cell]
 			if is_instance_valid(blk) and not blk.destroyed:
-				blk.dig_flash = maxf(float(blk.dig_flash), 0.2)
+				blk.pulse_dig_flash(0.2)
 		if dig_timer <= 0.0:
 			dig_timer = 0.0
 			var broke := false
@@ -217,14 +255,14 @@ func step_sim(dt: float) -> void:
 						board.shatter_block_at(dig_target_cell, "enemy_dig", false)
 						broke = true
 					else:
-						blk.queue_redraw()
-						GameConfig.play_sfx_named("CRACK", {"volume_db": -5.0, "pitch": 0.75})
+						blk.mark_visual_dirty()
+						_play_sfx("CRACK", {"volume_db": -5.0, "pitch": 0.75})
 			dig_target_cell = Vector2i(-1, -1)
 			trapped_timer = 0.0
 			if broke:
 				unstuck_timer = 0.0
 		position = board.pos_cells_to_local(pos)
-		queue_redraw()
+		mark_visual_dirty()
 		return
 
 	# Tick AI state machine (state scripts govern mode transitions & timers).
@@ -238,14 +276,17 @@ func step_sim(dt: float) -> void:
 		State.SPAWNING:
 			if origin_block != null and is_instance_valid(origin_block) and not origin_block.destroyed:
 				origin_block.hatch_progress = clampf(1.0 - get_state_time_left() / maxf(telegraph_total, 0.01), 0.0, 1.0)
-				origin_block.queue_redraw()
+				origin_block.mark_visual_dirty()
 
 	if fsm.can_move:
 		_advance_movement(dt)
 
 	# Player contact check is handled centrally by GridBoard after all entities move.
 	position = board.pos_cells_to_local(pos)
-	queue_redraw()
+	if state != State.SPAWNING and board.has_block_at(Vector2i(roundi(pos.x), roundi(pos.y))):
+		if board is GridBoard:
+			(board as GridBoard).note_overlap_candidate()
+	mark_visual_dirty()
 
 ## Bees anger when they cannot find a path to the player for a sustained period
 ## (sealed off by blocks/walls). Bees with a path (or stunned/spawning) never do.
@@ -341,7 +382,7 @@ func _advance_movement(dt: float) -> void:
 				# madness (20% at madness 1 ... guaranteed at BEE_MAX_MADNESS).
 				if state == State.CHASE and chew_cooldown <= 0.0:
 					var to_p := _dir_toward_player()
-					var madness := maxi(1, int(board.get("bee_madness")))
+					var madness := maxi(1, int(board.bee_madness))
 					if to_p != Vector2i.ZERO and to_p != facing and _is_chewable_block(cell + to_p) and _should_chew_front(cell + to_p):
 						if madness >= GameConfig.BEE_MAX_MADNESS or board.rng.randf() < clampf(float(madness) * 0.2, 0.0, 1.0):
 							facing = to_p
@@ -356,26 +397,14 @@ func _advance_movement(dt: float) -> void:
 			var chosen := _choose_next_dir()
 			if chosen == Vector2i.ZERO:
 				break
-			from_cell = cell
-			to_cell = cell + chosen
-			move_t = 0.0
-			moving = true
-			move_dir = chosen
+			mover.begin_step(chosen)
 			facing = chosen
 			last_move_dir = chosen
-		var avail := 1.0 - move_t
-		var step_amt := minf(budget, avail)
-		move_t += step_amt
+		var step_amt := minf(budget, mover.remaining())
 		budget -= step_amt
 		walk_phase += step_amt * TAU
-		pos = Vector2(from_cell) + Vector2(move_dir) * move_t
-		if move_t >= 0.99999:
-			pos = Vector2(to_cell)
-			cell = to_cell
-			from_cell = to_cell
-			moving = false
-			move_t = 0.0
-			move_dir = Vector2i.ZERO
+		mover.advance_by(step_amt)
+		pos = mover.pos_for()
 
 	if cell != old_cell:
 		trapped_timer = 0.0
@@ -482,10 +511,10 @@ func apply_knockback_to(dest_cell: Vector2i, duration: float = 0.14) -> void:
 	to_cell = dest_cell
 	moving = false
 	move_t = 0.0
-	queue_redraw()
+	mark_visual_dirty()
 
 func apply_stun(duration: float, ignore_immunity: bool = false) -> bool:
-	if dead or fsm == null or fsm.current_key == &"spawning":
+	if dead or fsm == null or fsm.current_key == AIStates.key_for(AIStates.State.SPAWNING):
 		return false
 	if not ignore_immunity and stun_immunity_timer > 0.0:
 		return false
@@ -493,13 +522,14 @@ func apply_stun(duration: float, ignore_immunity: bool = false) -> bool:
 	dig_timer = 0.0
 	dig_target_cell = Vector2i(-1, -1)
 	trapped_timer = 0.0
-	if fsm.current_key == &"stunned":
+	var stunned_key := AIStates.key_for(AIStates.State.STUNNED)
+	if fsm.current_key == stunned_key:
 		stun_duration_total = pending_stun_duration
 		fsm.state_elapsed = 0.0
 	else:
-		fsm.transition_to(&"stunned")
+		fsm.transition_to(stunned_key)
 	_sync_state_enum()
-	queue_redraw()
+	mark_visual_dirty()
 	return state == State.STUNNED
 
 func complete_spawn() -> void:
@@ -522,9 +552,9 @@ func complete_spawn() -> void:
 	home_cell = cell
 	if board.has_method("spawn_puff_at_cell"):
 		board.spawn_puff_at_cell(cell, GameConfig.COLOR_BLOCK_SHARD)
-	GameConfig.play_sfx_named("SHATTER", {"volume_db": -6.0, "pitch": 1.45})
+	_play_sfx("SHATTER", {"volume_db": -6.0, "pitch": 1.45})
 	_sync_state_enum()
-	queue_redraw()
+	mark_visual_dirty()
 
 ## One chew bite on the block at `target` (always the cell directly ahead):
 ## round-scaled normalized damage, short cooldown, recoil + crack flash. Bees
@@ -533,14 +563,14 @@ func _deal_chew_damage(target: Vector2i) -> void:
 	chew_cooldown = GameConfig.CHEW_COOLDOWN
 	facing = target - cell
 	var blk: Block = board.blocks[target]
-	blk.dig_flash = maxf(float(blk.dig_flash), 0.25)
+	blk.pulse_dig_flash(0.25)
 	blk.trigger_recoil(Vector2(facing))
-	GameConfig.play_sfx_named("CRACK", {"volume_db": -4.0, "pitch": 0.8})
+	_play_sfx("CRACK", {"volume_db": -4.0, "pitch": 0.8})
 	var chew_damage: float = config.get_chew_damage() if config != null else GameConfig.chew_damage_for_round(1)
 	if blk.apply_crack_damage(chew_damage):
 		board.shatter_block_at(target, "enemy_chew", false)  # bees stay angry even when it breaks
 	else:
-		blk.queue_redraw()
+		blk.mark_visual_dirty()
 
 func _start_dig() -> void:
 	var best_cell := Vector2i(-1, -1)
@@ -550,7 +580,7 @@ func _start_dig() -> void:
 		var bc: Vector2i = cell + d
 		if board.blocks.has(bc):
 			var blk = board.blocks[bc]
-			if is_instance_valid(blk) and not blk.destroyed and int(blk.kind) == 2 and not blk.hatch_locked:
+			if is_instance_valid(blk) and not blk.destroyed and int(blk.kind) == Block.Kind.BLOCK and not blk.hatch_locked:
 				var dist := absi(bc.x - p_cell.x) + absi(bc.y - p_cell.y)
 				if dist < best_d:
 					best_d = dist
@@ -560,7 +590,7 @@ func _start_dig() -> void:
 		dig_timer = GameConfig.ENEMY_DIG_TELEGRAPH
 		facing = best_cell - cell
 		trapped_timer = 0.0
-		GameConfig.play_sfx_named("CRACK", {"volume_db": -5.0, "pitch": 0.75})
+		_play_sfx("CRACK", {"volume_db": -5.0, "pitch": 0.75})
 
 func relocate_to_reachable_cell() -> void:
 	if board == null:
@@ -570,20 +600,15 @@ func relocate_to_reachable_cell() -> void:
 		return
 	if board.has_method("spawn_puff_at_cell"):
 		board.spawn_puff_at_cell(cell, Color(1.0, 0.5, 0.5))
-	cell = target
-	from_cell = target
-	to_cell = target
+	mover.reset(target)
 	pos = Vector2(target)
-	moving = false
-	move_t = 0.0
-	move_dir = Vector2i.ZERO
 	trapped_timer = 0.0
 	unstuck_timer = 0.0
 	if board.has_method("spawn_puff_at_cell"):
 		board.spawn_puff_at_cell(cell, Color(1.0, 0.7, 0.4))
 	# Brief stun on arrival gives player fair reaction time.
 	pending_stun_duration = 0.85
-	fsm.transition_to(&"stunned")
+	fsm.transition_to(AIStates.key_for(AIStates.State.STUNNED))
 	_sync_state_enum()
 
 func can_be_crushed() -> bool:
@@ -595,6 +620,8 @@ func crush() -> bool:
 	dead = true
 	moving = false
 	visible = false
+	if board is GridBoard:
+		(board as GridBoard).set_enemy_stunned(self, false)
 	return true
 
 # ---------------------------------------------------------------------------
@@ -602,14 +629,10 @@ func crush() -> bool:
 # ---------------------------------------------------------------------------
 
 func get_view_mode() -> int:
-	if facing.y < 0:
-		return View.BACK
-	if facing.y > 0:
-		return View.FRONT
-	return View.SIDE
+	return ObliqueView.mode_for(facing)
 
 func get_view_name() -> String:
-	return View.keys()[get_view_mode()]
+	return ObliqueView.name_for(facing)
 
 var _renderer: EnemyRenderer = null  ## Bee rendering subsystem (drawn from _draw).
 

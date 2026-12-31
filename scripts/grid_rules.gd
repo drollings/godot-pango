@@ -1,20 +1,22 @@
 class_name GridRules
 extends RefCounted
 
-## Pure grid predicates: wall-section classification, wall-shake wave math,
-## and diamond-run queries. State lives on GridBoard; this helper only
-## classifies cells and computes offsets/runs from it.
+## Pure grid predicates over MatchState: wall-section classification, wall-shake
+## wave math, and diamond-run queries.
 
-var board = null  ## Owning GridBoard (untyped to avoid a cyclic class reference).
+var state: MatchState = null
+
+func configure(p_state: MatchState) -> void:
+	state = p_state
 
 func is_diamond_cell(c: Vector2i) -> bool:
-	return board.has_block_at(c) and int((board.blocks[c] as Block).kind) == Block.Kind.DIAMOND
+	return state.is_diamond_cell(c)
 
 func get_longest_diamond_run() -> int:
 	var best := 0
 	var visited_h: Dictionary = {}
 	var visited_v: Dictionary = {}
-	for k in board.blocks.keys():
+	for k in state.blocks.keys():
 		var c: Vector2i = k
 		if not is_diamond_cell(c):
 			continue
@@ -38,70 +40,71 @@ func get_longest_diamond_run() -> int:
 
 func wall_side_of(cell: Vector2i) -> int:
 	if cell.y == 0:
-		return board.WALL_SIDE_TOP
-	if cell.y == board.height - 1:
-		return board.WALL_SIDE_BOTTOM
+		return MatchState.WALL_SIDE_TOP
+	if cell.y == state.height - 1:
+		return MatchState.WALL_SIDE_BOTTOM
 	if cell.x == 0:
-		return board.WALL_SIDE_LEFT
-	if cell.x == board.width - 1:
-		return board.WALL_SIDE_RIGHT
+		return MatchState.WALL_SIDE_LEFT
+	if cell.x == state.width - 1:
+		return MatchState.WALL_SIDE_RIGHT
 	return -1
 
 func cell_on_wall_side(cell: Vector2i, side: int) -> bool:
 	match side:
-		board.WALL_SIDE_TOP:
+		MatchState.WALL_SIDE_TOP:
 			return cell.y == 0
-		board.WALL_SIDE_BOTTOM:
-			return cell.y == board.height - 1
-		board.WALL_SIDE_LEFT:
+		MatchState.WALL_SIDE_BOTTOM:
+			return cell.y == state.height - 1
+		MatchState.WALL_SIDE_LEFT:
 			return cell.x == 0
-		board.WALL_SIDE_RIGHT:
-			return cell.x == board.width - 1
+		MatchState.WALL_SIDE_RIGHT:
+			return cell.x == state.width - 1
 	return false
 
 func is_in_same_wall_run(cell: Vector2i) -> bool:
-	if cell == board._wall_shake_origin:
+	var origin := state.wall_shake_origin
+	if cell == origin:
 		return true
-	if cell.y == board._wall_shake_origin.y:
-		var step_x := signi(cell.x - board._wall_shake_origin.x)
-		var c: Vector2i = board._wall_shake_origin
+	if cell.y == origin.y:
+		var step_x := signi(cell.x - origin.x)
+		var c: Vector2i = origin
 		while c.x != cell.x:
 			c.x += step_x
-			if not board.is_in_bounds(c) or board._walls[c.y * board.width + c.x] != 1:
+			if not state.is_in_bounds(c) or state.walls[c.y * state.width + c.x] != 1:
 				return false
 		return true
-	if cell.x == board._wall_shake_origin.x:
-		var step_y := signi(cell.y - board._wall_shake_origin.y)
-		var c2: Vector2i = board._wall_shake_origin
+	if cell.x == origin.x:
+		var step_y := signi(cell.y - origin.y)
+		var c2: Vector2i = origin
 		while c2.y != cell.y:
 			c2.y += step_y
-			if not board.is_in_bounds(c2) or board._walls[c2.y * board.width + c2.x] != 1:
+			if not state.is_in_bounds(c2) or state.walls[c2.y * state.width + c2.x] != 1:
 				return false
 		return true
 	return false
 
 func wall_shake_offset(cell: Vector2i) -> Vector2:
-	if board._wall_shake_time_left <= 0.0:
+	if state.wall_shake_time_left <= 0.0:
 		return Vector2.ZERO
-	var env := clampf(board._wall_shake_time_left / GameConfig.WALL_SHAKE_DURATION, 0.0, 1.0)
-	if board._wall_shake_side >= 0:
-		if not cell_on_wall_side(cell, board._wall_shake_side):
+	var env := clampf(state.wall_shake_time_left / GameTuning.WALL_SHAKE_DURATION, 0.0, 1.0)
+	var origin := state.wall_shake_origin
+	var side := state.wall_shake_side
+	if side >= 0:
+		if not cell_on_wall_side(cell, side):
 			return Vector2.ZERO
-		var along := absi(cell.x - board._wall_shake_origin.x) if (board._wall_shake_side == board.WALL_SIDE_TOP or board._wall_shake_side == board.WALL_SIDE_BOTTOM) else absi(cell.y - board._wall_shake_origin.y)
+		var along := absi(cell.x - origin.x) if (side == MatchState.WALL_SIDE_TOP or side == MatchState.WALL_SIDE_BOTTOM) else absi(cell.y - origin.y)
 		var normal := Vector2(0, -1)
-		match board._wall_shake_side:
-			board.WALL_SIDE_BOTTOM:
+		match side:
+			MatchState.WALL_SIDE_BOTTOM:
 				normal = Vector2(0, 1)
-			board.WALL_SIDE_LEFT:
+			MatchState.WALL_SIDE_LEFT:
 				normal = Vector2(-1, 0)
-			board.WALL_SIDE_RIGHT:
+			MatchState.WALL_SIDE_RIGHT:
 				normal = Vector2(1, 0)
-		return normal * sin(board._wall_shake_elapsed * 30.0 - float(along) * 2.6) * 6.0 * env
-	# Interior wall impact: shake only the contiguous wall run through the origin.
+		return normal * sin(state.wall_shake_elapsed * 30.0 - float(along) * 2.6) * 6.0 * env
 	if not is_in_same_wall_run(cell):
 		return Vector2.ZERO
-	var delta := Vector2(cell - board._wall_shake_origin)
+	var delta := Vector2(cell - origin)
 	var dist := delta.length()
 	var dirv := delta / dist if dist > 0.01 else Vector2(1, 0)
-	return dirv * sin(board._wall_shake_elapsed * 30.0 - dist * 2.6) * 6.0 * env
-
+	return dirv * sin(state.wall_shake_elapsed * 30.0 - dist * 2.6) * 6.0 * env

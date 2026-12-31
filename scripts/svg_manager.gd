@@ -12,6 +12,7 @@ const KNOWN_SPRITES := [
 ]
 
 func _ready() -> void:
+	GameDrawing.set_svg_provider(Callable(self, "get_sprite"))
 	_preload_sprites()
 
 func _preload_sprites() -> void:

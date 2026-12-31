@@ -556,14 +556,14 @@ SFX_BUILDERS = {
 
 
 def _catalog_stems(root):
-    """Stems declared in scripts/sfx_catalog.gd (single catalog source)."""
+    """Stems declared in scripts/sfx_catalog.gd SPECS (single catalog source)."""
     import re
     path = os.path.join(root, "scripts", "sfx_catalog.gd")
     text = open(path, encoding="utf-8").read()
-    m = re.search(r"const STEMS: Array\[String\] = \[(.*?)\]", text, re.S)
+    m = re.search(r"const SPECS: Array\[Dictionary\] = \[(.*?)\n\]", text, re.S)
     if not m:
-        raise SystemExit("retro_sfx: could not parse STEMS from sfx_catalog.gd")
-    return re.findall(r'"([^"]+)"', m.group(1))
+        raise SystemExit("retro_sfx: could not parse SPECS from sfx_catalog.gd")
+    return re.findall(r'"stem":\s*"([^"]+)"', m.group(1))
 
 
 def _validate_catalog(root):

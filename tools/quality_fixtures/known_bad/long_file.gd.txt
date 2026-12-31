@@ -1,0 +1,950 @@
+extends RefCounted
+
+func fixture_func_0(a: int) -> int:
+	var value := a + 0
+	return value
+
+func fixture_func_1(a: int) -> int:
+	var value := a + 1
+	return value
+
+func fixture_func_2(a: int) -> int:
+	var value := a + 2
+	return value
+
+func fixture_func_3(a: int) -> int:
+	var value := a + 3
+	return value
+
+func fixture_func_4(a: int) -> int:
+	var value := a + 4
+	return value
+
+func fixture_func_5(a: int) -> int:
+	var value := a + 5
+	return value
+
+func fixture_func_6(a: int) -> int:
+	var value := a + 6
+	return value
+
+func fixture_func_7(a: int) -> int:
+	var value := a + 7
+	return value
+
+func fixture_func_8(a: int) -> int:
+	var value := a + 8
+	return value
+
+func fixture_func_9(a: int) -> int:
+	var value := a + 9
+	return value
+
+func fixture_func_10(a: int) -> int:
+	var value := a + 10
+	return value
+
+func fixture_func_11(a: int) -> int:
+	var value := a + 11
+	return value
+
+func fixture_func_12(a: int) -> int:
+	var value := a + 12
+	return value
+
+func fixture_func_13(a: int) -> int:
+	var value := a + 13
+	return value
+
+func fixture_func_14(a: int) -> int:
+	var value := a + 14
+	return value
+
+func fixture_func_15(a: int) -> int:
+	var value := a + 15
+	return value
+
+func fixture_func_16(a: int) -> int:
+	var value := a + 16
+	return value
+
+func fixture_func_17(a: int) -> int:
+	var value := a + 17
+	return value
+
+func fixture_func_18(a: int) -> int:
+	var value := a + 18
+	return value
+
+func fixture_func_19(a: int) -> int:
+	var value := a + 19
+	return value
+
+func fixture_func_20(a: int) -> int:
+	var value := a + 20
+	return value
+
+func fixture_func_21(a: int) -> int:
+	var value := a + 21
+	return value
+
+func fixture_func_22(a: int) -> int:
+	var value := a + 22
+	return value
+
+func fixture_func_23(a: int) -> int:
+	var value := a + 23
+	return value
+
+func fixture_func_24(a: int) -> int:
+	var value := a + 24
+	return value
+
+func fixture_func_25(a: int) -> int:
+	var value := a + 25
+	return value
+
+func fixture_func_26(a: int) -> int:
+	var value := a + 26
+	return value
+
+func fixture_func_27(a: int) -> int:
+	var value := a + 27
+	return value
+
+func fixture_func_28(a: int) -> int:
+	var value := a + 28
+	return value
+
+func fixture_func_29(a: int) -> int:
+	var value := a + 29
+	return value
+
+func fixture_func_30(a: int) -> int:
+	var value := a + 30
+	return value
+
+func fixture_func_31(a: int) -> int:
+	var value := a + 31
+	return value
+
+func fixture_func_32(a: int) -> int:
+	var value := a + 32
+	return value
+
+func fixture_func_33(a: int) -> int:
+	var value := a + 33
+	return value
+
+func fixture_func_34(a: int) -> int:
+	var value := a + 34
+	return value
+
+func fixture_func_35(a: int) -> int:
+	var value := a + 35
+	return value
+
+func fixture_func_36(a: int) -> int:
+	var value := a + 36
+	return value
+
+func fixture_func_37(a: int) -> int:
+	var value := a + 37
+	return value
+
+func fixture_func_38(a: int) -> int:
+	var value := a + 38
+	return value
+
+func fixture_func_39(a: int) -> int:
+	var value := a + 39
+	return value
+
+func fixture_func_40(a: int) -> int:
+	var value := a + 40
+	return value
+
+func fixture_func_41(a: int) -> int:
+	var value := a + 41
+	return value
+
+func fixture_func_42(a: int) -> int:
+	var value := a + 42
+	return value
+
+func fixture_func_43(a: int) -> int:
+	var value := a + 43
+	return value
+
+func fixture_func_44(a: int) -> int:
+	var value := a + 44
+	return value
+
+func fixture_func_45(a: int) -> int:
+	var value := a + 45
+	return value
+
+func fixture_func_46(a: int) -> int:
+	var value := a + 46
+	return value
+
+func fixture_func_47(a: int) -> int:
+	var value := a + 47
+	return value
+
+func fixture_func_48(a: int) -> int:
+	var value := a + 48
+	return value
+
+func fixture_func_49(a: int) -> int:
+	var value := a + 49
+	return value
+
+func fixture_func_50(a: int) -> int:
+	var value := a + 50
+	return value
+
+func fixture_func_51(a: int) -> int:
+	var value := a + 51
+	return value
+
+func fixture_func_52(a: int) -> int:
+	var value := a + 52
+	return value
+
+func fixture_func_53(a: int) -> int:
+	var value := a + 53
+	return value
+
+func fixture_func_54(a: int) -> int:
+	var value := a + 54
+	return value
+
+func fixture_func_55(a: int) -> int:
+	var value := a + 55
+	return value
+
+func fixture_func_56(a: int) -> int:
+	var value := a + 56
+	return value
+
+func fixture_func_57(a: int) -> int:
+	var value := a + 57
+	return value
+
+func fixture_func_58(a: int) -> int:
+	var value := a + 58
+	return value
+
+func fixture_func_59(a: int) -> int:
+	var value := a + 59
+	return value
+
+func fixture_func_60(a: int) -> int:
+	var value := a + 60
+	return value
+
+func fixture_func_61(a: int) -> int:
+	var value := a + 61
+	return value
+
+func fixture_func_62(a: int) -> int:
+	var value := a + 62
+	return value
+
+func fixture_func_63(a: int) -> int:
+	var value := a + 63
+	return value
+
+func fixture_func_64(a: int) -> int:
+	var value := a + 64
+	return value
+
+func fixture_func_65(a: int) -> int:
+	var value := a + 65
+	return value
+
+func fixture_func_66(a: int) -> int:
+	var value := a + 66
+	return value
+
+func fixture_func_67(a: int) -> int:
+	var value := a + 67
+	return value
+
+func fixture_func_68(a: int) -> int:
+	var value := a + 68
+	return value
+
+func fixture_func_69(a: int) -> int:
+	var value := a + 69
+	return value
+
+func fixture_func_70(a: int) -> int:
+	var value := a + 70
+	return value
+
+func fixture_func_71(a: int) -> int:
+	var value := a + 71
+	return value
+
+func fixture_func_72(a: int) -> int:
+	var value := a + 72
+	return value
+
+func fixture_func_73(a: int) -> int:
+	var value := a + 73
+	return value
+
+func fixture_func_74(a: int) -> int:
+	var value := a + 74
+	return value
+
+func fixture_func_75(a: int) -> int:
+	var value := a + 75
+	return value
+
+func fixture_func_76(a: int) -> int:
+	var value := a + 76
+	return value
+
+func fixture_func_77(a: int) -> int:
+	var value := a + 77
+	return value
+
+func fixture_func_78(a: int) -> int:
+	var value := a + 78
+	return value
+
+func fixture_func_79(a: int) -> int:
+	var value := a + 79
+	return value
+
+func fixture_func_80(a: int) -> int:
+	var value := a + 80
+	return value
+
+func fixture_func_81(a: int) -> int:
+	var value := a + 81
+	return value
+
+func fixture_func_82(a: int) -> int:
+	var value := a + 82
+	return value
+
+func fixture_func_83(a: int) -> int:
+	var value := a + 83
+	return value
+
+func fixture_func_84(a: int) -> int:
+	var value := a + 84
+	return value
+
+func fixture_func_85(a: int) -> int:
+	var value := a + 85
+	return value
+
+func fixture_func_86(a: int) -> int:
+	var value := a + 86
+	return value
+
+func fixture_func_87(a: int) -> int:
+	var value := a + 87
+	return value
+
+func fixture_func_88(a: int) -> int:
+	var value := a + 88
+	return value
+
+func fixture_func_89(a: int) -> int:
+	var value := a + 89
+	return value
+
+func fixture_func_90(a: int) -> int:
+	var value := a + 90
+	return value
+
+func fixture_func_91(a: int) -> int:
+	var value := a + 91
+	return value
+
+func fixture_func_92(a: int) -> int:
+	var value := a + 92
+	return value
+
+func fixture_func_93(a: int) -> int:
+	var value := a + 93
+	return value
+
+func fixture_func_94(a: int) -> int:
+	var value := a + 94
+	return value
+
+func fixture_func_95(a: int) -> int:
+	var value := a + 95
+	return value
+
+func fixture_func_96(a: int) -> int:
+	var value := a + 96
+	return value
+
+func fixture_func_97(a: int) -> int:
+	var value := a + 97
+	return value
+
+func fixture_func_98(a: int) -> int:
+	var value := a + 98
+	return value
+
+func fixture_func_99(a: int) -> int:
+	var value := a + 99
+	return value
+
+func fixture_func_100(a: int) -> int:
+	var value := a + 100
+	return value
+
+func fixture_func_101(a: int) -> int:
+	var value := a + 101
+	return value
+
+func fixture_func_102(a: int) -> int:
+	var value := a + 102
+	return value
+
+func fixture_func_103(a: int) -> int:
+	var value := a + 103
+	return value
+
+func fixture_func_104(a: int) -> int:
+	var value := a + 104
+	return value
+
+func fixture_func_105(a: int) -> int:
+	var value := a + 105
+	return value
+
+func fixture_func_106(a: int) -> int:
+	var value := a + 106
+	return value
+
+func fixture_func_107(a: int) -> int:
+	var value := a + 107
+	return value
+
+func fixture_func_108(a: int) -> int:
+	var value := a + 108
+	return value
+
+func fixture_func_109(a: int) -> int:
+	var value := a + 109
+	return value
+
+func fixture_func_110(a: int) -> int:
+	var value := a + 110
+	return value
+
+func fixture_func_111(a: int) -> int:
+	var value := a + 111
+	return value
+
+func fixture_func_112(a: int) -> int:
+	var value := a + 112
+	return value
+
+func fixture_func_113(a: int) -> int:
+	var value := a + 113
+	return value
+
+func fixture_func_114(a: int) -> int:
+	var value := a + 114
+	return value
+
+func fixture_func_115(a: int) -> int:
+	var value := a + 115
+	return value
+
+func fixture_func_116(a: int) -> int:
+	var value := a + 116
+	return value
+
+func fixture_func_117(a: int) -> int:
+	var value := a + 117
+	return value
+
+func fixture_func_118(a: int) -> int:
+	var value := a + 118
+	return value
+
+func fixture_func_119(a: int) -> int:
+	var value := a + 119
+	return value
+
+func fixture_func_120(a: int) -> int:
+	var value := a + 120
+	return value
+
+func fixture_func_121(a: int) -> int:
+	var value := a + 121
+	return value
+
+func fixture_func_122(a: int) -> int:
+	var value := a + 122
+	return value
+
+func fixture_func_123(a: int) -> int:
+	var value := a + 123
+	return value
+
+func fixture_func_124(a: int) -> int:
+	var value := a + 124
+	return value
+
+func fixture_func_125(a: int) -> int:
+	var value := a + 125
+	return value
+
+func fixture_func_126(a: int) -> int:
+	var value := a + 126
+	return value
+
+func fixture_func_127(a: int) -> int:
+	var value := a + 127
+	return value
+
+func fixture_func_128(a: int) -> int:
+	var value := a + 128
+	return value
+
+func fixture_func_129(a: int) -> int:
+	var value := a + 129
+	return value
+
+func fixture_func_130(a: int) -> int:
+	var value := a + 130
+	return value
+
+func fixture_func_131(a: int) -> int:
+	var value := a + 131
+	return value
+
+func fixture_func_132(a: int) -> int:
+	var value := a + 132
+	return value
+
+func fixture_func_133(a: int) -> int:
+	var value := a + 133
+	return value
+
+func fixture_func_134(a: int) -> int:
+	var value := a + 134
+	return value
+
+func fixture_func_135(a: int) -> int:
+	var value := a + 135
+	return value
+
+func fixture_func_136(a: int) -> int:
+	var value := a + 136
+	return value
+
+func fixture_func_137(a: int) -> int:
+	var value := a + 137
+	return value
+
+func fixture_func_138(a: int) -> int:
+	var value := a + 138
+	return value
+
+func fixture_func_139(a: int) -> int:
+	var value := a + 139
+	return value
+
+func fixture_func_140(a: int) -> int:
+	var value := a + 140
+	return value
+
+func fixture_func_141(a: int) -> int:
+	var value := a + 141
+	return value
+
+func fixture_func_142(a: int) -> int:
+	var value := a + 142
+	return value
+
+func fixture_func_143(a: int) -> int:
+	var value := a + 143
+	return value
+
+func fixture_func_144(a: int) -> int:
+	var value := a + 144
+	return value
+
+func fixture_func_145(a: int) -> int:
+	var value := a + 145
+	return value
+
+func fixture_func_146(a: int) -> int:
+	var value := a + 146
+	return value
+
+func fixture_func_147(a: int) -> int:
+	var value := a + 147
+	return value
+
+func fixture_func_148(a: int) -> int:
+	var value := a + 148
+	return value
+
+func fixture_func_149(a: int) -> int:
+	var value := a + 149
+	return value
+
+func fixture_func_150(a: int) -> int:
+	var value := a + 150
+	return value
+
+func fixture_func_151(a: int) -> int:
+	var value := a + 151
+	return value
+
+func fixture_func_152(a: int) -> int:
+	var value := a + 152
+	return value
+
+func fixture_func_153(a: int) -> int:
+	var value := a + 153
+	return value
+
+func fixture_func_154(a: int) -> int:
+	var value := a + 154
+	return value
+
+func fixture_func_155(a: int) -> int:
+	var value := a + 155
+	return value
+
+func fixture_func_156(a: int) -> int:
+	var value := a + 156
+	return value
+
+func fixture_func_157(a: int) -> int:
+	var value := a + 157
+	return value
+
+func fixture_func_158(a: int) -> int:
+	var value := a + 158
+	return value
+
+func fixture_func_159(a: int) -> int:
+	var value := a + 159
+	return value
+
+func fixture_func_160(a: int) -> int:
+	var value := a + 160
+	return value
+
+func fixture_func_161(a: int) -> int:
+	var value := a + 161
+	return value
+
+func fixture_func_162(a: int) -> int:
+	var value := a + 162
+	return value
+
+func fixture_func_163(a: int) -> int:
+	var value := a + 163
+	return value
+
+func fixture_func_164(a: int) -> int:
+	var value := a + 164
+	return value
+
+func fixture_func_165(a: int) -> int:
+	var value := a + 165
+	return value
+
+func fixture_func_166(a: int) -> int:
+	var value := a + 166
+	return value
+
+func fixture_func_167(a: int) -> int:
+	var value := a + 167
+	return value
+
+func fixture_func_168(a: int) -> int:
+	var value := a + 168
+	return value
+
+func fixture_func_169(a: int) -> int:
+	var value := a + 169
+	return value
+
+func fixture_func_170(a: int) -> int:
+	var value := a + 170
+	return value
+
+func fixture_func_171(a: int) -> int:
+	var value := a + 171
+	return value
+
+func fixture_func_172(a: int) -> int:
+	var value := a + 172
+	return value
+
+func fixture_func_173(a: int) -> int:
+	var value := a + 173
+	return value
+
+func fixture_func_174(a: int) -> int:
+	var value := a + 174
+	return value
+
+func fixture_func_175(a: int) -> int:
+	var value := a + 175
+	return value
+
+func fixture_func_176(a: int) -> int:
+	var value := a + 176
+	return value
+
+func fixture_func_177(a: int) -> int:
+	var value := a + 177
+	return value
+
+func fixture_func_178(a: int) -> int:
+	var value := a + 178
+	return value
+
+func fixture_func_179(a: int) -> int:
+	var value := a + 179
+	return value
+
+func fixture_func_180(a: int) -> int:
+	var value := a + 180
+	return value
+
+func fixture_func_181(a: int) -> int:
+	var value := a + 181
+	return value
+
+func fixture_func_182(a: int) -> int:
+	var value := a + 182
+	return value
+
+func fixture_func_183(a: int) -> int:
+	var value := a + 183
+	return value
+
+func fixture_func_184(a: int) -> int:
+	var value := a + 184
+	return value
+
+func fixture_func_185(a: int) -> int:
+	var value := a + 185
+	return value
+
+func fixture_func_186(a: int) -> int:
+	var value := a + 186
+	return value
+
+func fixture_func_187(a: int) -> int:
+	var value := a + 187
+	return value
+
+func fixture_func_188(a: int) -> int:
+	var value := a + 188
+	return value
+
+func fixture_func_189(a: int) -> int:
+	var value := a + 189
+	return value
+
+func fixture_func_190(a: int) -> int:
+	var value := a + 190
+	return value
+
+func fixture_func_191(a: int) -> int:
+	var value := a + 191
+	return value
+
+func fixture_func_192(a: int) -> int:
+	var value := a + 192
+	return value
+
+func fixture_func_193(a: int) -> int:
+	var value := a + 193
+	return value
+
+func fixture_func_194(a: int) -> int:
+	var value := a + 194
+	return value
+
+func fixture_func_195(a: int) -> int:
+	var value := a + 195
+	return value
+
+func fixture_func_196(a: int) -> int:
+	var value := a + 196
+	return value
+
+func fixture_func_197(a: int) -> int:
+	var value := a + 197
+	return value
+
+func fixture_func_198(a: int) -> int:
+	var value := a + 198
+	return value
+
+func fixture_func_199(a: int) -> int:
+	var value := a + 199
+	return value
+
+func fixture_func_200(a: int) -> int:
+	var value := a + 200
+	return value
+
+func fixture_func_201(a: int) -> int:
+	var value := a + 201
+	return value
+
+func fixture_func_202(a: int) -> int:
+	var value := a + 202
+	return value
+
+func fixture_func_203(a: int) -> int:
+	var value := a + 203
+	return value
+
+func fixture_func_204(a: int) -> int:
+	var value := a + 204
+	return value
+
+func fixture_func_205(a: int) -> int:
+	var value := a + 205
+	return value
+
+func fixture_func_206(a: int) -> int:
+	var value := a + 206
+	return value
+
+func fixture_func_207(a: int) -> int:
+	var value := a + 207
+	return value
+
+func fixture_func_208(a: int) -> int:
+	var value := a + 208
+	return value
+
+func fixture_func_209(a: int) -> int:
+	var value := a + 209
+	return value
+
+func fixture_func_210(a: int) -> int:
+	var value := a + 210
+	return value
+
+func fixture_func_211(a: int) -> int:
+	var value := a + 211
+	return value
+
+func fixture_func_212(a: int) -> int:
+	var value := a + 212
+	return value
+
+func fixture_func_213(a: int) -> int:
+	var value := a + 213
+	return value
+
+func fixture_func_214(a: int) -> int:
+	var value := a + 214
+	return value
+
+func fixture_func_215(a: int) -> int:
+	var value := a + 215
+	return value
+
+func fixture_func_216(a: int) -> int:
+	var value := a + 216
+	return value
+
+func fixture_func_217(a: int) -> int:
+	var value := a + 217
+	return value
+
+func fixture_func_218(a: int) -> int:
+	var value := a + 218
+	return value
+
+func fixture_func_219(a: int) -> int:
+	var value := a + 219
+	return value
+
+func fixture_func_220(a: int) -> int:
+	var value := a + 220
+	return value
+
+func fixture_func_221(a: int) -> int:
+	var value := a + 221
+	return value
+
+func fixture_func_222(a: int) -> int:
+	var value := a + 222
+	return value
+
+func fixture_func_223(a: int) -> int:
+	var value := a + 223
+	return value
+
+func fixture_func_224(a: int) -> int:
+	var value := a + 224
+	return value
+
+func fixture_func_225(a: int) -> int:
+	var value := a + 225
+	return value
+
+func fixture_func_226(a: int) -> int:
+	var value := a + 226
+	return value
+
+func fixture_func_227(a: int) -> int:
+	var value := a + 227
+	return value
+
+func fixture_func_228(a: int) -> int:
+	var value := a + 228
+	return value
+
+func fixture_func_229(a: int) -> int:
+	var value := a + 229
+	return value
+
+func fixture_func_230(a: int) -> int:
+	var value := a + 230
+	return value
+
+func fixture_func_231(a: int) -> int:
+	var value := a + 231
+	return value
+
+func fixture_func_232(a: int) -> int:
+	var value := a + 232
+	return value
+
+func fixture_func_233(a: int) -> int:
+	var value := a + 233
+	return value
+
+func fixture_func_234(a: int) -> int:
+	var value := a + 234
+	return value
+
+func fixture_func_235(a: int) -> int:
+	var value := a + 235
+	return value
+
+func fixture_func_236(a: int) -> int:
+	var value := a + 236
+	return value
+

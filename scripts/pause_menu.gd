@@ -7,6 +7,25 @@ signal back_to_title
 var _title_label: Label
 var _content: Control
 var _emitted: bool = false
+var services: GameServices = null
+var settings: SettingsController = null
+
+func configure_services(p_services: GameServices) -> void:
+	services = p_services
+	settings = null
+
+func _get_services() -> GameServices:
+	if services == null:
+		services = GameServices.from_tree()
+	return services
+
+func _get_settings() -> SettingsController:
+	if settings == null:
+		settings = SettingsController.new(_get_services())
+	return settings
+
+func _play_click() -> void:
+	_get_services().play_sfx_named("UI_SELECT")
 
 func _ready() -> void:
 	layer = 20
@@ -34,25 +53,22 @@ func _rebuild_buttons() -> void:
 		_content.remove_child(c)
 		c.queue_free()
 
-	var gm = GameConfig.gm()
-	var score := int(gm.get("score")) if gm != null else 0
+	var svc := _get_services()
+	var score := svc.get_score()
 	_content.add_child(UIKit.make_label("SCORE  %06d" % score, Vector2(40, 0), 24, GameConfig.COLOR_HUD_GOLD, HORIZONTAL_ALIGNMENT_CENTER, 520, 3, 36))
 
 	_add_btn("(P) RESUME", 58, func(): _emit_and_free(resume_game), GameConfig.COLOR_HUD_GREEN)
 	_add_btn("(R) RESTART", 130, func(): _emit_and_free(restart_game), GameConfig.COLOR_HUD_TEXT)
 
-	var sfx_pct := int(roundf(float(gm.get("sound_fx_volume")) * 100.0)) if gm != null else 80
-	var mus_pct := int(roundf(float(gm.get("music_volume")) * 100.0)) if gm != null else 35
+	var sfx_pct := int(roundf(svc.get_sound_fx_volume() * 100.0))
+	var mus_pct := int(roundf(svc.get_music_volume() * 100.0))
 	_add_btn("(S) SFX VOLUME: %d%%" % sfx_pct, 202, _toggle_sfx, GameConfig.COLOR_HUD_ACCENT)
 	_add_btn("(M) MUSIC VOLUME: %d%%" % mus_pct, 274, _toggle_music, GameConfig.COLOR_HUD_ACCENT)
 
 	_add_btn("(ESC) QUIT TO MAIN", 362, func(): _emit_and_free(back_to_title), GameConfig.COLOR_HUD_RED)
 
 func _add_btn(txt: String, y: float, cb: Callable, accent: Color) -> void:
-	var b := UIKit.make_button(txt, Rect2(110, y, 380, 56), 21, accent, func():
-		GameConfig.play_sfx_named("UI_SELECT")
-		cb.call()
-	)
+	var b := UIKit.make_button(txt, Rect2(110, y, 380, 56), 21, accent, cb, _get_services())
 	_content.add_child(b)
 
 func _emit_and_free(sig: Signal) -> void:
@@ -63,29 +79,13 @@ func _emit_and_free(sig: Signal) -> void:
 	sig.emit()
 
 func _toggle_sfx() -> void:
-	var gm = GameConfig.gm()
-	if gm != null:
-		var cur := float(gm.get("sound_fx_volume"))
-		var nv := GameConfig.toggle_volume(cur)
-		gm.set("sound_fx_volume", nv)
-		var sm = GameConfig.sound()
-		if sm != null:
-			sm.call("set_sfx_volume", nv)
-		GameConfig.play_sfx_named("UI_SELECT")
-		gm.call("save_game")
+	if _get_services().is_game_manager_available():
+		_get_settings().cycle_sfx_volume()
 	_rebuild_buttons()
 
 func _toggle_music() -> void:
-	var gm = GameConfig.gm()
-	if gm != null:
-		var cur := float(gm.get("music_volume"))
-		var nv := GameConfig.toggle_volume(cur)
-		gm.set("music_volume", nv)
-		var sm = GameConfig.sound()
-		if sm != null:
-			sm.call("set_music_volume", nv)
-		GameConfig.play_sfx_named("UI_SELECT")
-		gm.call("save_game")
+	if _get_services().is_game_manager_available():
+		_get_settings().cycle_music_volume()
 	_rebuild_buttons()
 
 func _input(event: InputEvent) -> void:
@@ -102,8 +102,10 @@ func _input(event: InputEvent) -> void:
 		KEY_ESCAPE:
 			_emit_and_free(back_to_title)
 		KEY_S:
+			_play_click()
 			_toggle_sfx()
 		KEY_M:
+			_play_click()
 			_toggle_music()
 		_:
 			return

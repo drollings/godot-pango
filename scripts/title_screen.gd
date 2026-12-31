@@ -10,13 +10,31 @@ enum Mode { MAIN, CONFIGURE, KEYS }
 var current_mode: int = Mode.MAIN
 var waiting_for_key: bool = false
 var selected_action: String = ""
-var key_actions: Array[String] = ["move_up", "move_down", "move_left", "move_right", "action_peck"]
+var services: GameServices = null
+var settings: SettingsController = null
 
 var _card: Panel
 var _title_label: Label
 var _subtitle_label: Label
 var _content: Control
 var _status_label: Label
+
+func configure_services(p_services: GameServices) -> void:
+	services = p_services
+	settings = null
+
+func _get_services() -> GameServices:
+	if services == null:
+		services = GameServices.from_tree()
+	return services
+
+func _get_settings() -> SettingsController:
+	if settings == null:
+		settings = SettingsController.new(_get_services())
+	return settings
+
+func _play_click() -> void:
+	_get_services().play_sfx_named("UI_SELECT")
 
 func _ready() -> void:
 	layer = 20
@@ -88,13 +106,13 @@ func _show_main() -> void:
 	_rebuild_content()
 
 func _build_main_menu() -> void:
-	var gm = GameConfig.gm()
-	var hs := int(gm.get("high_score")) if gm != null else 0
+	var hs := _get_services().get_high_score()
 	_content.add_child(UIKit.make_label("HIGH SCORE  %06d" % hs, Vector2(80, 4), 24, GameConfig.COLOR_HUD_GOLD, HORIZONTAL_ALIGNMENT_CENTER, 720, 3, 36))
 
 	# How-to-play strip
+	var peck_key := UIKit.action_primary_key_name("action_peck").to_upper()
 	_content.add_child(UIKit.make_wrapped_label(
-		"Peck blocks down maze lanes with SPACE to squash bees. Kick the WALL itself (or a block backed against it) to shake the wall and stun every bee next to a wall — then walk over them! Diamonds: peck them flying (never push) and align all 3 for bonus.",
+		"Peck blocks down maze lanes with %s to squash bees. Kick the WALL itself (or a block backed against it) to shake the wall and stun every bee next to a wall — then walk over them! Diamonds: peck them flying (never push) and align all 3 for bonus." % peck_key,
 		Vector2(74, 48), Vector2(732, 84), 16, GameConfig.COLOR_HUD_CREAM))
 
 	# Illustrative mini row: block -> Sno-Bee
@@ -115,32 +133,26 @@ func _build_main_menu() -> void:
 	_add_button("(1) CONFIGURE", Vector2(220, 308), func(): current_mode = Mode.CONFIGURE; _rebuild_content(), GameConfig.COLOR_HUD_ACCENT, 22)
 	_add_button("(2) KEY LAYOUTS", Vector2(220, 380), func(): current_mode = Mode.KEYS; _rebuild_content(), GameConfig.COLOR_HUD_ACCENT, 22)
 
-	var wname := "Windowed"
-	var gfx = GameConfig.gfx()
-	if gfx != null:
-		wname = gfx.call("get_window_mode_name")
+	var wname := _get_services().get_window_mode_name()
 	_add_button("(3) WINDOW: " + wname.to_upper(), Vector2(220, 452), _cycle_window_mode, GameConfig.COLOR_HUD_TEXT, 21)
 
 	_add_button("(ESC) QUIT", Vector2(220, 550), _quit_game, GameConfig.COLOR_HUD_RED, 22)
 
 func _add_button(label_text: String, pos_in_content: Vector2, action: Callable, accent: Color, fsize: int) -> Button:
-	var b := UIKit.make_button(label_text, Rect2(220, pos_in_content.y, 440, 56), fsize, accent, func():
-		GameConfig.play_sfx_named("UI_SELECT")
-		action.call()
-	)
+	var b := UIKit.make_button(label_text, Rect2(220, pos_in_content.y, 440, 56), fsize, accent, action, _get_services())
 	# Center horizontally inside content.
 	b.position.x = (_content.size.x - b.size.x) * 0.5
 	_content.add_child(b)
 	return b
 
 func _build_configure_menu() -> void:
-	var gm = GameConfig.gm()
 	_title_label.text = "CONFIGURE"
 	_content.add_child(UIKit.make_label("AUDIO & GAMEPLAY OPTIONS", Vector2(60, 10), 22, GameConfig.COLOR_HUD_ACCENT, HORIZONTAL_ALIGNMENT_CENTER, _content.size.x - 120.0, 3, 36))
 
-	var sfx_v := float(gm.get("sound_fx_volume")) if gm != null else GameConfig.DEFAULT_SFX_VOLUME
-	var mus_v := float(gm.get("music_volume")) if gm != null else GameConfig.DEFAULT_MUSIC_VOLUME
-	var stun_on := bool(gm.get("stun_enabled_global")) if gm != null else true
+	var svc := _get_services()
+	var sfx_v := svc.get_sound_fx_volume()
+	var mus_v := svc.get_music_volume()
+	var stun_on := svc.is_stun_enabled_global()
 
 	_add_button("(1) SFX VOLUME:   %d%%" % int(roundf(sfx_v * 100.0)), Vector2(220, 78), _cycle_sfx_volume, GameConfig.COLOR_HUD_TEXT, 21)
 	_add_button("(2) MUSIC VOLUME: %d%%" % int(roundf(mus_v * 100.0)), Vector2(220, 152), _cycle_music_volume, GameConfig.COLOR_HUD_TEXT, 21)
@@ -150,24 +162,17 @@ func _build_configure_menu() -> void:
 
 func _build_keys_menu() -> void:
 	_title_label.text = "KEY LAYOUTS"
-	var labels_map := {
-		"move_up": "Move Up",
-		"move_down": "Move Down",
-		"move_left": "Move Left",
-		"move_right": "Move Right",
-		"action_peck": "Peck Block",
-	}
-	_content.add_child(UIKit.make_label("PRESS 1-5 TO REBIND AN ACTION", Vector2(60, 6), 20, GameConfig.COLOR_HUD_ACCENT, HORIZONTAL_ALIGNMENT_CENTER, _content.size.x - 120.0, 3, 34))
+	var actions := ActionCatalog.bindable_actions()
+	_content.add_child(UIKit.make_label("PRESS 1-%d TO REBIND AN ACTION" % maxi(1, actions.size()), Vector2(60, 6), 20, GameConfig.COLOR_HUD_ACCENT, HORIZONTAL_ALIGNMENT_CENTER, _content.size.x - 120.0, 3, 34))
 
-	for i in range(key_actions.size()):
-		var action_name: String = key_actions[i]
+	for i in range(actions.size()):
+		var action_name: String = actions[i]
 		var key_name := _primary_key_name(action_name)
 		var idx := i + 1
 		var row_y := 54.0 + float(i) * 68.0
-		var btn := UIKit.make_button("(%d) %-16s :  %s" % [idx, labels_map[action_name], key_name], Rect2(170, row_y, 540, 52), 20, GameConfig.COLOR_HUD_TEXT, func():
-			GameConfig.play_sfx_named("UI_SELECT")
+		var row_cb := func():
 			_begin_rebind(action_name)
-		)
+		var btn := UIKit.make_button("(%d) %-16s :  %s" % [idx, ActionCatalog.label_for(action_name), key_name], Rect2(170, row_y, 540, 52), 20, GameConfig.COLOR_HUD_TEXT, row_cb, _get_services())
 		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		for st_name in ["normal", "hover", "pressed", "focus"]:
 			var sb: StyleBoxFlat = btn.get_theme_stylebox(st_name).duplicate() as StyleBoxFlat
@@ -181,8 +186,7 @@ func _build_keys_menu() -> void:
 	_add_button("(ESC) SAVE & BACK", Vector2(220, 478), func(): _save_and_back(), GameConfig.COLOR_HUD_GREEN, 19)
 	_show_status("Click a row or press 1-5, then press the new key. ESC cancels.")
 	# Show OS-appropriate config file location (e.g. ~/.config/godot-pango/config.json on Linux).
-	var gm_script := load("res://scripts/game_manager.gd") as GDScript
-	var p := str(gm_script.call("get_keybindings_config_path"))
+	var p := _get_services().get_keybindings_config_path()
 	var home := OS.get_environment("HOME")
 	if home != "" and p.begins_with(home):
 		p = "~" + p.substr(home.length())
@@ -191,10 +195,6 @@ func _build_keys_menu() -> void:
 func _primary_key_name(action_name: String) -> String:
 	return UIKit.action_primary_key_name(action_name)
 
-func _key_display(e: InputEventKey) -> String:
-	var code := e.physical_keycode if e.physical_keycode != 0 else e.keycode
-	return OS.get_keycode_string(code)
-
 func _begin_rebind(action_name: String) -> void:
 	selected_action = action_name
 	waiting_for_key = true
@@ -202,16 +202,12 @@ func _begin_rebind(action_name: String) -> void:
 
 func _reset_keys() -> void:
 	waiting_for_key = false
-	var gm = GameConfig.gm()
-	if gm != null:
-		gm.call("reset_keybindings_to_default")
+	_get_services().reset_keybindings_to_default()
 	_rebuild_content()
 
 func _save_and_back() -> void:
 	waiting_for_key = false
-	var gm = GameConfig.gm()
-	if gm != null:
-		gm.call("save_keybindings")
+	_get_services().save_keybindings()
 	_title_label.text = "PANGO"
 	_show_main()
 
@@ -220,52 +216,25 @@ func _save_and_back() -> void:
 # ---------------------------------------------------------------------------
 
 func _do_start() -> void:
-	GameConfig.play_sfx_named("UI_SELECT")
 	emit_signal("start_game")
 
 func _cycle_sfx_volume() -> void:
-	var gm = GameConfig.gm()
-	if gm == null:
-		return
-	var cur := float(gm.get("sound_fx_volume"))
-	var nv: float = GameConfig.next_volume_step(cur)
-	var sm = GameConfig.sound()
-	if sm != null:
-		sm.call("set_sfx_volume", nv)
-	gm.set("sound_fx_volume", nv)
-	gm.call("save_game")
-	GameConfig.play_sfx_named("UI_SELECT")
+	_get_settings().cycle_sfx_volume()
 	if current_mode == Mode.CONFIGURE:
 		_rebuild_content()
 
 func _cycle_music_volume() -> void:
-	var gm = GameConfig.gm()
-	if gm == null:
-		return
-	var cur := float(gm.get("music_volume"))
-	var nv: float = GameConfig.next_volume_step(cur)
-	var sm = GameConfig.sound()
-	if sm != null:
-		sm.call("set_music_volume", nv)
-	gm.set("music_volume", nv)
-	gm.call("save_game")
+	_get_settings().cycle_music_volume()
 	if current_mode == Mode.CONFIGURE:
 		_rebuild_content()
 
 func _toggle_stun_rule() -> void:
-	var gm = GameConfig.gm()
-	if gm != null:
-		gm.set("stun_enabled_global", not bool(gm.get("stun_enabled_global")))
-		gm.call("save_game")
-	GameConfig.play_sfx_named("UI_SELECT")
+	_get_settings().toggle_stun_rule()
 	if current_mode == Mode.CONFIGURE:
 		_rebuild_content()
 
 func _cycle_window_mode() -> void:
-	var gfx = GameConfig.gfx()
-	if gfx != null:
-		gfx.call("cycle_window_mode")
-	GameConfig.play_sfx_named("UI_SELECT")
+	_get_settings().cycle_window_mode()
 	_rebuild_content()
 
 func _quit_game() -> void:
@@ -281,6 +250,7 @@ func _input(event: InputEvent) -> void:
 	# The peck action (whatever key/button it is bound to) starts the game from
 	# the title screen, replacing Enter. Works for keyboard and gamepad alike.
 	if current_mode == Mode.MAIN and not waiting_for_key and event.is_action_pressed("action_peck"):
+		_play_click()
 		_do_start()
 		_consume_input_event()
 		return
@@ -313,17 +283,21 @@ func _handle_main_input(ke: InputEventKey) -> void:
 	# Enter/Space no longer start: the rebindable peck action starts (see _input).
 	match ke.keycode:
 		KEY_S:
+			_play_click()
 			_do_start()
 			_consume_input_event()
 		KEY_1:
+			_play_click()
 			current_mode = Mode.CONFIGURE
 			_rebuild_content()
 			_consume_input_event()
 		KEY_2:
+			_play_click()
 			current_mode = Mode.KEYS
 			_rebuild_content()
 			_consume_input_event()
 		KEY_3:
+			_play_click()
 			_cycle_window_mode()
 			_consume_input_event()
 		KEY_ESCAPE:
@@ -337,40 +311,43 @@ func _handle_configure_input(ke: InputEventKey) -> void:
 			_show_main()
 			_consume_input_event()
 		KEY_1:
+			_play_click()
 			_cycle_sfx_volume()
 			_consume_input_event()
 		KEY_2:
 			_cycle_music_volume()
 			_consume_input_event()
 		KEY_3:
+			_play_click()
 			_toggle_stun_rule()
 			_consume_input_event()
 
 func _handle_keys_input(ke: InputEventKey) -> void:
 	match ke.keycode:
-		KEY_ESCAPE:
-			_title_label.text = "PANGO"
-			_show_main()
-			_consume_input_event()
-		KEY_ENTER, KEY_KP_ENTER:
-			_save_and_back()
+		KEY_ESCAPE, KEY_ENTER, KEY_KP_ENTER:
+			if ke.keycode == KEY_ESCAPE:
+				_title_label.text = "PANGO"
+				_show_main()
+			else:
+				_save_and_back()
 			_consume_input_event()
 		KEY_0:
 			_reset_keys()
 			_consume_input_event()
-		KEY_1, KEY_2, KEY_3, KEY_4, KEY_5:
+		KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7, KEY_8, KEY_9:
+			var actions := ActionCatalog.bindable_actions()
 			var idx := ke.keycode - KEY_1
-			if idx >= 0 and idx < key_actions.size():
-				_begin_rebind(key_actions[idx])
+			if idx >= 0 and idx < actions.size():
+				_begin_rebind(actions[idx])
 			_consume_input_event()
 
 func _assign_key(ke: InputEventKey) -> void:
 	if selected_action == "" or not InputMap.has_action(selected_action):
 		return
-	var gm = GameConfig.gm()
-	if gm != null:
-		gm.call("rebind_action_key", selected_action, ke)
-		gm.call("save_keybindings")  # Persist immediately: leaving via Q/Esc must not lose the custom key.
+	var svc := _get_services()
+	if svc.is_game_manager_available():
+		svc.rebind_action_key(selected_action, ke)
+		svc.save_keybindings()  # Persist immediately: leaving via Q/Esc must not lose the custom key.
 	else:
 		InputMap.action_erase_events(selected_action)
 		InputMap.action_add_event(selected_action, ke)

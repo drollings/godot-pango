@@ -28,124 +28,445 @@ signal enemy_stunned_event(count: int, cell: Vector2i)
 signal block_shattered(cell: Vector2i, cause: String)
 signal block_slid(cell: Vector2i, dir: Vector2i)
 signal board_event(kind: String, data: Dictionary)
+signal readout_changed
 
-const PLAYER_SCENE := preload("res://scenes/player.tscn")
-const ENEMY_SCENE := preload("res://scenes/enemy.tscn")
-const BLOCK_SCENE := preload("res://scenes/block.tscn")
-
-var config: LevelConfig = null
+var config: LevelConfig:
+	get:
+		return _state.config
+	set(value):
+		_state.config = value
 var services: GameServices = null  ## Typed autoload service boundary.
-var navigation: GridNavigation = null  ## BFS computation subsystem (caches stay here).
-var rules: GridRules = null  ## Wall-section/diamond-run predicate subsystem.
-var spawning: GridSpawning = null  ## Spawn-cell selection subsystem.
-var presentation: GridPresentation = null  ## Floor/wall rendering subsystem.
+var _state: MatchState = null
+var events: BoardEventBus = null
+var factory: GridEntityFactory = null
+var block_system: BlockSystem = null
+var combat_system: CombatSystem = null
+var director: RoundDirector = null
+var navigation: GridNavigation = null
+var rules: GridRules = null
+var spawning: GridSpawning = null
+var presentation: GridPresentation = null
 
 func _get_presentation() -> GridPresentation:
 	if presentation == null:
 		presentation = GridPresentation.new()
-		presentation.board = self
+		presentation.configure(self, _state, _get_rules())
 	return presentation
 
 func _get_navigation() -> GridNavigation:
 	if navigation == null:
 		navigation = GridNavigation.new()
-		navigation.board = self
+		navigation.configure(_state)
 	return navigation
 
 func _get_rules() -> GridRules:
 	if rules == null:
 		rules = GridRules.new()
-		rules.board = self
+		rules.configure(_state)
 	return rules
 
 func _get_spawning() -> GridSpawning:
 	if spawning == null:
 		spawning = GridSpawning.new()
-		spawning.board = self
+		spawning.configure(_state, _get_navigation())
 	return spawning
-var width: int = GameConfig.DEFAULT_GRID_WIDTH
-var height: int = GameConfig.DEFAULT_GRID_HEIGHT
-var cell_size: float = GameConfig.CELL_SIZE
-var board_origin: Vector2 = GameConfig.BOARD_ORIGIN
+
+var width: int:
+	get:
+		return _state.width
+	set(value):
+		_state.width = value
+var height: int:
+	get:
+		return _state.height
+	set(value):
+		_state.height = value
+var cell_size: float:
+	get:
+		return _state.cell_size
+	set(value):
+		_state.cell_size = value
+var board_origin: Vector2:
+	get:
+		return _state.board_origin
+	set(value):
+		_state.board_origin = value
 var self_driven: bool = false
 var effects_enabled: bool = true
+var _visual_dirty_nodes: Dictionary = {}
+var _self_visual_dirty: bool = false
 
-var _walls: PackedByteArray = PackedByteArray()
-var blocks: Dictionary = {}             ## Vector2i -> stationary Block
-var sliding_blocks: Array[Block] = [] ## Blocks currently in SLIDING state
-var pushed_blocks: Array[Block] = []  ## Blocks currently being slow-pushed by player (PUSHING state)
-var _just_finished_pushes: Array = []  ## [{block, dir}] pushes finished this tick (resolved once, then cleared).
-var hatch_cells: Array[Vector2i] = []
-var enemy_spawn_cells: Array[Vector2i] = []
-var player_spawn: Vector2i = Vector2i(7, 13)
-
-var player: Player = null
-var enemies: Array[Enemy] = []
-
-var rng := RandomNumberGenerator.new()
-
-var round_time: float = 0.0  ## Level par-time clock; never reset by losing a life.
-var anger_roll_clock: float = 0.0  ## Per-second anger roll clock; resets on player death.
-var quota_total: int = 0
-var eliminated_count: int = 0
-var pending_spawn_budget: int = 0
-
-var round_crush_points: int = 0
-var round_shatter_points: int = 0
-var round_diamond_points: int = 0
-var round_diamond_bonuses: int = 0
-var round_enemies_crushed: int = 0
-var round_best_chain: int = 0
-var round_blocks_shattered: int = 0
-
-var victory_pending: bool = false
-var round_over: bool = false
-var player_dying: bool = false
-var game_over_active: bool = false
-
-var _victory_wait: float = 0.0
-var _death_timer: float = 0.0
-var _death_game_over_fired: bool = false
-var _spawn_timer: float = 0.0
-var _regrow_timer: float = 0.0
-var _spawn_index_counter: int = 0
-var _local_lives: int = GameConfig.STARTING_LIVES
-var _sim_accum: float = 0.0
-var _player_prev_pos: Vector2 = Vector2.ZERO
-
-var _bfs_cache: Dictionary = {}
-var _bfs_version: int = 0  ## Bumped whenever _bfs_dirty is set (see setter); keys both BFS caches.
-var _bfs_dirty: bool = true:
+var _walls: PackedByteArray:
+	get:
+		return _state.walls
 	set(value):
-		_bfs_dirty = value
-		if value:
-			_bfs_version += 1
-var _bfs_player_cell: Vector2i = Vector2i(-99, -99)
-var _bfs_hatch_cache: Dictionary = {}  ## BFS treating hatch BLOCKs as passable (anger path checks).
-var _bfs_hatch_player_cell: Vector2i = Vector2i(-99, -99)
-var _bfs_hatch_version: int = -1
-var _bfs_recompute_count: int = 0  ## Debug HUD: total BFS field recomputations.
-var _last_tick_usec: int = 0  ## Debug HUD: last _step_fixed wall time (microseconds).
+		_state.walls = value
+var blocks: Dictionary:
+	get:
+		return _state.blocks
+	set(value):
+		_state.blocks = value
+var sliding_blocks: Array[Block]:
+	get:
+		return _state.sliding_blocks
+	set(value):
+		_state.sliding_blocks = value
+var pushed_blocks: Array[Block]:
+	get:
+		return _state.pushed_blocks
+	set(value):
+		_state.pushed_blocks = value
+var _just_finished_pushes: Array:
+	get:
+		return _state.just_finished_pushes
+	set(value):
+		_state.just_finished_pushes = value
+var hatch_cells: Array[Vector2i]:
+	get:
+		return _state.hatch_cells
+	set(value):
+		_state.hatch_cells = value
+var enemy_spawn_cells: Array[Vector2i]:
+	get:
+		return _state.enemy_spawn_cells
+	set(value):
+		_state.enemy_spawn_cells = value
+var player_spawn: Vector2i:
+	get:
+		return _state.player_spawn
+	set(value):
+		_state.player_spawn = value
+var player: Player:
+	get:
+		return _state.player
+	set(value):
+		_state.player = value
+var enemies: Array[Enemy]:
+	get:
+		return _state.enemies
+	set(value):
+		_state.enemies = value
+var rng: RandomNumberGenerator:
+	get:
+		return _state.rng
+var round_time: float:
+	get:
+		return _state.round_time
+	set(value):
+		_state.round_time = value
+var anger_roll_clock: float:
+	get:
+		return _state.anger_roll_clock
+	set(value):
+		_state.anger_roll_clock = value
+var quota_total: int:
+	get:
+		return _state.quota_total
+	set(value):
+		_state.quota_total = value
+var eliminated_count: int:
+	get:
+		return _state.eliminated_count
+	set(value):
+		_state.eliminated_count = value
+var pending_spawn_budget: int:
+	get:
+		return _state.pending_spawn_budget
+	set(value):
+		_state.pending_spawn_budget = value
+var round_crush_points: int:
+	get:
+		return _state.round_crush_points
+	set(value):
+		_state.round_crush_points = value
+var round_shatter_points: int:
+	get:
+		return _state.round_shatter_points
+	set(value):
+		_state.round_shatter_points = value
+var round_diamond_points: int:
+	get:
+		return _state.round_diamond_points
+	set(value):
+		_state.round_diamond_points = value
+var round_diamond_bonuses: int:
+	get:
+		return _state.round_diamond_bonuses
+	set(value):
+		_state.round_diamond_bonuses = value
+var round_enemies_crushed: int:
+	get:
+		return _state.round_enemies_crushed
+	set(value):
+		_state.round_enemies_crushed = value
+var round_best_chain: int:
+	get:
+		return _state.round_best_chain
+	set(value):
+		_state.round_best_chain = value
+var round_blocks_shattered: int:
+	get:
+		return _state.round_blocks_shattered
+	set(value):
+		_state.round_blocks_shattered = value
+var victory_pending: bool:
+	get:
+		return _state.victory_pending
+	set(value):
+		_state.victory_pending = value
+var round_over: bool:
+	get:
+		return _state.round_over
+	set(value):
+		_state.round_over = value
+var player_dying: bool:
+	get:
+		return _state.player_dying
+	set(value):
+		_state.player_dying = value
+var game_over_active: bool:
+	get:
+		return _state.game_over_active
+	set(value):
+		_state.game_over_active = value
+var _victory_wait: float:
+	get:
+		return _state.victory_wait
+	set(value):
+		_state.victory_wait = value
+var _death_timer: float:
+	get:
+		return _state.death_timer
+	set(value):
+		_state.death_timer = value
+var _death_game_over_fired: bool:
+	get:
+		return _state.death_game_over_fired
+	set(value):
+		_state.death_game_over_fired = value
+var _spawn_timer: float:
+	get:
+		return _state.spawn_timer
+	set(value):
+		_state.spawn_timer = value
+var _regrow_timer: float:
+	get:
+		return _state.regrow_timer
+	set(value):
+		_state.regrow_timer = value
+var _spawn_index_counter: int:
+	get:
+		return _state.spawn_index_counter
+	set(value):
+		_state.spawn_index_counter = value
+var _local_lives: int:
+	get:
+		return _state.local_lives
+	set(value):
+		_state.local_lives = value
+var _sim_accum: float:
+	get:
+		return _state.sim_accum
+	set(value):
+		_state.sim_accum = value
+var _player_prev_pos: Vector2:
+	get:
+		return _state.player_prev_pos
+	set(value):
+		_state.player_prev_pos = value
 
-# Wall vibration wave-shake state (triggered by pecking the wall / a wall-backed block).
-# Only the kicked side of the wall shakes (see _wall_shake_side / _wall_shake_offset).
-const WALL_SIDE_TOP := 0
-const WALL_SIDE_BOTTOM := 1
-const WALL_SIDE_LEFT := 2
-const WALL_SIDE_RIGHT := 3
-var _wall_shake_time_left: float = 0.0
-var _wall_shake_elapsed: float = 0.0
-var _wall_shake_origin: Vector2i = Vector2i.ZERO
-var _wall_shake_side: int = -1  ## TOP/BOTTOM/LEFT/RIGHT, or -1 for an interior wall run.
-var _diamond_bonus_awarded: bool = false  ## Alignment bonus pays out only once per level.
-var _anger_last_second: int = 0  ## Last whole level-time second checked for per-second anger rolls.
-var bees_angry: bool = false  ## Shared hive anger state (all live bees share it; new spawns sync from it).
-var bee_madness: int = 0  ## Hive madness level (>=1 while angry; +1 per angering event, wall kicks stack it).
+var _bfs_dirty: bool:
+	get:
+		return _get_navigation().dirty
+	set(value):
+		_get_navigation().dirty = value
+var _bfs_version: int:
+	get:
+		return _get_navigation().version
+var _bfs_recompute_count: int:
+	get:
+		return _get_navigation().recompute_count
+var _last_tick_usec: int:
+	get:
+		return _state.last_tick_usec
+	set(value):
+		_state.last_tick_usec = value
+var profile_enabled: bool:
+	get:
+		return _state.profile_enabled
+	set(value):
+		_state.profile_enabled = value
+
+const WALL_SIDE_TOP := MatchState.WALL_SIDE_TOP
+const WALL_SIDE_BOTTOM := MatchState.WALL_SIDE_BOTTOM
+const WALL_SIDE_LEFT := MatchState.WALL_SIDE_LEFT
+const WALL_SIDE_RIGHT := MatchState.WALL_SIDE_RIGHT
+var _wall_shake_time_left: float:
+	get:
+		return _state.wall_shake_time_left
+	set(value):
+		_state.wall_shake_time_left = value
+var _wall_shake_elapsed: float:
+	get:
+		return _state.wall_shake_elapsed
+	set(value):
+		_state.wall_shake_elapsed = value
+var _wall_shake_origin: Vector2i:
+	get:
+		return _state.wall_shake_origin
+	set(value):
+		_state.wall_shake_origin = value
+var _wall_shake_side: int:
+	get:
+		return _state.wall_shake_side
+	set(value):
+		_state.wall_shake_side = value
+var _diamond_bonus_awarded: bool:
+	get:
+		return _state.diamond_bonus_awarded
+	set(value):
+		_state.diamond_bonus_awarded = value
+var _anger_last_second: int:
+	get:
+		return _state.anger_last_second
+	set(value):
+		_state.anger_last_second = value
+var bees_angry: bool:
+	get:
+		return _state.bees_angry
+	set(value):
+		_state.bees_angry = value
+var bee_madness: int:
+	get:
+		return _state.bee_madness
+	set(value):
+		_state.bee_madness = value
+
+func _init() -> void:
+	_state = MatchState.new()
+	events = BoardEventBus.new()
+	factory = GridEntityFactory.new()
+	block_system = BlockSystem.new()
+	combat_system = CombatSystem.new()
+	director = RoundDirector.new()
+	var nav := _get_navigation()
+	var r := _get_rules()
+	var sp := _get_spawning()
+	for sys in [block_system, combat_system, director]:
+		sys.configure_common(self, _state, null, events, r, sp, nav, factory)
+	block_system.block_system = block_system
+	block_system.combat_system = combat_system
+	block_system.director = director
+	combat_system.combat_system = combat_system
+	combat_system.block_system = block_system
+	combat_system.director = director
+	director.block_system = block_system
+	director.combat_system = combat_system
+	director.director = director
+	events.round_loaded.connect(func(cfg): round_loaded.emit(cfg))
+	events.round_cleared.connect(func(summary): round_cleared.emit(summary))
+	events.game_over_triggered.connect(func(): game_over_triggered.emit())
+	events.player_hit_started.connect(func(lives_left): player_hit_started.emit(lives_left))
+	events.player_respawned.connect(func(): player_respawned.emit())
+	events.score_event.connect(func(points, reason, pos): score_event.emit(points, reason, pos))
+	events.combo_achieved.connect(func(chain, points, pos): combo_achieved.emit(chain, points, pos))
+	events.diamond_bonus.connect(func(points, pos): diamond_bonus.emit(points, pos))
+	events.enemy_stunned_event.connect(func(count, cell): enemy_stunned_event.emit(count, cell))
+	events.block_shattered.connect(func(cell, cause): block_shattered.emit(cell, cause))
+	events.block_slid.connect(func(cell, dir): block_slid.emit(cell, dir))
+	events.board_event.connect(func(kind, data): board_event.emit(kind, data))
+	events.readout_changed.connect(func(): readout_changed.emit())
+
+func mark_visual_dirty(node: CanvasItem = null) -> void:
+	if node == null or node == self:
+		_self_visual_dirty = true
+	else:
+		_visual_dirty_nodes[node] = true
+	if not is_processing():
+		set_process(true)
+
+func mark_block_visual_active(b: Block) -> void:
+	_state.mark_visual_active(b)
+
+func set_enemy_stunned(e: Enemy, stunned: bool) -> void:
+	if stunned:
+		_state.register_stunned(e)
+	else:
+		_state.unregister_stunned(e)
+
+func notify_readout_changed() -> void:
+	if events != null:
+		events.readout_changed.emit()
+
+func note_overlap_candidate() -> void:
+	if _state != null:
+		_state.overlap_sweep_needed = true
+
+func _process(_delta: float) -> void:
+	if _self_visual_dirty:
+		_self_visual_dirty = false
+		queue_redraw()
+	if not _visual_dirty_nodes.is_empty():
+		var nodes := _visual_dirty_nodes.keys()
+		_visual_dirty_nodes.clear()
+		for n in nodes:
+			if is_instance_valid(n) and n is CanvasItem:
+				(n as CanvasItem).queue_redraw()
+	if not _self_visual_dirty and _visual_dirty_nodes.is_empty():
+		set_process(false)
+
+func _exit_tree() -> void:
+	_visual_dirty_nodes.clear()
+	if events != null:
+		events.clear_connections()
 
 func _ready() -> void:
 	position = board_origin
 	z_index = 0
-	services = GameServices.from_tree()
+	set_process(false)
+	if services == null:
+		services = GameServices.from_tree()
+	events.bind_services(services)
+	if block_system != null:
+		block_system.services = services
+		combat_system.services = services
+		director.services = services
+
+func configure_services(p_services: GameServices) -> void:
+	services = p_services
+	if events != null:
+		events.bind_services(services)
+	if block_system != null:
+		block_system.services = services
+		combat_system.services = services
+		director.services = services
+
+func _play_sfx(event_name: String, overrides: Dictionary = {}) -> void:
+	if services != null:
+		services.play_sfx_named(event_name, overrides)
+
+func _request_shake(intensity: float) -> void:
+	if services != null:
+		services.request_shake(intensity)
+
+func _fx_call(method: String, a = null, b = null, c = null, d = null) -> void:
+	if services == null:
+		return
+	match method:
+		"spawn_sparkle_puff":
+			services.spawn_sparkle_puff(a, b if b != null else Color.WHITE)
+		"spawn_score_text":
+			services.spawn_score_text(a, String(b), c, int(d) if d != null else 21)
+		"spawn_block_shatter":
+			services.spawn_block_shatter(a, bool(b) if b != null else false)
+		"spawn_diamond_burst":
+			services.spawn_diamond_burst(a)
+		"spawn_telegraph_ring":
+			services.spawn_telegraph_ring(a, float(b), c, float(d))
+		"spawn_crush_burst":
+			services.spawn_crush_burst(a, b, int(c) if c != null else 1)
+		_:
+			pass
 
 func _physics_process(delta: float) -> void:
 	if self_driven:
@@ -156,12 +477,10 @@ func _physics_process(delta: float) -> void:
 # ---------------------------------------------------------------------------
 
 func is_in_bounds(c: Vector2i) -> bool:
-	return c.x >= 0 and c.y >= 0 and c.x < width and c.y < height
+	return _state.is_in_bounds(c)
 
 func is_wall(c: Vector2i) -> bool:
-	if not is_in_bounds(c):
-		return true
-	return _walls[c.y * width + c.x] == 1
+	return _state.is_wall(c)
 
 func get_tile_type(c: Vector2i) -> TileType:
 	if is_wall(c):
@@ -173,46 +492,25 @@ func get_tile_type(c: Vector2i) -> TileType:
 	return TileType.EMPTY
 
 func has_block_at(c: Vector2i) -> bool:
-	if not blocks.has(c):
-		return false
-	var b: Block = blocks[c]
-	return is_instance_valid(b) and not b.destroyed
+	return _state.has_block_at(c)
 
 func is_sliding_at(c: Vector2i) -> bool:
-	for b in sliding_blocks:
-		if is_instance_valid(b) and not b.destroyed and (Vector2(b.pos) - Vector2(c)).length() < 0.65:
-			return true
-	return false
+	return _state.is_sliding_at(c)
 
 func is_walkable_for_player(c: Vector2i) -> bool:
-	if not is_in_bounds(c) or is_wall(c) or has_block_at(c):
-		return false
-	# Never walk directly into an incoming sliding block.
-	if is_sliding_at(c) or is_pushed_block_near(c):
-		return false
-	return true
+	return _state.is_walkable_for_player(c)
 
 func can_turn_from(anchor_cell: Vector2i, dir: Vector2i) -> bool:
-	var target := anchor_cell + dir
-	return is_walkable_for_player(target) or has_block_at(target)
+	return _state.can_turn_from(anchor_cell, dir)
 
 func can_enemy_enter(c: Vector2i) -> bool:
-	if not is_in_bounds(c) or is_wall(c) or has_block_at(c):
-		return false
-	return true
+	return _state.can_enemy_enter(c)
 
 func is_pushed_block_near(c: Vector2i) -> bool:
-	for b in pushed_blocks:
-		if is_instance_valid(b) and not b.destroyed and Vector2(b.pos).distance_to(Vector2(c)) < 0.58:
-			return true
-	return false
+	return _state.is_pushed_block_near(c)
 
 func get_open_enemy_dirs(from_c: Vector2i) -> Array[Vector2i]:
-	var out: Array[Vector2i] = []
-	for d in GameConfig.DIRS:
-		if can_enemy_enter(from_c + d):
-			out.append(d)
-	return out
+	return _state.get_open_enemy_dirs(from_c)
 
 func tile_to_local(cell_pos: Vector2i) -> Vector2:
 	return (Vector2(cell_pos) + Vector2(0.5, 0.5)) * cell_size
@@ -240,1008 +538,25 @@ func board_pixel_size() -> Vector2:
 # Round loading & cleanup
 # ---------------------------------------------------------------------------
 
-func load_round(cfg: LevelConfig) -> void:
-	_clear_board_nodes()
-	_clear_effects()
-
-	config = cfg
-	# Hive anger resets for the new level BEFORE any enemy spawns below
-	# (Enemy.setup syncs its angry flag from bees_angry; resetting later would
-	# let a reused board carry the previous level's anger into the opening wave).
-	bees_angry = false
-	bee_madness = 0
-	position = board_origin
-	var parsed := cfg.parse_layout()
-	width = int(parsed["width"])
-	height = int(parsed["height"])
-	_walls = parsed["walls"] as PackedByteArray
-	player_spawn = parsed["player_spawn"] as Vector2i
-	hatch_cells.clear()
-	for c in (parsed["hatch_cells"] as Array[Vector2i]):
-		hatch_cells.append(c)
-	enemy_spawn_cells.clear()
-	for c in (parsed["enemy_spawns"] as Array[Vector2i]):
-		enemy_spawn_cells.append(c)
-
-	var seed_val := cfg.seed
-	var gm = GameConfig.gm()
-	if gm != null:
-		seed_val += int(gm.get("seed_base"))
-	rng.seed = seed_val
-
-	# Instantiate blocks from layout.
-	for c in (parsed["block_cells"] as Array[Vector2i]):
-		_spawn_block_node(c, Block.Kind.BLOCK, hatch_cells.has(c))
-	for c in (parsed["diamond_cells"] as Array[Vector2i]):
-		_spawn_block_node(c, Block.Kind.DIAMOND, false)
-
-	# Spawn player.
-	player = PLAYER_SCENE.instantiate() as Player
-	add_child(player)
-	player.setup(self, player_spawn, cfg)
-
-	quota_total = mini(GameConfig.MAX_QUOTA_BEES, maxi(1, cfg.enemy_count))  ## Quota caps at 16 bees.
-	var n_init := clampi(cfg.initial_enemies, 0, mini(quota_total, maxi(1, cfg.max_active_enemies)))
-	pending_spawn_budget = maxi(0, quota_total - n_init)
-
-	var used_init: Dictionary = {}
-	for i in range(n_init):
-		var sc: Vector2i = enemy_spawn_cells[i] if i < enemy_spawn_cells.size() else Vector2i(-1, -1)
-		if sc == Vector2i(-1, -1) or used_init.has(sc) or not can_enemy_enter(sc) or sc == player_spawn:
-			var info := _pick_spawn_cell()
-			sc = info["cell"] as Vector2i
-		used_init[sc] = true
-		_spawn_enemy_at(sc, minf(cfg.spawn_telegraph_duration, 1.05), null)
-
-	_spawn_timer = cfg.hatch_interval
-	_regrow_timer = cfg.regrow_interval
-	_wall_shake_time_left = 0.0
-	_wall_shake_elapsed = 0.0
-	_wall_shake_side = -1
-	_diamond_bonus_awarded = false
-	_anger_last_second = 0
-	# Explicit per-round state reset: this board is reused for every round by Main.
-	round_time = 0.0  # Seconds timer resets on every round load (restart / new round / return to title reloads round 1).
-	anger_roll_clock = 0.0
-	round_crush_points = 0
-	round_shatter_points = 0
-	round_diamond_points = 0
-	round_diamond_bonuses = 0
-	round_enemies_crushed = 0
-	round_best_chain = 0
-	round_blocks_shattered = 0
-	eliminated_count = 0
-	_spawn_index_counter = 0
-	_death_timer = 0.0
-	_death_game_over_fired = false
-	_victory_wait = 0.0
-	_player_prev_pos = Vector2.ZERO
-	_wall_shake_origin = Vector2i.ZERO
-	_just_finished_pushes.clear()
-	bees_angry = false
-	bee_madness = 0
-	for e in enemies:
-		if is_instance_valid(e):
-			e.angry = false
-	_sim_accum = 0.0
-	_bfs_dirty = true
-	_bfs_cache.clear()
-	_bfs_player_cell = Vector2i(-99, -99)
-	_bfs_hatch_cache.clear()
-	_bfs_hatch_player_cell = Vector2i(-99, -99)
-	_bfs_hatch_version = -1
-	round_over = false
-	victory_pending = false
-	player_dying = false
-	game_over_active = false
-	_update_slide_audio()
-	queue_redraw()
-	round_loaded.emit(cfg)
-	_emit_telemetry("round_loaded", {"round": cfg.round_number, "quota": quota_total})
-
-func _clear_board_nodes() -> void:
-	for child in get_children():
-		remove_child(child)
-		child.queue_free()
-	blocks.clear()
-	sliding_blocks.clear()
-	pushed_blocks.clear()
-	enemies.clear()
-	player = null
-
-func _clear_effects() -> void:
-	if not effects_enabled:
-		return
-	var fx = GameConfig.fx()
-	if fx != null:
-		fx.call("clear_all")
-
-## Live diamond blocks anywhere on the board (stationary + sliding + pushed).
-## Hard invariant: never more than GameConfig.MAX_DIAMOND_BLOCKS_PER_LEVEL (3).
-func count_diamond_blocks() -> int:
-	var n := 0
-	for k in blocks.keys():
-		var b: Block = blocks[k]
-		if is_instance_valid(b) and not b.destroyed and b.kind == Block.Kind.DIAMOND:
-			n += 1
-	for b in sliding_blocks:
-		if is_instance_valid(b) and not b.destroyed and b.kind == Block.Kind.DIAMOND:
-			n += 1
-	for b in pushed_blocks:
-		if is_instance_valid(b) and not b.destroyed and b.kind == Block.Kind.DIAMOND:
-			n += 1
-	return n
-
-func _spawn_block_node(cell_pos: Vector2i, kind: int, is_hatch: bool) -> Block:
-	if has_block_at(cell_pos) or is_wall(cell_pos):
-		return null
-	if kind == Block.Kind.DIAMOND and count_diamond_blocks() >= GameConfig.MAX_DIAMOND_BLOCKS_PER_LEVEL:
-		return null  ## Cap: no level ever holds more than 3 diamond blocks.
-	var b := BLOCK_SCENE.instantiate() as Block
-	add_child(b)
-	b.setup(self, cell_pos, kind, config.block_durability, is_hatch)
-	b.position = pos_cells_to_local(b.pos)
-	b.z_index = 5
-	blocks[cell_pos] = b
-	return b
-
 func _next_spawn_index() -> int:
-	var idx := _spawn_index_counter
-	_spawn_index_counter += 1
-	return idx
+	return _state.next_spawn_index()
 
 func _spawn_enemy_at(spawn_cell: Vector2i, telegraph: float, hatch_blk) -> Enemy:
-	var e := ENEMY_SCENE.instantiate() as Enemy
-	add_child(e)
-	e.z_index = 15
-	var seed_val := int(rng.randi() & 0x7fffffff)
-	e.setup(self, spawn_cell, config, seed_val, _next_spawn_index(), telegraph, hatch_blk)
-	e.position = pos_cells_to_local(e.pos)
-	enemies.append(e)
-	return e
+	return factory.spawn_enemy(self, _state, spawn_cell, telegraph, hatch_blk)
 
 # ---------------------------------------------------------------------------
 # Simulation stepping
 # ---------------------------------------------------------------------------
 
-func advance_sim(delta: float) -> void:
-	if delta <= 0.0:
-		return
-	_sim_accum += minf(delta, 0.25)
-	var steps := 0
-	while _sim_accum >= GameConfig.FIXED_DT and steps < GameConfig.MAX_SUBSTEPS:
-		var tick_t0 := Time.get_ticks_usec()
-		_step_fixed(GameConfig.FIXED_DT)
-		_last_tick_usec = int(Time.get_ticks_usec() - tick_t0)
-		_sim_accum -= GameConfig.FIXED_DT
-		steps += 1
-	if steps >= GameConfig.MAX_SUBSTEPS:
-		# Preserve leftover ticks for the next call instead of discarding sim time,
-		# but bound the catch-up debt to one capped frame.
-		_sim_accum = minf(_sim_accum, GameConfig.FIXED_DT * float(GameConfig.MAX_SUBSTEPS))
-
-func step_ticks(count: int) -> void:
-	## Exact fixed-tick stepping helper for deterministic tests.
-	for _i in range(maxi(0, count)):
-		var tick_t0 := Time.get_ticks_usec()
-		_step_fixed(GameConfig.FIXED_DT)
-		_last_tick_usec = int(Time.get_ticks_usec() - tick_t0)
-
-func _step_fixed(dt: float) -> void:
-	if game_over_active or round_over or config == null:
-		return
-
-	# Wall wave-shake animation clock (simulation-driven, deterministic).
-	if _wall_shake_time_left > 0.0:
-		_wall_shake_time_left = maxf(0.0, _wall_shake_time_left - dt)
-		_wall_shake_elapsed += dt
-		queue_redraw()
-
-	if player_dying:
-		_death_timer -= dt
-		if player != null:
-			player.step_sim(dt)
-		_tick_block_visuals(dt)
-		if _death_timer <= 0.0 and not _death_game_over_fired:
-			_death_game_over_fired = true
-			_resolve_death_end()
-		return
-
-	if victory_pending:
-		_victory_wait += dt
-		if player != null:
-			_player_prev_pos = player.pos
-			player.invuln_timer = maxf(player.invuln_timer, 1.0)
-			player.step_sim(dt)
-		for bi in range(sliding_blocks.size() - 1, -1, -1):
-			if bi < sliding_blocks.size():
-				_step_sliding_block(sliding_blocks[bi], dt)
-		_tick_block_visuals(dt)
-		_update_slide_audio()
-		if (_victory_wait >= GameConfig.ROUND_CLEAR_SETTLE_DELAY and sliding_blocks.is_empty()) or _victory_wait >= GameConfig.ROUND_CLEAR_MAX_WAIT:
-			_emit_round_cleared()
-		return
-
-	round_time += dt
-	anger_roll_clock += dt
-	# Every second of non-paused level time since the last death, each eligible bee
-	# has a flat 1% chance to anger (seeded board.rng; anger_roll_clock resets on hit).
-	var elapsed_sec := int(floor(anger_roll_clock))
-	if elapsed_sec > _anger_last_second:
-		_anger_last_second = elapsed_sec
-		for e in enemies:
-			if _is_anger_eligible(e) and rng.randf() < GameConfig.TIME_ANGER_CHANCE_PER_SECOND:
-				anger_enemy(e, "time")
-	if player != null:
-		_player_prev_pos = player.pos
-		player.step_sim(dt)
-	_resolve_slow_push_bees()
-
-	for bi in range(sliding_blocks.size() - 1, -1, -1):
-		if bi < sliding_blocks.size():
-			_step_sliding_block(sliding_blocks[bi], dt)
-	_update_slide_audio()
-
-	_compact_enemies()
-	for ei in range(enemies.size() - 1, -1, -1):
-		if ei < enemies.size():
-			var e: Enemy = enemies[ei]
-			if is_instance_valid(e) and not e.dead:
-				e.step_sim(dt)
-
-	_tick_block_visuals(dt)
-
-	# Block replenishment safety net: never let a wave run out of pushable blocks.
-	if config.min_blocks > 0 and count_blocks() < config.min_blocks:
-		_regrow_timer -= dt
-		if _regrow_timer <= 0.0:
-			_regrow_timer = config.regrow_interval
-			regrow_blocks()
-
-	# Reinforcements: hatch on timer when below max active cap.
-	if pending_spawn_budget > 0:
-		_spawn_timer -= dt
-		if _spawn_timer <= 0.0:
-			if _active_enemy_count() < maxi(1, config.max_active_enemies):
-				start_reinforcement_now()
-				_spawn_timer = config.hatch_interval
-			else:
-				_spawn_timer = minf(config.hatch_interval, 0.5)
-
-	# Running over STUNNED bees squishes them (same reward/VFX as block crush).
-	if player != null and not player_dying and not victory_pending:
-		_check_stunned_squish()
-
-	# Player-enemy contact.
-	if player != null and not player.dying and player.invuln_timer <= 0.0:
-		for e in enemies:
-			if is_instance_valid(e) and not e.dead and e.is_hostile():
-				if Vector2(player.pos).distance_to(e.pos) < GameConfig.PLAYER_HIT_RADIUS:
-					_handle_player_hit()
-					break
-
-	# Victory check: no active enemies AND no pending reserves remaining.
-	if not victory_pending and not player_dying and not round_over:
-		if enemies_remaining() == 0:
-			victory_pending = true
-			_victory_wait = 0.0
-			if player != null:
-				player.invuln_timer = maxf(player.invuln_timer, GameConfig.ROUND_CLEAR_MAX_WAIT + 2.0)
-			_emit_telemetry("victory_pending", {})
-
-func _tick_block_visuals(dt: float) -> void:
-	for c in blocks.keys():
-		var b: Block = blocks[c]
-		if is_instance_valid(b) and not b.destroyed:
-			b.tick_visual(dt)
-
-func _active_enemy_count() -> int:
-	_compact_enemies()
-	return enemies.size()
-
 func _compact_enemies() -> void:
-	for i in range(enemies.size() - 1, -1, -1):
-		var e := enemies[i]
-		if e == null or not is_instance_valid(e) or e.dead:
-			enemies.remove_at(i)
+	_state.compact_enemies()
 
 func enemies_remaining() -> int:
-	_compact_enemies()
-	return enemies.size() + maxi(0, pending_spawn_budget)
+	return _state.enemies_remaining()
 
 func current_lives() -> int:
-	return _get_gm_lives()
+	return director._get_gm_lives()
 
-func count_blocks() -> int:
-	var n := 0
-	for k in blocks.keys():
-		var b: Block = blocks[k]
-		if is_instance_valid(b) and not b.destroyed and b.kind == Block.Kind.BLOCK:
-			n += 1
-	for b in sliding_blocks:
-		if is_instance_valid(b) and not b.destroyed and b.kind == Block.Kind.BLOCK:
-			n += 1
-	for b in pushed_blocks:
-		if is_instance_valid(b) and not b.destroyed and b.kind == Block.Kind.BLOCK:
-			n += 1
-	return n
-
-## Block regrowth: spawns fresh BLOCKs on safe open floor cells when pushable
-## blocks run low (keeps every wave winnable). Returns count spawned.
-func regrow_blocks(max_count: int = 4) -> int:
-	if config == null or config.min_blocks <= 0:
-		return 0
-	var deficit := mini(max_count, config.min_blocks - count_blocks())
-	if deficit <= 0:
-		return 0
-	# Interior lane positions first (most useful tactical position), perimeter edges as fallback.
-	var interior_candidates: Array[Vector2i] = []
-	var edge_candidates: Array[Vector2i] = []
-	for y in range(1, height - 1):
-		for x in range(1, width - 1):
-			var c := Vector2i(x, y)
-			var depth := mini(mini(x, width - 1 - x), mini(y, height - 1 - y))
-			if depth >= 2:
-				interior_candidates.append(c)
-			else:
-				edge_candidates.append(c)
-	interior_candidates = _shuffled_vec2i(interior_candidates)
-	edge_candidates = _shuffled_vec2i(edge_candidates)
-
-	var spawned := 0
-	# Pass 1: interior cells with at least 3 non-block orthogonal neighbors (clean shooting lanes).
-	for c in interior_candidates:
-		if spawned >= deficit:
-			break
-		if not _can_grow_block_at(c, 2):
-			continue
-		if _spawn_regrown_block(c):
-			spawned += 1
-	# Pass 2 (fallback only): edge / hatch pads with at least 2 open neighbors.
-	if spawned < deficit:
-		for c in edge_candidates:
-			if spawned >= deficit:
-				break
-			if not _can_grow_block_at(c, 2):
-				continue
-			if _spawn_regrown_block(c):
-				spawned += 1
-	if spawned > 0:
-		_bfs_dirty = true
-		GameConfig.play_sfx_named("CRACK", {"volume_db": -7.0, "pitch": 1.25})
-		_emit_telemetry("blocks_regrown", {"count": spawned})
-	return spawned
-
-func _spawn_regrown_block(c: Vector2i) -> bool:
-	var b := _spawn_block_node(c, Block.Kind.BLOCK, hatch_cells.has(c))
-	if b != null:
-		b.hatch_progress = 0.0
-		spawn_puff_at_cell(c, GameConfig.COLOR_BLOCK_SHARD)
-		return true
-	return false
-
-func _can_grow_block_at(c: Vector2i, min_open_neighbors: int = 2) -> bool:
-	if not is_walkable_for_player(c):
-		return false
-	if player != null and Vector2(player.pos).distance_to(Vector2(c)) < 1.6:
-		return false
-	var open_adj := 0
-	for d in GameConfig.DIRS:
-		var nc := c + d
-		if is_in_bounds(nc) and not is_wall(nc) and not has_block_at(nc):
-			open_adj += 1
-	if open_adj < min_open_neighbors:
-		return false
-	for e in enemies:
-		if is_instance_valid(e) and not e.dead and Vector2(e.pos).distance_to(Vector2(c)) < 1.1:
-			return false
-	return true
-
-# ---------------------------------------------------------------------------
-# Shove, slide, impact & shatter mechanics
-# ---------------------------------------------------------------------------
-
-## Peck block at `target` in orthogonal direction `dir`.
-## Returns one of: "slid", "shattered", "cracked", "anchored_bump", "hatch_locked", "no_block", "invalid".
-func shove_block_at(target: Vector2i, dir: Vector2i) -> String:
-	return peck_block_at(target, dir)  ## Legacy alias.
-
-## Diamond blocks may NEVER be slow-pushed (walking into one just bumps it);
-## only normal BLOCKs can be slow-pushed. Diamonds are moved solely by pecking.
-func is_slow_pushable_block(b: Block) -> bool:
-	if b == null or not is_instance_valid(b) or b.destroyed or b.hatch_locked:
-		return false
-	return b.kind == Block.Kind.BLOCK
-
-## Any block a peck can send flying (normal blocks and diamonds in every mode).
-func is_peckable_block(b: Block) -> bool:
-	if b == null or not is_instance_valid(b) or b.destroyed or b.hatch_locked:
-		return false
-	return b.kind == Block.Kind.BLOCK or b.kind == Block.Kind.DIAMOND
-
-## Can `target` block be slowly pushed one cell in `dir` into an open corridor cell?
-func can_slow_push_block(target: Vector2i, dir: Vector2i) -> bool:
-	if config == null or absi(dir.x) + absi(dir.y) != 1:
-		return false
-	if not has_block_at(target):
-		return false
-	var b: Block = blocks[target]
-	if not is_slow_pushable_block(b):
-		return false  ## Diamonds (and hatch-locked blocks) can never be slow-pushed.
-	var beyond := target + dir
-	if not is_in_bounds(beyond) or is_wall(beyond) or has_block_at(beyond):
-		return false
-	if is_sliding_at(beyond) or is_pushed_block_near(beyond):
-		return false
-	# Bees in `beyond` do not block slow push: pushing into a bee shoves it back (or squishes it).
-	return true
-
-## Removes block from stationary map and starts continuous slow-push tracking.
-func begin_slow_push(b: Block, dir: Vector2i) -> void:
-	if b == null or b.destroyed or b.kind == Block.Kind.DIAMOND:
-		return  ## Diamonds may not be pushed — they can only be pecked flying.
-	blocks.erase(b.cell)
-	if not pushed_blocks.has(b):
-		pushed_blocks.append(b)
-	b.state = Block.BlockState.PUSHING
-	b.push_dir = dir
-	b.hatch_locked = false
-	b.hatch_progress = 0.0
-	b.z_index = 8
-	_bfs_dirty = true
-	GameConfig.play_sfx_named("RUSTLE", {"volume_db": -11.0, "pitch": 0.95})  ## Short faint scrape at push start (no end sound).
-
-func finish_slow_push(b: Block, target_cell: Vector2i) -> void:
-	pushed_blocks.erase(b)
-	if b == null or b.destroyed:
-		return
-	var press_dir := b.push_dir
-	b.state = Block.BlockState.STATIONARY
-	b.slide_dir = Vector2i.ZERO
-	b.push_dir = Vector2i.ZERO
-	b.frac = 0.0
-	b.crush_chain = 0
-	if not is_in_bounds(target_cell) or is_wall(target_cell) or has_block_at(target_cell):
-		var alt := _nearest_free_block_cell(target_cell)
-		if alt != Vector2i(-1, -1):
-			target_cell = alt
-	b.cell = target_cell
-	b.pos = Vector2(target_cell)
-	blocks[target_cell] = b
-	b.z_index = 5
-	b.position = pos_cells_to_local(b.pos)
-	b.queue_redraw()
-	_bfs_dirty = true
-	if press_dir != Vector2i.ZERO:
-		_just_finished_pushes.append({"block": b, "dir": press_dir})
-	# Landing: silent unless the settled block presses against a rock/wall ahead.
-	if press_dir != Vector2i.ZERO:
-		var ahead := target_cell + press_dir
-		if not is_in_bounds(ahead) or is_wall(ahead) or has_block_at(ahead):
-			GameConfig.play_sfx_named("BUMP", {"volume_db": -10.0, "pitch": 0.95})
-			_emit_telemetry("block_landed_bump", {"cell": [target_cell.x, target_cell.y]})
-
-func peck_block_at(target: Vector2i, dir: Vector2i) -> String:
-	if config == null or absi(dir.x) + absi(dir.y) != 1:
-		return "invalid"
-	if not has_block_at(target):
-		return "no_block"
-	var b: Block = blocks[target]
-
-	if b.hatch_locked:
-		b.trigger_recoil(Vector2(dir))
-		GameConfig.play_sfx_named("CLINK", {"volume_db": -3.0, "pitch": 0.8})
-		return "hatch_locked"
-
-	var beyond := target + dir
-	var wall_backed := (not is_in_bounds(beyond)) or is_wall(beyond)
-	var backed := wall_backed or has_block_at(beyond)
-
-	if b.kind == Block.Kind.BLOCK:
-		if backed:
-			var breaks := b.apply_crack_damage(config.get_blocked_peck_damage())
-			b.trigger_recoil(Vector2(dir))
-			if breaks:
-				_destroy_block_entity(b, "backed_crush")
-			else:
-				GameConfig.play_sfx_named("CRACK")
-				GameConfig.request_shake(GameConfig.SHAKE_WALL_SHATTER * 0.6)
-				b.queue_redraw()
-				_emit_telemetry("block_cracked", {"cell": [b.cell.x, b.cell.y], "damage": b.damage})
-			# Pecking a block backed against the map's WALL kicks the wall itself:
-			# every bee next to a wall anywhere is stunned, period (see trigger_wall_vibration).
-			if wall_backed:
-				trigger_wall_vibration(beyond)
-			return "shattered" if breaks else "cracked"
-		_launch_block_slide(b, dir)
-		return "slid"
-
-	# Diamond block rules: diamonds may not be slow-pushed, but a peck sends
-	# them flying down an open lane in EVERY mode. A backed diamond has nowhere
-	# to fly: HIGH_VALUE_SHATTER shatters for bonus points; all other modes
-	# give an indestructible bump (clink + recoil, no wall-stun).
-	if not backed:
-		_launch_block_slide(b, dir)
-		return "slid"
-	if config.diamond_behavior == LevelConfig.DiamondBehavior.HIGH_VALUE_SHATTER:
-		_destroy_block_entity(b, "diamond_bonus")
-		return "shattered"
-
-	# Backed indestructible diamond: metallic clink + recoil (no wall-stun).
-	b.trigger_recoil(Vector2(dir))
-	GameConfig.play_sfx_named("CLINK")
-	GameConfig.request_shake(GameConfig.SHAKE_WALL_SHATTER * 0.45)
-	if effects_enabled:
-		var fx = GameConfig.fx()
-		if fx != null:
-			fx.call("spawn_sparkle_puff", tile_to_world(target), GameConfig.COLOR_GOLD_SHARD)
-	_emit_telemetry("diamond_bump", {"cell": [target.x, target.y]})
-	return "anchored_bump"
-
-func _launch_block_slide(b: Block, dir: Vector2i) -> void:
-	var start_cell := b.cell
-	blocks.erase(start_cell)
-	pushed_blocks.erase(b)
-	b.hatch_locked = false
-	b.hatch_progress = 0.0
-	sliding_blocks.append(b)
-	b.start_slide(dir, config.get_slide_speed())
-	b.position = pos_cells_to_local(b.pos)
-	b.z_index = 8
-	_bfs_dirty = true
-	GameConfig.play_sfx_named("PUSH")
-	GameConfig.request_shake(1.6)
-	emit_signal("block_slid", start_cell, dir)
-	_emit_telemetry("block_slid", {"from": [start_cell.x, start_cell.y], "dir": [dir.x, dir.y]})
-
-func _classify_slide_target(next_cell: Vector2i) -> int:
-	## 0 = free for block center, 1 = wall/edge, 2 = stationary block, 4 = soft (player / spawning).
-	if not is_in_bounds(next_cell) or is_wall(next_cell):
-		return 1
-	if has_block_at(next_cell):
-		return 2
-	# Soft obstacles prevent a block from settling on top of the player or a telegraphing critter.
-	if player != null and not player.dying and not player.dead:
-		if Vector2(player.pos).distance_to(Vector2(next_cell)) < 0.52:
-			return 4
-	for e in enemies:
-		if is_instance_valid(e) and not e.dead and e.state == Enemy.State.SPAWNING:
-			if Vector2(e.pos).distance_to(Vector2(next_cell)) < 0.52:
-				return 4
-	return 0
-
-func _step_sliding_block(b: Block, dt: float) -> void:
-	if b == null or b.destroyed or b.state != Block.BlockState.SLIDING:
-		return
-	var dir := b.slide_dir
-	var dv := Vector2(dir)
-	var budget := b.slide_speed * dt
-	var guard := 0
-
-	while budget > 0.00001 and guard < 8 and not b.destroyed and b.state == Block.BlockState.SLIDING:
-		guard += 1
-		var next_cell: Vector2i = b.cell + dir
-		var obstacle := _classify_slide_target(next_cell)
-
-		if obstacle != 0:
-			# Cannot advance block center into blocked cell — settle on b.cell.
-			var stop_pos := Vector2(b.cell)
-			_sweep_crush_enemies(b, b.pos, stop_pos)
-			if b.destroyed:
-				return
-			b.pos = stop_pos
-			b.frac = 0.0
-			_on_slide_impact(b, next_cell, obstacle)
-			return
-
-		var avail := 1.0 - b.frac
-		var move_f := minf(budget, avail)
-		var seg_end := Vector2(b.cell) + dv * (b.frac + move_f)
-		var killed_now := _sweep_crush_enemies(b, b.pos, seg_end)
-		b.pos = seg_end
-		b.frac += move_f
-		budget -= move_f
-		b.position = pos_cells_to_local(b.pos)
-
-		if killed_now > 0 and config.slide_stops_on_enemy:
-			_settle_block_at(b, b.cell, true)
-			return
-
-		if b.frac >= 0.999999:
-			b.cell = next_cell
-			b.frac = 0.0
-			b.pos = Vector2(b.cell)
-			b.position = pos_cells_to_local(b.pos)
-
-func _on_slide_impact(b: Block, next_cell: Vector2i, obstacle: int) -> void:
-	if b.destroyed:
-		return
-	match obstacle:
-		4:
-			# Soft obstacle (player or hatching critter): stop cleanly without breaking anything.
-			_settle_block_at(b, b.cell, true)
-			b.trigger_recoil(Vector2(b.slide_dir if b.slide_dir != Vector2i.ZERO else Vector2i.RIGHT))
-			GameConfig.play_sfx_named("BUMP", {"volume_db": -5.0, "pitch": 1.1})
-		1:
-			# WALL / boundary impact.
-			if config.shatter_on_wall_impact:
-				_destroy_block_entity(b, "wall_impact")
-			else:
-				_settle_block_at(b, b.cell, true)
-				b.trigger_recoil(Vector2(b.slide_dir if b.slide_dir != Vector2i.ZERO else Vector2i.RIGHT))
-				GameConfig.play_sfx_named("BUMP", {"volume_db": -3.0, "pitch": 0.85})
-		2:
-			if not has_block_at(next_cell):
-				_settle_block_at(b, b.cell, true)
-				return
-			var other: Block = blocks[next_cell]
-			var dir_v := Vector2(b.slide_dir)
-			if other.kind == Block.Kind.DIAMOND:
-				if config.diamond_behavior == LevelConfig.DiamondBehavior.HIGH_VALUE_SHATTER:
-					match config.block_impact_mode:
-						LevelConfig.BlockImpactMode.STOP:
-							other.trigger_recoil(dir_v)
-							GameConfig.play_sfx_named("CLINK")
-							_settle_block_at(b, b.cell, true)
-						LevelConfig.BlockImpactMode.SHATTER_HIT_AND_STOP:
-							_destroy_block_entity(other, "block_impact")
-							_settle_block_at(b, b.cell, true)
-						LevelConfig.BlockImpactMode.BOTH_SHATTER:
-							_destroy_block_entity(other, "mutual_impact")
-							_destroy_block_entity(b, "mutual_impact")
-							return
-				else:
-					# Indestructible diamond blocks stop sliding blocks!
-					other.trigger_recoil(dir_v)
-					GameConfig.play_sfx_named("CLINK")
-					_settle_block_at(b, b.cell, true)
-					if effects_enabled and GameConfig.fx() != null:
-						GameConfig.fx().call("spawn_sparkle_puff", tile_to_world(next_cell), GameConfig.COLOR_GOLD_SHARD)
-			else:
-				# Stationary BLOCK impact — deterministic BlockImpactMode table.
-				match config.block_impact_mode:
-					LevelConfig.BlockImpactMode.STOP:
-						if config.crack_blocks_on_impact:
-							var br := other.apply_crack_damage(GameConfig.SLIDE_IMPACT_GRAZE_DAMAGE)  ## Impact graze.
-							if br:
-								_destroy_block_entity(other, "block_impact_cracked")
-							else:
-								other.queue_redraw()
-								GameConfig.play_sfx_named("CRACK")
-						other.trigger_recoil(dir_v)
-						GameConfig.play_sfx_named("BUMP", {"pitch": 0.9})
-						_settle_block_at(b, b.cell, true)
-					LevelConfig.BlockImpactMode.SHATTER_HIT_AND_STOP:
-						_destroy_block_entity(other, "block_impact")
-						_settle_block_at(b, b.cell, true)
-					LevelConfig.BlockImpactMode.BOTH_SHATTER:
-						_destroy_block_entity(other, "mutual_impact")
-						_destroy_block_entity(b, "mutual_impact")
-						return
-
-func _settle_block_at(b: Block, stop_cell: Vector2i, evaluate_diamond: bool) -> void:
-	if b.destroyed:
-		return
-	b.last_slide_crushes = b.crush_chain
-	b.crush_chain = 0
-	b.state = Block.BlockState.STATIONARY
-	b.cell = stop_cell
-	b.pos = Vector2(stop_cell)
-	b.frac = 0.0
-	b.slide_dir = Vector2i.ZERO
-	sliding_blocks.erase(b)
-	if has_block_at(stop_cell):
-		# Extremely defensive: if occupied unexpectedly, nudge to nearest free cell.
-		var alt := _nearest_free_block_cell(stop_cell)
-		if alt != Vector2i(-1, -1):
-			stop_cell = alt
-		b.cell = stop_cell
-		b.pos = Vector2(stop_cell)
-	blocks[stop_cell] = b
-	b.z_index = 5
-	b.position = pos_cells_to_local(b.pos)
-	b.queue_redraw()
-	_bfs_dirty = true
-	if b.kind == Block.Kind.DIAMOND and config.diamond_behavior == LevelConfig.DiamondBehavior.SLIDE_AND_ALIGN_BONUS and evaluate_diamond:
-		_check_diamond_alignment(b)
-
-## Occupancy-aware fallback cell search; returns Vector2i(-1, -1) when none is free.
-func _nearest_free_block_cell(origin: Vector2i) -> Vector2i:
-	return _get_spawning().nearest_free_block_cell(origin)
-
-func _sweep_crush_enemies(b: Block, seg_a: Vector2, seg_b: Vector2) -> int:
-	var killed := 0
-	# Reverse-order in-place: _eliminate_enemy erases from `enemies` immediately,
-	# which cannot disturb indices not yet visited.
-	for ei in range(enemies.size() - 1, -1, -1):
-		if ei >= enemies.size():
-			continue
-		var e: Enemy = enemies[ei]
-		if not is_instance_valid(e) or e.dead or not e.can_be_crushed():
-			continue
-		if _point_segment_distance(e.pos, seg_a, seg_b) <= GameConfig.SLIDE_HIT_RADIUS:
-			b.crush_chain += 1
-			var chain := b.crush_chain
-			if e.crush():
-				_eliminate_enemy(e, chain, b)
-				killed += 1
-	return killed
-
-func _point_segment_distance(p: Vector2, a: Vector2, b: Vector2) -> float:
-	var ab := b - a
-	var l2 := ab.length_squared()
-	if l2 < 0.000001:
-		return p.distance_to(a)
-	var t := clampf((p - a).dot(ab) / l2, 0.0, 1.0)
-	return p.distance_to(a + ab * t)
-
-## Angers the hive (angry faces, chew-ready). Anger is SHARED hive-wide: every
-## live bee shares the same state (new spawns sync from bees_angry), and each
-## angering event stacks +1 madness. It persists until
-## enemies are reset on respawn / a new level loads — destroying blocks does
-## NOT calm the bees. `e` may be null (wall kick with no live bee yet).
-func anger_enemy(e: Enemy, cause: String) -> void:
-	var newly := not bees_angry
-	bees_angry = true
-	bee_madness = mini(GameConfig.BEE_MAX_MADNESS, bee_madness + 1)
-	for other in enemies:
-		if is_instance_valid(other) and not other.dead:
-			other.angry = true
-			other.chew_cooldown = 0.0
-			other.no_path_timer = 0.0
-	if not newly:
-		return
-	if e != null and is_instance_valid(e) and effects_enabled and GameConfig.fx() != null:
-		GameConfig.fx().call("spawn_sparkle_puff", pos_cells_to_world(e.pos), Color("ff7a3c"))
-	var cell_dbg := [e.cell.x, e.cell.y] if e != null and is_instance_valid(e) else [-1, -1]
-	_emit_telemetry("bee_angered", {"cause": cause, "cell": cell_dbg, "madness": bee_madness})
-
-## Anger eligibility: alive, hatched, not stunned, not already angry.
-func _is_anger_eligible(e: Enemy) -> bool:
-	return is_instance_valid(e) and not e.dead and not e.angry and e.state != Enemy.State.SPAWNING and e.state != Enemy.State.STUNNED
-
-## Picks a random remaining eligible bee and angers it. Deterministic via board.rng.
-func _anger_random_bee(cause: String) -> bool:
-	var candidates: Array[Enemy] = []
-	for e in enemies:
-		if _is_anger_eligible(e):
-			candidates.append(e)
-	if candidates.is_empty():
-		return false
-	var chosen: Enemy = candidates[rng.randi_range(0, candidates.size() - 1)]
-	anger_enemy(chosen, cause)
-	return true
-
-func _eliminate_enemy(e: Enemy, chain: int, _b: Block) -> void:
-	enemies.erase(e)
-	var world_p := pos_cells_to_world(e.pos)
-	var pts := config.get_combo_points(chain)
-	round_crush_points += pts
-	round_enemies_crushed += 1
-	eliminated_count += 1
-	round_best_chain = maxi(round_best_chain, chain)
-
-	var gm = GameConfig.gm()
-	if gm != null:
-		gm.set("total_enemies_crushed", int(gm.get("total_enemies_crushed")) + 1)
-		gm.set("best_chain_run", maxi(int(gm.get("best_chain_run")), chain))
-		_add_score(pts)
-
-	var label := "+%d" % pts
-	if chain >= 2:
-		label = "x%d CRUSH! +%d" % [chain, pts]
-	var text_col := GameConfig.COLOR_HUD_GOLD if chain >= 2 else GameConfig.COLOR_HUD_CREAM
-	if effects_enabled:
-		var fx = GameConfig.fx()
-		if fx != null:
-			fx.call("spawn_crush_burst", world_p, e.body_color, chain)
-			fx.call("spawn_score_text", world_p, label, text_col, 23 if chain >= 2 else 20)
-
-	GameConfig.play_sfx_named("SQUISH", {"pitch": clampf(1.0 + float(chain - 1) * 0.13, 1.0, 1.85)})
-	GameConfig.request_shake(GameConfig.SHAKE_ENEMY_CRUSH + float(chain - 1) * GameConfig.SHAKE_COMBO_STEP)
-	if chain >= 2 and gm != null:
-		var stop := minf(GameConfig.HIT_STOP_MAX, float(chain - 1) * GameConfig.HIT_STOP_PER_EXTRA_KILL)
-		gm.call("request_hit_stop", stop)
-
-	# Crushes pull reinforcements in promptly (capped by hatch_after_crush_delay).
-	_spawn_timer = minf(_spawn_timer, config.hatch_after_crush_delay)
-
-	# Squishing a bee may anger a remaining bee (20% chance, seeded).
-	if rng.randf() < GameConfig.SQUISH_ANGER_CHANCE:
-		_anger_random_bee("squish")
-	_retire_node(e)
-	emit_signal("combo_achieved", chain, pts, world_p)
-	emit_signal("score_event", pts, "crush", world_p)
-	_emit_telemetry("enemy_crushed", {"chain": chain, "points": pts, "remaining": enemies_remaining()})
-
-func _destroy_block_entity(b: Block, cause: String) -> void:
-	if b == null or b.destroyed:
-		return
-	var bcell := b.cell
-	var kind := b.kind
-	if blocks.get(bcell) == b:
-		blocks.erase(bcell)
-	sliding_blocks.erase(b)
-	pushed_blocks.erase(b)
-	b.destroyed = true
-	b.state = Block.BlockState.SHATTERED
-	b.hatch_locked = false
-	b.visible = false
-
-	var world_p := tile_to_world(bcell)
-	var is_player_shatter := cause in ["backed_crush", "diamond_bonus"]
-	# hatch_burst and respawn_clear are deliberate instant safety clears (they free a
-	# telegraph cell or player spawn); they bypass the normalized damage model on purpose.
-	if cause not in ["enemy_dig", "hatch_burst", "respawn_clear"] and kind == Block.Kind.BLOCK:
-		round_blocks_shattered += 1
-
-	if kind == Block.Kind.BLOCK:
-		if config.shatter_block_points > 0 and is_player_shatter:
-			round_shatter_points += config.shatter_block_points
-			_award_score(config.shatter_block_points, "shatter", world_p)
-		if effects_enabled and GameConfig.fx() != null:
-			GameConfig.fx().call("spawn_block_shatter", world_p, true)
-		GameConfig.play_sfx_named("SHATTER")
-		GameConfig.request_shake(GameConfig.SHAKE_WALL_SHATTER)
-	else:
-		# Destructible HIGH_VALUE_SHATTER diamond.
-		if config.diamond_behavior == LevelConfig.DiamondBehavior.HIGH_VALUE_SHATTER:
-			var pts := config.diamond_shatter_points
-			round_diamond_points += pts
-			_add_score(pts)
-			if effects_enabled and GameConfig.fx() != null:
-				GameConfig.fx().call("spawn_diamond_burst", world_p)
-				GameConfig.fx().call("spawn_score_text", world_p, "DIAMOND +%d" % pts, GameConfig.COLOR_GOLD_SHARD, 22)
-			GameConfig.play_sfx_named("DIAMOND")
-			GameConfig.request_shake(GameConfig.SHAKE_DIAMOND)
-			emit_signal("diamond_bonus", pts, world_p)
-			emit_signal("score_event", pts, "diamond", world_p)
-
-	_retire_node(b)
-	_bfs_dirty = true
-	emit_signal("block_shattered", bcell, cause)
-	_emit_telemetry("block_shatter", {"cell": [bcell.x, bcell.y], "cause": cause})
-
-func shatter_block_at(cell_pos: Vector2i, cause: String = "backed_crush", _award_points: bool = true) -> bool:
-	if not has_block_at(cell_pos):
-		return false
-	var b: Block = blocks[cell_pos]
-	if b.kind == Block.Kind.DIAMOND and config.diamond_behavior != LevelConfig.DiamondBehavior.HIGH_VALUE_SHATTER:
-		return false
-	_destroy_block_entity(b, cause)
-	return true
-
-# ---------------------------------------------------------------------------
-# Diamond alignment bonus
-# ---------------------------------------------------------------------------
-
-func _is_diamond_cell(c: Vector2i) -> bool:
-	return _get_rules().is_diamond_cell(c)
-
-func _check_diamond_alignment(anchor: Block) -> void:
-	if _diamond_bonus_awarded:
-		return  ## Align-3 bonus pays out only once per level.
-	var c := anchor.cell
-	var qualifying_runs: Array = []
-	for axis_dir in [Vector2i.RIGHT, Vector2i.DOWN]:
-		var start_c := c
-		while _is_diamond_cell(start_c - axis_dir):
-			start_c -= axis_dir
-		var run_cells: Array[Vector2i] = []
-		var p := start_c
-		while _is_diamond_cell(p):
-			run_cells.append(p)
-			p += axis_dir
-		if run_cells.size() >= maxi(2, config.diamond_align_count):
-			qualifying_runs.append(run_cells)
-
-	if qualifying_runs.is_empty():
-		return
-	_diamond_bonus_awarded = true
-
-	var total_pts := 0
-	for run_arr in qualifying_runs:
-		var cells_in_run: Array = run_arr
-		total_pts += config.diamond_align_points
-		round_diamond_bonuses += 1
-		for dc in cells_in_run:
-			if effects_enabled and GameConfig.fx() != null:
-				GameConfig.fx().call("spawn_diamond_burst", tile_to_world(dc))
-
-	round_diamond_points += total_pts
-	_add_score(total_pts)
-	var gm = GameConfig.gm()
-	if gm != null:
-		gm.set("diamond_bonuses_run", int(gm.get("diamond_bonuses_run")) + 1)
-		if gm.has_signal("diamond_bonus_awarded"):
-			gm.emit_signal("diamond_bonus_awarded", total_pts)
-
-	# Classic Pengo diamond reward: stuns every active critter on the board.
-	stun_enemies_around(c, 99, config.diamond_align_stun_duration, true)
-	GameConfig.play_sfx_named("DIAMOND")
-	GameConfig.request_shake(GameConfig.SHAKE_DIAMOND)
-	if gm != null:
-		gm.call("request_hit_stop", 0.06)
-	var center_world := tile_to_world(c)
-	if effects_enabled and GameConfig.fx() != null:
-		GameConfig.fx().call("spawn_score_text", center_world, "DIAMOND BONUS! +%d" % total_pts, GameConfig.COLOR_GOLD_SHARD, 26)
-	emit_signal("diamond_bonus", total_pts, center_world)
-	emit_signal("score_event", total_pts, "diamond", center_world)
-	_emit_telemetry("diamond_alignment", {"points": total_pts, "lines": qualifying_runs.size()})
-
-func get_longest_diamond_run() -> int:
-	return _get_rules().get_longest_diamond_run()
-
-# ---------------------------------------------------------------------------
-# Stun & vibration helpers
-# ---------------------------------------------------------------------------
-
-func _is_stun_enabled() -> bool:
-	if config == null or not config.stun_enabled:
-		return false
-	var gm = GameConfig.gm()
-	if gm != null and not bool(gm.get("stun_enabled_global")):
-		return false
-	return true
-
-## The player kicked/pecked the WALL facing it (either directly, or a block backed
-## against it). ONLY the kicked section (top/bottom/left/right) of the wall
-## visibly shakes, in a wave rippling outward from `impact_cell` along that side,
-## and every bee NEXT TO THAT SECTION is stunned — period: no distance limit
-## along the section, no stun-immunity grace. Bees next to other sections (or no
-## wall) are unaffected; telegraphing (SPAWNING) bees cannot be stunned.
-## Returns count.
-## True if the bee touches a WALL belonging to the given section (TOP/BOTTOM/
-## LEFT/RIGHT border side). For interior impacts (side == -1), the touched wall
-## must be in the same contiguous run as the shake origin.
-func is_bee_against_wall_section(e: Enemy, side: int) -> bool:
-	if e == null or e.dead:
-		return false
-	var cells_to_check: Array[Vector2i] = [e.cell, Vector2i(roundi(e.pos.x), roundi(e.pos.y))]
-	for c in cells_to_check:
-		for d in GameConfig.DIRS:
-			var nc := c + d
-			if not is_wall(nc):
-				continue
-			if side >= 0:
-				if _cell_on_wall_side(nc, side):
-					return true
-			elif _is_in_same_wall_run(nc):
-				return true
-	return false
-
-func trigger_wall_vibration(impact_cell: Vector2i) -> int:
-	_wall_shake_origin = impact_cell
-	_wall_shake_side = _wall_side_of(impact_cell)
-	_wall_shake_elapsed = 0.0
-	_wall_shake_time_left = GameConfig.WALL_SHAKE_DURATION
-	queue_redraw()
-	var count := 0
-	if _is_stun_enabled():
-		count = stun_enemies_around(impact_cell, 99, config.stun_duration, true, false, _wall_shake_side)
-		GameConfig.request_shake(GameConfig.SHAKE_WALL_SHATTER * 0.5)
-	# RISK: kicking the wall has a 10% chance to add a bee to the quota.
-	if rng.randf() < GameConfig.WALL_KICK_QUOTA_RISK_CHANCE:
-		var bonus_bees := mini(GameConfig.WALL_KICK_BONUS_BEES, GameConfig.MAX_QUOTA_BEES - quota_total)
-		if bonus_bees > 0:
-			quota_total += bonus_bees  # quota never exceeds 16
-			pending_spawn_budget += bonus_bees
-			if effects_enabled and GameConfig.fx() != null:
-				GameConfig.fx().call("spawn_score_text", tile_to_world(impact_cell) + Vector2(0, -cell_size * 1.6), "MORE BEES! +%d" % bonus_bees, GameConfig.COLOR_HUD_RED, 19)
-			_emit_telemetry("wall_kick_quota_risk", {"cell": [impact_cell.x, impact_cell.y], "quota": quota_total})
-	# Kicking the wall also makes the bees mad (shared hive anger, stacks madness).
-	var any_bee: Enemy = null
-	for e in enemies:
-		if is_instance_valid(e) and not e.dead:
-			any_bee = e
-			break
-	anger_enemy(any_bee, "wall_kick")
-	_emit_telemetry("wall_vibration", {"cell": [impact_cell.x, impact_cell.y], "stunned": count})
-	return count
-
-## Which border side a wall cell belongs to (TOP/BOTTOM/LEFT/RIGHT), or -1 for
-## interior (non-border) wall cells. Corner cells check Y before X, so the two
-## outer corners classify as TOP/BOTTOM by design.
 func _wall_side_of(cell: Vector2i) -> int:
 	return _get_rules().wall_side_of(cell)
 
@@ -1261,360 +576,37 @@ func _is_in_same_wall_run(cell: Vector2i) -> bool:
 func _wall_shake_offset(cell: Vector2i) -> Vector2:
 	return _get_rules().wall_shake_offset(cell)
 
-func is_bee_against_wall(e: Enemy) -> bool:
-	if e == null or e.dead:
-		return false
-	var cells_to_check: Array[Vector2i] = [e.cell, Vector2i(roundi(e.pos.x), roundi(e.pos.y))]
-	for c in cells_to_check:
-		for d in GameConfig.DIRS:
-			if is_wall(c + d):
-				return true
-	return false
-
-func stun_enemies_around(center_cell: Vector2i, radius_cells: int, duration: float, ignore_immunity: bool, require_against_wall: bool = false, wall_section: int = 99) -> int:
-	var count := 0
-	for e in enemies.duplicate():
-		if not is_instance_valid(e) or e.dead:
-			continue
-		if wall_section == 99:
-			if require_against_wall and not is_bee_against_wall(e):
-				continue
-		elif not is_bee_against_wall_section(e, wall_section):
-			continue  # Section-scoped wall stun: only bees next to the kicked section.
-		var dx_c := absi(e.cell.x - center_cell.x) + absi(e.cell.y - center_cell.y)
-		var dx_p := int(ceil(absf(e.pos.x - float(center_cell.x)) + absf(e.pos.y - float(center_cell.y))))
-		if mini(dx_c, dx_p) <= radius_cells:
-			if e.apply_stun(duration, ignore_immunity):
-				count += 1
-				if effects_enabled and GameConfig.fx() != null:
-					GameConfig.fx().call("spawn_sparkle_puff", pos_cells_to_world(e.pos), GameConfig.COLOR_GOLD_SHARD)
-	if count > 0:
-		GameConfig.play_sfx_named("STUN")
-		if effects_enabled and GameConfig.fx() != null:
-			GameConfig.fx().call("spawn_score_text", tile_to_world(center_cell) + Vector2(0, -cell_size * 1.05), "STUN!" if count == 1 else "STUN x%d!" % count, GameConfig.COLOR_HUD_ACCENT, 19)
-		emit_signal("enemy_stunned_event", count, center_cell)
-	return count
-
-# ---------------------------------------------------------------------------
-# Reinforcements & hatching
-# ---------------------------------------------------------------------------
-
-func start_reinforcement_now() -> bool:
-	if config == null or round_over or victory_pending or game_over_active:
-		return false
-	if pending_spawn_budget <= 0:
-		return false
-	var info := _pick_spawn_cell()
-	var sc: Vector2i = info["cell"] as Vector2i
-	if sc == Vector2i(-1, -1):
-		return false
-	var blk = info["block"]
-	if blk != null and is_instance_valid(blk):
-		blk.hatch_locked = true
-		blk.hatch_progress = 0.0
-		blk.queue_redraw()
-	pending_spawn_budget -= 1
-	var e := _spawn_enemy_at(sc, config.spawn_telegraph_duration, blk)
-	_spawn_timer = config.hatch_interval
-	GameConfig.play_sfx_named("HATCH")
-	if effects_enabled and GameConfig.fx() != null:
-		GameConfig.fx().call("spawn_telegraph_ring", tile_to_world(sc), cell_size * 0.5, GameConfig.COLOR_HUD_GOLD, 0.6)
-	_emit_telemetry("hatch_start", {"cell": [sc.x, sc.y], "pending_left": pending_spawn_budget})
-	return e != null
-
 func _pick_spawn_cell() -> Dictionary:
 	return _get_spawning().pick_spawn_cell()
-
-func _is_valid_hatch_target(hc: Vector2i, spawning_cells: Dictionary) -> bool:
-	return _get_spawning().is_valid_hatch_target(hc, spawning_cells)
-
-func _is_valid_open_spawn(c: Vector2i, spawning_cells: Dictionary) -> bool:
-	return _get_spawning().is_valid_open_spawn(c, spawning_cells)
-
-func _near_sliding_block(c: Vector2i) -> bool:
-	return _get_spawning().near_sliding_block(c)
 
 func _shuffled_vec2i(src: Array[Vector2i]) -> Array[Vector2i]:
 	return _get_spawning().shuffled_vec2i(src)
 
-func spawn_puff_at_cell(c: Vector2i, col: Color) -> void:
-	if not effects_enabled:
-		return
-	var fx = GameConfig.fx()
-	if fx != null:
-		fx.call("spawn_sparkle_puff", tile_to_world(c), col)
-
 func find_reachable_floor_cell(prefer_edge: bool = true) -> Vector2i:
 	return _get_spawning().find_reachable_floor_cell(prefer_edge)
-
-func _min_dist_to_spawn_markers(c: Vector2i) -> int:
-	return _get_spawning().min_dist_to_spawn_markers(c)
 
 # ---------------------------------------------------------------------------
 # BFS navigation field (enemy chase steering & reachability proofs)
 # ---------------------------------------------------------------------------
 
 func get_player_bfs_distances() -> Dictionary:
-	if player == null:
-		return {}
-	var ref := player.get_reference_cell()
-	if _bfs_dirty or ref != _bfs_player_cell:
-		_bfs_recompute_count += 1
-		_bfs_cache = _compute_bfs_from(ref)
-		_bfs_player_cell = ref
-		_bfs_dirty = false
-	return _bfs_cache
+	return _get_navigation().player_bfs_distances()
 
 func _compute_bfs_from(start: Vector2i) -> Dictionary:
 	return _get_navigation()._compute_bfs_from(start, false)
 
-## BFS distances from the player treating hatch BLOCK cells as passable.
-## Level generation connectivity treats H cells as passable (they burst open),
-## so pockets reachable only through an unhatched H block DO have a path for
-## anger purposes — without this, bees hatching in such pockets falsely anger
-## the hive ~2s after every level start. Movement/steering still uses the
-## solid-block BFS above. Cache mirrors _bfs_dirty (not cleared here).
 func get_player_bfs_distances_hatch_passable() -> Dictionary:
-	if player == null:
-		return {}
-	var ref := player.get_reference_cell()
-	# Keyed on the BFS version (bumped whenever _bfs_dirty is set) rather than
-	# _bfs_dirty itself: the shared dirty flag is only cleared by the normal
-	# BFS, so keying on it directly recomputed this BFS every call during
-	# patrol-heavy stretches (per bee, per tick) — the first-seconds FPS lag.
-	if ref != _bfs_hatch_player_cell or _bfs_version != _bfs_hatch_version:
-		_bfs_recompute_count += 1
-		_bfs_hatch_cache = _compute_bfs_hatch_from(ref)
-		_bfs_hatch_player_cell = ref
-		_bfs_hatch_version = _bfs_version
-	return _bfs_hatch_cache
+	return _get_navigation().hatch_passable_bfs_distances()
 
 func _compute_bfs_hatch_from(start: Vector2i) -> Dictionary:
 	return _get_navigation()._compute_bfs_from(start, true)
 
 func _reachable_floor_cells() -> Array[Vector2i]:
-	return _get_navigation()._reachable_floor_cells()
+	return _get_navigation().reachable_floor_cells()
 
 # ---------------------------------------------------------------------------
 # Player death, respawn, round clear & game over
 # ---------------------------------------------------------------------------
-
-func _get_gm_lives() -> int:
-	var gm = GameConfig.gm()
-	if gm != null:
-		return int(gm.get("lives"))
-	return _local_lives
-
-## When a slow-pushed block touches a bee, the bee is ALWAYS shoved away:
-## first BACKWARDS relative to the bee's own facing; if that cell is not empty,
-## away from the block along the push direction. Only when there is NO empty
-## space to go (both destinations blocked) is the bee squished (same
-## points/VFX as a block crush). Telegraphing (SPAWNING) bees are shoved when
-## possible but never squished (they cannot be crushed yet).
-func _resolve_slow_push_bees() -> void:
-	if config == null:
-		_just_finished_pushes.clear()
-		return
-	for b in pushed_blocks.duplicate():
-		if b == null or not is_instance_valid(b) or b.destroyed:
-			continue
-		_resolve_block_bees(b, b.push_dir)
-	# Blocks whose push FINISHED this tick left pushed_blocks during the player
-	# step, before this resolution ran — resolve them too, or a bee entering
-	# their destination cell perpendicularly this very tick slips through.
-	for entry in _just_finished_pushes.duplicate():
-		var fb: Block = entry.get("block") as Block
-		if fb != null and is_instance_valid(fb) and not fb.destroyed:
-			_resolve_block_bees(fb, entry.get("dir") as Vector2i)
-	_just_finished_pushes.clear()
-	_resolve_overlapping_bees()
-
-func _resolve_block_bees(b: Block, push_dir: Vector2i) -> void:
-	var bpos := Vector2(b.pos)
-	var pdir := Vector2(push_dir)
-	for e in enemies.duplicate():
-		if not is_instance_valid(e) or e.dead:
-			continue
-		if e.knockback_timer > 0.0:
-			continue  # Already mid-shove from this contact (escapes ahead of the block).
-		if Vector2(e.pos).distance_to(bpos) > 0.90:
-			continue
-		# Only shove bees in front of the block (not trailing behind it).
-		if (Vector2(e.pos) - bpos).dot(pdir) < -0.05:
-			continue
-		_displace_or_crush_bee(e, b, push_dir)
-
-## Sweep for bees that ended up INSIDE a stationary block (e.g. entered the cell
-## perpendicularly mid-step before the block settled there, or finished a step
-## onto it). Enemy movement never re-validates a mid-step destination, so
-## without this the bee would fly through the block and sting the player.
-## Applies the same push-bee rules: shove out (backwards vs facing, else away),
-## or squish when there is nowhere empty to go.
-func _resolve_overlapping_bees() -> void:
-	for e in enemies.duplicate():
-		if not is_instance_valid(e) or e.dead or e.knockback_timer > 0.0:
-			continue
-		if e.state == Enemy.State.SPAWNING:
-			continue
-		var anchor := Vector2i(roundi(e.pos.x), roundi(e.pos.y))
-		if not blocks.has(anchor):
-			continue
-		var b: Block = blocks[anchor]
-		if b == null or not is_instance_valid(b) or b.destroyed:
-			continue
-		_displace_or_crush_bee(e, b, Vector2i.ZERO)
-
-## Shared push-bee rule for one bee against one block: shove the bee away —
-## first BACKWARDS relative to its facing, else away from the block along
-## `fallback_dir` — if that cell is empty; otherwise squish it (when crushable).
-func _displace_or_crush_bee(e: Enemy, b: Block, fallback_dir: Vector2i) -> void:
-	# Anchor to the bee's nearest cell so mid-step bees are shoved from the cell they occupy.
-	var anchor: Vector2i = Vector2i(roundi(e.pos.x), roundi(e.pos.y))
-	var back_dir: Vector2i = -e.facing
-	if back_dir == Vector2i.ZERO:
-		back_dir = -fallback_dir if fallback_dir != Vector2i.ZERO else -e.last_move_dir
-	var candidates: Array[Vector2i] = []
-	if back_dir != Vector2i.ZERO:
-		candidates.append(back_dir)
-	if fallback_dir != Vector2i.ZERO and not candidates.has(fallback_dir):
-		candidates.append(fallback_dir)  # Fallback: directly away from the block.
-	var shoved := false
-	for cand_dir in candidates:
-		var bee_dest: Vector2i = anchor + cand_dir
-		if _is_empty_space_for_bee(bee_dest, b, e):
-			var from_c: Vector2i = e.cell
-			e.apply_knockback_to(bee_dest, 0.14)
-			GameConfig.play_sfx_named("BUMP", {"volume_db": -5.0, "pitch": 1.15})
-			_emit_telemetry("push_bee_shoved", {"from": [from_c.x, from_c.y], "to": [bee_dest.x, bee_dest.y]})
-			shoved = true
-			break
-	if not shoved and e.can_be_crushed():
-		# No empty space anywhere for the bee to go -> squished.
-		if e.crush():
-			_eliminate_enemy(e, 1, null)
-			_emit_telemetry("push_bee_squished", {"points": config.get_combo_points(1)})
-
-func _is_empty_space_for_bee(c: Vector2i, pushing_block: Block, ignore_bee: Enemy = null) -> bool:
-	if not is_in_bounds(c) or is_wall(c) or has_block_at(c):
-		return false
-	if is_sliding_at(c) or is_pushed_block_near(c):
-		return false
-	if pushing_block != null and Vector2(pushing_block.pos).distance_to(Vector2(c)) < 0.85:
-		return false
-	if player != null and (player.get_reference_cell() == c or Vector2(player.pos).distance_to(Vector2(c)) < 0.7):
-		return false
-	# Another bee already occupying the destination counts as no empty space.
-	for other in enemies:
-		if other == ignore_bee or other == null or not is_instance_valid(other) or other.dead:
-			continue
-		if Vector2(other.pos).distance_to(Vector2(c)) < 0.6:
-			return false
-	return true
-
-func _check_stunned_squish() -> void:
-	if player == null or player.dying or player.dead:
-		return
-	for e in enemies.duplicate():
-		if not is_instance_valid(e) or e.dead or e.state != Enemy.State.STUNNED:
-			continue
-		if _point_segment_distance(e.pos, _player_prev_pos, player.pos) <= GameConfig.STUNNED_SQUISH_RADIUS:
-			if e.crush():
-				# Same scoring, VFX, SFX and combo signal path as a block squish (chain = 1).
-				_eliminate_enemy(e, 1, null)
-				_emit_telemetry("stunned_squish", {"points": config.get_combo_points(1), "remaining": enemies_remaining()})
-
-func _handle_player_hit() -> void:
-	if player_dying or round_over or game_over_active or victory_pending:
-		return
-	player_dying = true
-	anger_roll_clock = 0.0  # Only the anger-roll clock resets on death; par time keeps running.
-	_anger_last_second = 0
-	_death_timer = GameConfig.RESPAWN_DELAY
-	_death_game_over_fired = false
-	if player != null:
-		player.start_death_anim()
-
-	var lives_left := _local_lives - 1
-	var gm = GameConfig.gm()
-	if services != null:
-		lives_left = services.lose_life()
-	elif gm != null:
-		lives_left = int(gm.call("lose_life"))
-	_local_lives = maxi(0, lives_left)
-
-	if effects_enabled and GameConfig.fx() != null:
-		var ppos = pos_cells_to_world(player.pos) if player != null else tile_to_world(player_spawn)
-		GameConfig.fx().call("spawn_crush_burst", ppos, GameConfig.COLOR_PANGO_GREEN, 2)
-	GameConfig.play_sfx_named("PLAYER_HIT")
-	GameConfig.request_shake(GameConfig.SHAKE_PLAYER_HIT)
-	if gm != null:
-		gm.call("request_hit_stop", 0.09)
-	emit_signal("player_hit_started", _local_lives)
-	_emit_telemetry("player_hit", {"lives": _local_lives})
-
-func _resolve_death_end() -> void:
-	if _get_gm_lives() <= 0:
-		round_time = 0.0  # Ending the game on game over leaves the timer at 0.
-		game_over_active = true
-		_update_slide_audio()
-		if services != null:
-			services.game_over()
-		else:
-			var gm = GameConfig.gm()
-			if gm != null:
-				gm.call("game_over")
-		emit_signal("game_over_triggered")
-		_emit_telemetry("game_over", {})
-		return
-	_respawn_after_hit()
-
-func _respawn_after_hit() -> void:
-	# Respawn resets the shared hive anger/madness.
-	_just_finished_pushes.clear()
-	bees_angry = false
-	bee_madness = 0
-	for e in enemies:
-		if is_instance_valid(e):
-			e.angry = false
-	var safe := player_spawn
-	if is_wall(safe):
-		safe = find_reachable_floor_cell(false)
-		if safe == Vector2i(-1, -1):
-			safe = player_spawn
-	elif has_block_at(safe):
-		if has_block_at(safe) and (blocks[safe] as Block).kind == Block.Kind.BLOCK:
-			_destroy_block_entity(blocks[safe], "respawn_clear")  # intentional instant safety clear
-		if has_block_at(safe):
-			safe = _nearest_walkable_cell(safe)
-
-	# Clear any enemy currently sitting on the respawn point by relocating/resetting.
-	if config.reset_enemies_on_respawn:
-		var used_cells: Dictionary = {safe: true}
-		for e in enemies.duplicate():
-			if not is_instance_valid(e) or e.dead:
-				continue
-			var target = e.home_cell
-			if not can_enemy_enter(target) or used_cells.has(target) or Vector2(target).distance_to(Vector2(safe)) < 1.5:
-				target = _nearest_free_enemy_cell(target if is_in_bounds(target) else safe, used_cells, safe)
-			used_cells[target] = true
-			e.reset_to_spawn(target, minf(0.8, config.spawn_telegraph_duration))
-	else:
-		for e in enemies:
-			if is_instance_valid(e) and not e.dead:
-				if Vector2(e.pos).distance_to(Vector2(safe)) <= GameConfig.RESPAWN_STUN_RADIUS:
-					e.apply_stun(GameConfig.RESPAWN_STUN_DURATION, true)
-
-	# Top up grace invulnerability.
-	player.reset_for_spawn(safe, config.spawn_invuln_duration)
-	player_dying = false
-	_death_timer = 0.0
-	_spawn_timer = maxf(_spawn_timer, 1.0)
-	_bfs_dirty = true
-	_update_slide_audio()
-	if effects_enabled and GameConfig.fx() != null:
-		GameConfig.fx().call("spawn_diamond_burst", tile_to_world(safe))
-	emit_signal("player_respawned")
-	_emit_telemetry("player_respawned", {"lives": _get_gm_lives()})
 
 func _nearest_walkable_cell(origin: Vector2i) -> Vector2i:
 	return _get_spawning().nearest_walkable_cell(origin)
@@ -1622,96 +614,172 @@ func _nearest_walkable_cell(origin: Vector2i) -> Vector2i:
 func _nearest_free_enemy_cell(origin: Vector2i, used_cells: Dictionary, avoid: Vector2i) -> Vector2i:
 	return _get_spawning().nearest_free_enemy_cell(origin, used_cells, avoid)
 
-func _emit_round_cleared() -> void:
-	if round_over:
-		return
-	round_over = true
-	_update_slide_audio()
+func get_remaining_enemy_count() -> int:
+	return _state.enemies_remaining()
 
-	var clear_bonus := config.round_clear_base_bonus
-	var raw_time_bonus := maxi(0, int((config.par_time_seconds - round_time))) * config.time_bonus_per_second
-	var time_bonus := (raw_time_bonus / 10) * 10
-	var total_bonus := clear_bonus + time_bonus
+func get_best_chain() -> int:
+	return _state.round_best_chain
 
-	var gm = GameConfig.gm()
-	var score_before := int(gm.get("score")) if gm != null else 0
-	if total_bonus > 0:
-		_add_score(total_bonus)
+func get_diamond_run_length() -> int:
+	return _get_rules().get_longest_diamond_run()
 
-	var summary := {
-		"round": config.round_number,
-		"round_name": config.display_name,
-		"round_time": round_time,
-		"enemies_crushed": round_enemies_crushed,
-		"quota": quota_total,
-		"crush_points": round_crush_points,
-		"shatter_points": round_shatter_points,
-		"diamond_points": round_diamond_points,
-		"diamond_bonuses": round_diamond_bonuses,
-		"best_chain": round_best_chain,
-		"blocks_shattered": round_blocks_shattered,
-		"clear_bonus": clear_bonus,
-		"time_bonus": time_bonus,
-		"total_bonus": total_bonus,
-		"score_before_bonus": score_before,
-		"score_after_bonus": score_before + total_bonus if gm != null else total_bonus,
+func get_round_time() -> float:
+	return _state.round_time
+
+func get_diamond_progress_key() -> String:
+	return "%d,%d,%d" % [_state.blocks.size(), _state.sliding_blocks.size(), _state.pushed_blocks.size()]
+
+func get_debug_stats() -> Dictionary:
+	return {
+		"bfs_version": _get_navigation().version,
+		"bfs_recompute_count": _get_navigation().recompute_count,
+		"last_tick_usec": _state.last_tick_usec,
+		"sim_accum": _state.sim_accum,
+		"remaining": _state.enemies_remaining(),
+		"best_chain": _state.round_best_chain,
+		"round_time": _state.round_time,
+		"block_count": _state.block_count,
+		"diamond_count": _state.diamond_count,
+		"resolution_scan_count": _state.resolution_scan_count,
+		"full_enemy_scan_count": _state.full_enemy_scan_count,
+		"full_block_scan_count": _state.full_block_scan_count,
+		"active_visual_block_count": _state.active_visual_blocks.size(),
+		"timing_sample_count": _state.timing_sample_count,
 	}
-	if services != null:
-		services.round_clear(summary)
-	elif gm != null:
-		gm.call("round_clear", summary)
-	emit_signal("round_cleared", summary)
-	_emit_telemetry("round_cleared", {"round": config.round_number, "total_bonus": total_bonus})
-
-func _update_slide_audio() -> void:
-	if services != null:
-		if sliding_blocks.size() > 0 and not (round_over or game_over_active):
-			var intensity := clampf(float(sliding_blocks.size()) * 0.45, 0.3, 1.0)
-			services.set_slide_active(true, intensity)
-		else:
-			services.stop_slide()
-		return
-	var sm = GameConfig.sound()
-	if sm == null:
-		return
-	if sliding_blocks.size() > 0 and not (round_over or game_over_active):
-		var intensity := clampf(float(sliding_blocks.size()) * 0.45, 0.3, 1.0)
-		sm.call("set_slide_active", true, intensity)
-	else:
-		sm.call("stop_slide")
-
-func _add_score(points: int) -> void:
-	if points <= 0:
-		return
-	if services != null:
-		services.add_score(points)
-		return
-	var gm = GameConfig.gm()
-	if gm != null:
-		gm.call("add_score", points)
-
-func _award_score(points: int, reason: String, world_pos: Vector2) -> void:
-	if points <= 0:
-		return
-	_add_score(points)
-	emit_signal("score_event", points, reason, world_pos)
-
-func _retire_node(n: Node) -> void:
-	if n == null or not is_instance_valid(n):
-		return
-	if n.get_parent() != null:
-		n.get_parent().remove_child(n)
-	n.queue_free()
-
-func _emit_telemetry(kind: String, data: Dictionary) -> void:
-	emit_signal("board_event", kind, data)
-	var dlog = GameConfig.root_node("DLog")
-	if dlog != null:
-		dlog.call("event", kind, data, "grid_board")
-
-# ---------------------------------------------------------------------------
-# Static floor & green hatched border drawing (matches Pango micro border homage)
-# ---------------------------------------------------------------------------
 
 func _draw() -> void:
 	_get_presentation().draw_board()
+
+# ---------------------------------------------------------------------------
+# Domain-system compatibility facade
+# ---------------------------------------------------------------------------
+
+func _spawn_block_node(cell_pos,kind,is_hatch) -> Block:
+	return block_system._spawn_block_node(cell_pos,kind,is_hatch)
+
+func count_diamond_blocks() -> int:
+	return block_system.count_diamond_blocks()
+
+func count_blocks() -> int:
+	return block_system.count_blocks()
+
+func regrow_blocks(max_count = 4) -> int:
+	return block_system.regrow_blocks(max_count)
+
+func _spawn_regrown_block(c) -> bool:
+	return block_system._spawn_regrown_block(c)
+
+func _can_grow_block_at(c,min_open_neighbors = 2) -> bool:
+	return block_system._can_grow_block_at(c,min_open_neighbors)
+
+func shove_block_at(target,dir) -> String:
+	return block_system.shove_block_at(target,dir)
+
+func is_slow_pushable_block(b) -> bool:
+	return block_system.is_slow_pushable_block(b)
+
+func is_peckable_block(b) -> bool:
+	return block_system.is_peckable_block(b)
+
+func can_slow_push_block(target,dir) -> bool:
+	return block_system.can_slow_push_block(target,dir)
+
+func begin_slow_push(b,dir) -> void:
+	return block_system.begin_slow_push(b,dir)
+
+func finish_slow_push(b,target_cell) -> void:
+	return block_system.finish_slow_push(b,target_cell)
+
+func peck_block_at(target,dir) -> String:
+	return block_system.peck_block_at(target,dir)
+
+func _launch_block_slide(b,dir) -> void:
+	return block_system._launch_block_slide(b,dir)
+
+func _classify_slide_target(next_cell) -> int:
+	return block_system._classify_slide_target(next_cell)
+
+func _step_sliding_block(b,dt) -> void:
+	return block_system._step_sliding_block(b,dt)
+
+func _on_slide_impact(b,next_cell,obstacle) -> void:
+	return block_system._on_slide_impact(b,next_cell,obstacle)
+
+func _settle_block_at(b,stop_cell,evaluate_diamond) -> void:
+	return block_system._settle_block_at(b,stop_cell,evaluate_diamond)
+
+func _nearest_free_block_cell(origin) -> Vector2i:
+	return block_system._nearest_free_block_cell(origin)
+
+func _destroy_block_entity(b,cause) -> void:
+	return block_system._destroy_block_entity(b,cause)
+
+func shatter_block_at(cell_pos,cause = "backed_crush",_award_points = true) -> bool:
+	return block_system.shatter_block_at(cell_pos,cause,_award_points)
+
+func _is_diamond_cell(c) -> bool:
+	return block_system._is_diamond_cell(c)
+
+func _check_diamond_alignment(anchor) -> void:
+	return block_system._check_diamond_alignment(anchor)
+
+func get_longest_diamond_run() -> int:
+	return block_system.get_longest_diamond_run()
+
+func _sweep_crush_enemies(b,seg_a,seg_b) -> int:
+	return combat_system._sweep_crush_enemies(b,seg_a,seg_b)
+
+func anger_enemy(e,cause) -> void:
+	return combat_system.anger_enemy(e,cause)
+
+func _eliminate_enemy(e,chain,_b) -> void:
+	return combat_system._eliminate_enemy(e,chain,_b)
+
+func is_bee_against_wall_section(e,side) -> bool:
+	return combat_system.is_bee_against_wall_section(e,side)
+
+func trigger_wall_vibration(impact_cell) -> int:
+	return combat_system.trigger_wall_vibration(impact_cell)
+
+func is_bee_against_wall(e) -> bool:
+	return combat_system.is_bee_against_wall(e)
+
+func stun_enemies_around(center_cell,radius_cells,duration,ignore_immunity,require_against_wall = false,wall_section = 99) -> int:
+	return combat_system.stun_enemies_around(center_cell,radius_cells,duration,ignore_immunity,require_against_wall,wall_section)
+
+func _resolve_slow_push_bees() -> void:
+	return combat_system._resolve_slow_push_bees()
+
+func _handle_player_hit() -> void:
+	return combat_system._handle_player_hit()
+
+func load_round(cfg) -> void:
+	return director.load_round(cfg)
+
+func advance_sim(delta) -> void:
+	return director.advance_sim(delta)
+
+func step_ticks(count) -> void:
+	return director.step_ticks(count)
+
+func _step_fixed(dt) -> void:
+	return director._step_fixed(dt)
+
+func _active_enemy_count() -> int:
+	return director._active_enemy_count()
+
+func start_reinforcement_now() -> bool:
+	return director.start_reinforcement_now()
+
+func spawn_puff_at_cell(c,col) -> void:
+	return director.spawn_puff_at_cell(c,col)
+
+func _resolve_death_end() -> void:
+	return director._resolve_death_end()
+
+func _update_slide_audio() -> void:
+	return director._update_slide_audio()
+
+func _add_score(points) -> void:
+	return director._add_score(points)
+

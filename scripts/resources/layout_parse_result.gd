@@ -1,0 +1,17 @@
+class_name LayoutParseResult
+extends RefCounted
+
+## Typed outcome of LevelConfig.parse_layout_typed().
+
+enum Status {
+	OK,
+	FUTURE_VERSION_REFUSED,
+	INVALID,
+}
+
+var status: Status = Status.OK
+var layout: ParsedLayout = null
+var error: String = ""
+
+func is_ok() -> bool:
+	return status == Status.OK and layout != null

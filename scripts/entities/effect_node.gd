@@ -118,26 +118,18 @@ func _draw() -> void:
 				var sp: Vector2 = p["p"]
 				var sz := float(p["size"]) * sin(t * PI)
 				var phase := float(p["phase"])
-				var pts := PackedVector2Array([
-					sp + Vector2(0, -sz).rotated(phase),
-					sp + Vector2(sz * 0.28, -sz * 0.28).rotated(phase),
-					sp + Vector2(sz, 0).rotated(phase),
-					sp + Vector2(sz * 0.28, sz * 0.28).rotated(phase),
-					sp + Vector2(0, sz).rotated(phase),
-					sp + Vector2(-sz * 0.28, sz * 0.28).rotated(phase),
-					sp + Vector2(-sz, 0).rotated(phase),
-					sp + Vector2(-sz * 0.28, -sz * 0.28).rotated(phase),
-				])
+				var pts := GameDrawing.star_points(sp, sz, sz * 0.28 * sqrt(2.0), 4, phase - PI * 0.5)
 				var c := base_color
 				c.a *= alpha
 				if sz > 0.3:
 					draw_colored_polygon(pts, c)
 		&"text":
-			var font := GameConfig.hud_font()
+			var font := GameDrawing.hud_font()
 			var y_off := -38.0 * (1.0 - pow(1.0 - t, 2.0))
 			var c := base_color
 			c.a *= clampf(alpha * 1.6, 0.0, 1.0)
-			var oc := Color(0.01, 0.03, 0.06, 0.92 * c.a)
+			var oc := GamePalette.COLOR_EFFECT_TEXT_OUTLINE
+			oc.a *= c.a
 			var pos := Vector2(0, y_off)
 			draw_string_outline(font, pos, text, HORIZONTAL_ALIGNMENT_CENTER, -1.0, font_size, 5, oc)
 			draw_string(font, pos, text, HORIZONTAL_ALIGNMENT_CENTER, -1.0, font_size, c)

@@ -14,6 +14,7 @@ func _run() -> void:
 	root.add_child(b)
 	b.self_driven = false
 	b.effects_enabled = false
+	b.profile_enabled = true
 	b.load_round(LevelCatalog.get_round_config(1))
 	if b.player != null:
 		b.player.invuln_timer = 100000.0

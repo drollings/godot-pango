@@ -78,7 +78,7 @@ static func make_panel(rect: Rect2, border: Color = GameConfig.COLOR_PANEL_EDGE,
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return p
 
-static func make_button(text: String, rect: Rect2, font_size: int, accent: Color, callback: Callable) -> Button:
+static func make_button(text: String, rect: Rect2, font_size: int, accent: Color, callback: Callable, click_services: GameServices = null) -> Button:
 	var b := Button.new()
 	b.text = text
 	b.position = rect.position
@@ -100,7 +100,11 @@ static func make_button(text: String, rect: Rect2, font_size: int, accent: Color
 	b.add_theme_stylebox_override("pressed", pressed)
 	b.add_theme_stylebox_override("focus", hover)
 	if callback.is_valid():
-		b.pressed.connect(callback)
+		b.pressed.connect(func():
+			var svc: GameServices = click_services if click_services != null else GameServices.from_tree()
+			svc.play_sfx_named("UI_SELECT")
+			callback.call()
+		)
 	return b
 
 static func make_icon_rect(sprite_name: String, min_size: Vector2, pos: Vector2 = Vector2.ZERO, explicit_size: bool = false) -> TextureRect:
@@ -125,7 +129,21 @@ static func action_primary_key_name(action_name: String) -> String:
 			var code := ke.physical_keycode if ke.physical_keycode != 0 else ke.keycode
 			if code != 0:
 				return OS.get_keycode_string(code)
-	return action_name.trim_prefix("action_").to_upper()
+	return ActionCatalog.label_for(action_name).to_upper()
+
+static func action_key_names(action_name: String, separator: String = " / ") -> String:
+	var names: Array[String] = []
+	for e in InputMap.action_get_events(action_name):
+		if e is InputEventKey:
+			var ke := e as InputEventKey
+			var code := ke.physical_keycode if ke.physical_keycode != 0 else ke.keycode
+			if code != 0:
+				var key_name := OS.get_keycode_string(code)
+				if not names.has(key_name):
+					names.append(key_name)
+	if names.is_empty():
+		return ActionCatalog.label_for(action_name).to_upper()
+	return separator.join(names)
 
 static func make_bar(rect: Rect2, bg: Color) -> Dictionary:
 	var bg_rect := ColorRect.new()

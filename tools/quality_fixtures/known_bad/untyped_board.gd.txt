@@ -1,0 +1,6 @@
+extends RefCounted
+
+var board = null
+
+func sample() -> int:
+	return 0

@@ -16,4 +16,4 @@ func update(_delta: float) -> void:
 	if e == null or e.dead:
 		return
 	if fsm.can_transition() and fsm.state_elapsed >= e.chase_duration_total:
-		finished.emit(&"patrol")
+		finished.emit(AIStates.key_for(AIStates.State.PATROL))

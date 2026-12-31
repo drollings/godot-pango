@@ -207,7 +207,7 @@
 				"round": 15,
 				"score": 1700,
 				"seeds_tried": 2,
-				"time": 15.5833333333337
+				"time": 12.8333333333336
 			},
 			{
 				"cleared": false,
@@ -215,9 +215,9 @@
 				"par_time": 144.0,
 				"quota": 16,
 				"round": 16,
-				"score": 7750,
+				"score": 1700,
 				"seeds_tried": 2,
-				"time": 21.7833333333334
+				"time": 14.216666666667
 			},
 			{
 				"cleared": false,
@@ -225,9 +225,9 @@
 				"par_time": 146.0,
 				"quota": 16,
 				"round": 17,
-				"score": 3400,
+				"score": 1700,
 				"seeds_tried": 2,
-				"time": 14.5333333333336
+				"time": 12.2666666666669
 			},
 			{
 				"cleared": false,
@@ -235,9 +235,9 @@
 				"par_time": 148.0,
 				"quota": 16,
 				"round": 18,
-				"score": 4350,
+				"score": 5200,
 				"seeds_tried": 2,
-				"time": 17.366666666667
+				"time": 12.7166666666669
 			},
 			{
 				"cleared": false,
@@ -245,9 +245,9 @@
 				"par_time": 150.0,
 				"quota": 16,
 				"round": 19,
-				"score": 6150,
+				"score": 1700,
 				"seeds_tried": 2,
-				"time": 12.6000000000002
+				"time": 15.1500000000003
 			},
 			{
 				"cleared": false,
@@ -255,9 +255,9 @@
 				"par_time": 152.0,
 				"quota": 16,
 				"round": 20,
-				"score": 2550,
+				"score": 850,
 				"seeds_tried": 2,
-				"time": 12.5500000000002
+				"time": 12.0666666666668
 			},
 			{
 				"cleared": false,
@@ -265,9 +265,9 @@
 				"par_time": 154.0,
 				"quota": 16,
 				"round": 21,
-				"score": 6250,
+				"score": 6050,
 				"seeds_tried": 2,
-				"time": 12.7500000000002
+				"time": 15.316666666667
 			},
 			{
 				"cleared": false,
@@ -275,9 +275,9 @@
 				"par_time": 156.0,
 				"quota": 16,
 				"round": 22,
-				"score": 13250,
+				"score": 6150,
 				"seeds_tried": 2,
-				"time": 19.4166666666668
+				"time": 16.016666666667
 			}
 		],
 		"sabotaged_cleared": false,

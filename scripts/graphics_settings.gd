@@ -1,17 +1,30 @@
 extends Node
 
 ## GraphicsSettings — autoload singleton for window mode & resolution.
-## Applies immediately and persists to user://graphics.cfg.
-## Defaults to a crisp 1280x960 windowed arcade frame.
+## Applies immediately and persists into the unified OS config JSON graphics
+## section (additive under schema version 1). Legacy user://graphics.cfg is
+## read once for migration and never rewritten. Defaults to 1280x960 windowed.
 
 signal settings_changed
 
 enum WindowMode { WINDOWED, BORDERLESS, FULLSCREEN }
 
-var window_mode: int = WindowMode.WINDOWED
-var resolution_x: int = 1280
-var resolution_y: int = 960
+const DEFAULT_WINDOW_MODE := WindowMode.WINDOWED
+const DEFAULT_RESOLUTION_X := 1280
+const DEFAULT_RESOLUTION_Y := 960
+const MIN_RESOLUTION_X := 640
+const MIN_RESOLUTION_Y := 480
+const LEGACY_GRAPHICS_PATH := "user://graphics.cfg"
 
+var window_mode: int = DEFAULT_WINDOW_MODE
+var resolution_x: int = DEFAULT_RESOLUTION_X
+var resolution_y: int = DEFAULT_RESOLUTION_Y
+var _persistence: GameConfigPersistence = null
+
+func _get_persistence() -> GameConfigPersistence:
+	if _persistence == null:
+		_persistence = GameConfigPersistence.new(GameConfigPersistence.default_config_path())
+	return _persistence
 
 func _ready() -> void:
 	_load_settings()
@@ -54,22 +67,59 @@ func toggle_fullscreen() -> void:
 		window_mode = WindowMode.FULLSCREEN
 	apply_settings()
 
+func _sanitize_mode(value: int) -> int:
+	if value < WindowMode.WINDOWED or value > WindowMode.FULLSCREEN:
+		return DEFAULT_WINDOW_MODE
+	return value
+
+func _sanitize_resolution(x: int, y: int) -> Vector2i:
+	if x < MIN_RESOLUTION_X or y < MIN_RESOLUTION_Y:
+		return Vector2i(DEFAULT_RESOLUTION_X, DEFAULT_RESOLUTION_Y)
+	return Vector2i(x, y)
+
+func _apply_graphics_values(mode: int, x: int, y: int) -> void:
+	window_mode = _sanitize_mode(mode)
+	var res := _sanitize_resolution(x, y)
+	resolution_x = res.x
+	resolution_y = res.y
+
 func _load_settings() -> void:
+	var persistence := _get_persistence()
+	var result := persistence.read_result()
+	if result.is_protected():
+		_apply_graphics_values(DEFAULT_WINDOW_MODE, DEFAULT_RESOLUTION_X, DEFAULT_RESOLUTION_Y)
+		return
+	var graphics_key := GameConfigPersistence.GRAPHICS_KEY
+	if result.payload.has(graphics_key):
+		var raw_graphics: Variant = result.payload[graphics_key]
+		if raw_graphics is Dictionary:
+			var gd := raw_graphics as Dictionary
+			var mode := int(gd["window_mode"]) if gd.has("window_mode") else DEFAULT_WINDOW_MODE
+			var res_x := int(gd["resolution_x"]) if gd.has("resolution_x") else DEFAULT_RESOLUTION_X
+			var res_y := int(gd["resolution_y"]) if gd.has("resolution_y") else DEFAULT_RESOLUTION_Y
+			_apply_graphics_values(mode, res_x, res_y)
+			return
+	# Legacy read-only migration when the unified JSON has no graphics section.
 	var cfg := ConfigFile.new()
-	if cfg.load("user://graphics.cfg") == OK:
-		window_mode = int(cfg.get_value("graphics", "window_mode", WindowMode.WINDOWED))
-		resolution_x = int(cfg.get_value("graphics", "resolution_x", 1280))
-		resolution_y = int(cfg.get_value("graphics", "resolution_y", 960))
-		# Windowed default if file came from another game/profile with odd size:
-		if resolution_x < 640 or resolution_y < 480:
-			resolution_x = 1280
-			resolution_y = 960
+	if cfg.load(LEGACY_GRAPHICS_PATH) == OK:
+		_apply_graphics_values(
+			int(cfg.get_value("graphics", "window_mode", DEFAULT_WINDOW_MODE)),
+			int(cfg.get_value("graphics", "resolution_x", DEFAULT_RESOLUTION_X)),
+			int(cfg.get_value("graphics", "resolution_y", DEFAULT_RESOLUTION_Y))
+		)
+		return
+	_apply_graphics_values(DEFAULT_WINDOW_MODE, DEFAULT_RESOLUTION_X, DEFAULT_RESOLUTION_Y)
 
 func _save_settings() -> void:
 	if DisplayServer.get_name() == "headless":
 		return
-	var cfg := ConfigFile.new()
-	cfg.set_value("graphics", "window_mode", window_mode)
-	cfg.set_value("graphics", "resolution_x", resolution_x)
-	cfg.set_value("graphics", "resolution_y", resolution_y)
-	cfg.save("user://graphics.cfg")
+	_persist_settings()
+
+func _persist_settings() -> bool:
+	return _get_persistence().update_payload(func(payload: Dictionary) -> void:
+		payload[GameConfigPersistence.GRAPHICS_KEY] = {
+			"window_mode": window_mode,
+			"resolution_x": resolution_x,
+			"resolution_y": resolution_y,
+		}
+	)

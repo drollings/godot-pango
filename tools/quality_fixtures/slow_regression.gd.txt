@@ -1,0 +1,34 @@
+extends SceneTree
+
+## Regression fixture: same measured loop as the tick profiler with an
+## injected busy loop to verify the wall-clock threshold detects slowdowns.
+## Run: godot --headless --path . --script <this-file>
+
+func _initialize() -> void:
+	call_deferred("_run")
+
+func _run() -> void:
+	var scene := load("res://scenes/grid_board.tscn") as PackedScene
+	var b := scene.instantiate() as GridBoard
+	root.add_child(b)
+	b.self_driven = false
+	b.effects_enabled = false
+	b.profile_enabled = true
+	b.load_round(LevelCatalog.get_round_config(1))
+	if b.player != null:
+		b.player.invuln_timer = 100000.0
+	b.step_ticks(1200)
+	var t0 := Time.get_ticks_usec()
+	var n := 600
+	var spin := 0.0
+	for i in range(n):
+		if i % 120 == 0 and b.player != null:
+			b.player.invuln_timer = 100000.0
+		for j in range(15000):
+			spin += sin(float(j) * 0.1)
+		b.step_ticks(1)
+	var elapsed := Time.get_ticks_usec() - t0
+	print("PROFILE ticks=%d total_usec=%d us_per_tick=%.1f board_last_tick_usec=%d bfs_recomputes=%d slow_fixture_spin=%.2f" % [n, elapsed, float(elapsed) / float(n), int(b.get("_last_tick_usec")), int(b.get("_bfs_recompute_count")), spin])
+	b.get_parent().remove_child(b)
+	b.free()
+	quit(0)

@@ -13,8 +13,6 @@ var can_move: bool = true
 var state_elapsed: float = 0.0
 var min_state_time: float = 0.0
 
-const STATE_ORDER: Array[StringName] = AIStates.ORDER
-
 func _init() -> void:
 	self_driven = false
 
@@ -46,4 +44,4 @@ func tick(delta: float) -> void:
 	super.tick(delta)
 
 func get_ai_state_enum() -> int:
-	return STATE_ORDER.find(current_key)
+	return AIStates.enum_for(current_key)

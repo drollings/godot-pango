@@ -295,11 +295,12 @@ func _test_enemy_fsm_and_reinforcements() -> void:
 		# Only crush non-spawning via crush API; else call complete_spawn first on a test basis.
 		victim.complete_spawn()
 		victim.fsm.transition_to(&"patrol")
-	var pts_before := int(GameConfig.gm().get("score"))
+	var gm_node := root.get_node_or_null("GameManager")
+	var pts_before := int(gm_node.get("score")) if gm_node != null else 0
 	if victim.crush():
 		b._eliminate_enemy(victim, 1, null)
 	h.expect_eq(b.enemies_remaining(), before_rem - 1, "Eliminating 1 enemy reduces enemies_remaining by exactly 1")
-	h.expect(int(GameConfig.gm().get("score")) > pts_before, "Eliminating enemy awarded score")
+	h.expect(gm_node != null and int(gm_node.get("score")) > pts_before, "Eliminating enemy awarded score")
 	_free_board(b)
 
 func _test_hatching_block_burst_and_destroyed_hatches() -> void:

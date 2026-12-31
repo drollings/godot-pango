@@ -13,7 +13,14 @@ make run       # play the game (godot --path .)
 make smoke     # build check only (headless boot compile-check, no suites)
 make test      # run all 5 headless verification suites (comprehensive)
 make profile   # measure sim tick time (tools/profile_ticks.gd)
+make profile-scenarios # deterministic operation-counter profile scenarios
 make replay    # replay golden characterization trace (tools/verify_characterization.gd)
+make quality-report     # print quality/architecture/performance diagnostics
+make quality-calibrate  # rebuild/validate labeled quality + performance calibration
+make lint      # exact + calibrated quality/architecture/performance gates
+make repo-check      # verify project sources/UID sidecars are tracked
+make boot-log-test   # control tests for startup script/parse error detection
+make clean-clone-check # clean temp tree: init, smoke, calibrate, lint, test
 make sfx       # regenerate all chiptune WAVs (pure Python 3 stdlib: pulse, triangle, LFSR noise)
 make levels    # regenerate data/levels/round_01..14.tres via MazeBuilder with layout checks
 make shots     # capture 8 showcase PNGs (peck, wall wave-shake, views, tally...) to /tmp/opencode/pango_shots
@@ -47,14 +54,28 @@ Every `DIAMOND_BLOCK` spawns with **all 4 orthogonal neighbors on open floor** (
 
 ---
 
+## Architecture & Quality Gates
+
+- **Owners:** `GameTuning` (constants/formulas), `GamePalette` (colors), `GameDrawing` (shape/SVG/font primitives; `SvgManager` is the sole texture cache), `GameConfig` (compatibility forwarding façade only), `GameServices` (typed service port injected from composition roots), `MatchState` + `GridNavigation`/`GridRules`/`GridSpawning`/`GridPresentation`/`GridEntityFactory`/`BoardEventBus`/`BlockSystem`/`CombatSystem`/`RoundDirector` behind the `GridBoard` Node2D facade, `GridMover`/`ObliqueView`/`PlayerRenderer`/`EnemyRenderer`, `AIStates` (enemy state registry), `SfxCatalog` (SFX rows/mix config/aliases) + explicit sorted `SoundManager` manifest, `ActionCatalog` (input action definitions), `SettingsController` (settings mutations), and `GameConfigPersistence` (single JSON read/write/merge owner).
+- **Performance/render flow:** `MatchState` maintains O(1) block/diamond counters, operation counters, active visual blocks, and overlap tracking. `GridBoard.mark_visual_dirty()` batches redraws per render frame; only animated blocks tick; HUD readouts are signal-driven via `readout_changed`/GameManager signals; timing samples are gated by `profile_enabled` (debug HUD or `profile_ticks.gd`).
+- **Validation commands:** `make smoke` (headless boot + boot-log error scan), `make test`/`make verify` (all 5 verification suites), `make replay` (golden characterization), `make profile`/`make profile-scenarios`, `make quality-report` (diagnostics), `make quality-calibrate` (regenerate `tools/golden/quality_gate_calibration.json` after changing check rules/thresholds/fixtures), `make quality-verify`, `make lint` (exact boot/architecture/counter gates + calibrated quality gates), `make boot-log-test`, `make repo-check`, and `make clean-clone-check` (init/smoke/calibrate/lint/test in a temp copy). Exact outcome gates always block; producer-confidence heuristics and wall-clock budgets block only when calibration shows clean separation (wall-clock profiling is advisory due to host-load variance).
+
 ## Settings & Keystroke Configuration Storage (OS-Appropriate JSON)
 
-Game settings (high score, volumes, stun rule) and keyboard bindings share one plain-**JSON** file at an OS-appropriate per-app config location:
+Game settings (high score, volumes, stun rule), graphics settings (window mode/resolution), and keyboard bindings share one plain-**JSON** file at an OS-appropriate per-app config location:
 
 - **Linux / Unix:** `~/.config/godot-pango/config.json` (honors `XDG_CONFIG_HOME` if set: `$XDG_CONFIG_HOME/godot-pango/config.json`)
 - **macOS:** `~/Library/Application Support/godot-pango/config.json`
 - **Windows:** `%APPDATA%\godot-pango\config.json`
 - **Android:** `<OS.get_data_dir()>/godot-pango/config.json` (app-private data dir)
+
+Schema version stays `1`. Existing sections are `settings` and `keybindings`; optional `graphics` holds `window_mode`, `resolution_x`, and `resolution_y`. All writers merge through `GameConfigPersistence.update_payload()` and preserve unknown fields. Corrupt or future-version (`version > 1`) files are treated as read-only/protected: defaults may be used in memory, but the file is never overwritten until the process restarts or the user explicitly resets it. Legacy `user://save.cfg`, `user://keybindings.cfg`, and `user://graphics.cfg` files are migrated read-only when needed and never rewritten or deleted.
+
+### Behavior decisions
+- **Volume stepping:** Title and Pause share `GameTuning.next_volume_step` (`0.0, 0.2, 0.4, 0.6, 0.8, 1.0`, then wrap to `0.0`) for both SFX and music; legacy load defaults remain unchanged.
+- **Click SFX:** every UI button activation plays exactly one `UI_SELECT` sound (owned by `UIKit.make_button`); keyboard shortcuts preserve their established click behavior.
+- **Config protection:** future-version/corrupt config JSON and future `LevelConfig` schemas are refused/protected without overwriting or mutating data.
+- **Graphics migration:** new writes use the unified JSON `graphics` section; `user://graphics.cfg` is read only for first-time migration when the JSON section is absent.
 
 ---
 

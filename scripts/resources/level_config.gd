@@ -184,24 +184,10 @@ func get_combo_points(chain: int) -> int:
 	return combo_score_table[idx]
 
 func get_diamond_rule_summary() -> String:
-	match diamond_behavior:
-		DiamondBehavior.SLIDE_AND_ALIGN_BONUS:
-			return "Peck diamonds flying (no slow push). Align %d in a row/col: +%d & stun all!" % [diamond_align_count, diamond_align_points]
-		DiamondBehavior.INDESTRUCTIBLE_ANCHORED:
-			return "Peck diamonds flying (no slow push). Indestructible, no align bonus."
-		DiamondBehavior.HIGH_VALUE_SHATTER:
-			return "Peck diamonds flying (no slow push). Backed peck shatters for +%d!" % diamond_shatter_points
-	return ""
+	return LevelSummaryText.diamond_rule_summary(self)
 
 func get_block_impact_summary() -> String:
-	match block_impact_mode:
-		BlockImpactMode.STOP:
-			return "Stops at blocks"
-		BlockImpactMode.SHATTER_HIT_AND_STOP:
-			return "Breaks far block (opt)"
-		BlockImpactMode.BOTH_SHATTER:
-			return "Both break (opt)"
-	return "STOP"
+	return LevelSummaryText.block_impact_summary(self)
 
 func get_layout_rows() -> PackedStringArray:
 	if layout_text != "":
@@ -219,16 +205,27 @@ func get_layout_rows() -> PackedStringArray:
 ## block_cells, diamond_cells, hatch_cells, player_spawn, enemy_spawns.
 ## Explicit schema migration dispatch, run on every parse (idempotent).
 ## Files written before schema_version existed default to the current version.
-func _migrate_schema() -> void:
+func _migrate_schema() -> bool:
 	if schema_version > SCHEMA_VERSION:
 		push_error("LevelConfig._migrate_schema: schema_version %d is newer than supported %d (round %d)" % [schema_version, SCHEMA_VERSION, round_number])
-		return
+		return false
 	if schema_version < SCHEMA_VERSION:
 		# v1: baseline schema, no field migrations required yet.
 		schema_version = SCHEMA_VERSION
+	return true
 
 func parse_layout() -> Dictionary:
-	_migrate_schema()
+	var result := parse_layout_typed()
+	if not result.is_ok():
+		return {}
+	return result.layout.to_dictionary()
+
+func parse_layout_typed() -> LayoutParseResult:
+	var result := LayoutParseResult.new()
+	if not _migrate_schema():
+		result.status = LayoutParseResult.Status.FUTURE_VERSION_REFUSED
+		result.error = "schema_version %d is newer than supported %d" % [schema_version, SCHEMA_VERSION]
+		return result
 	var rows := get_layout_rows()
 	var src_w := grid_width
 	var src_h := grid_height
@@ -329,60 +326,41 @@ func parse_layout() -> Dictionary:
 
 	final_enemy_spawns = _collect_enemy_spawns(marker_enemies, walls, block_cells, diamond_cells, hatch_cells, player_spawn, w, h)
 
-	return {
-		"width": w,
-		"height": h,
-		"walls": walls,
-		"block_cells": block_cells,
-		"diamond_cells": diamond_cells,
-		"hatch_cells": hatch_cells,
-		"player_spawn": player_spawn,
-		"enemy_spawns": final_enemy_spawns,
-	}
+	var layout := ParsedLayout.new()
+	layout.width = w
+	layout.height = h
+	layout.walls = walls
+	layout.block_cells = block_cells
+	layout.diamond_cells = diamond_cells
+	layout.hatch_cells = hatch_cells
+	layout.player_spawn = player_spawn
+	layout.enemy_spawns = final_enemy_spawns
+	result.status = LayoutParseResult.Status.OK
+	result.layout = layout
+	return result
 
 func _collect_enemy_spawns(marker_enemies: Array[Vector2i], walls: PackedByteArray, block_cells: Array[Vector2i], diamond_cells: Array[Vector2i], hatch_cells: Array[Vector2i], player_spawn: Vector2i, w: int, h: int) -> Array[Vector2i]:
-	var out: Array[Vector2i] = []
+	var candidates: Array[Vector2i] = []
 	for c in marker_enemies:
-		if not out.has(c):
-			out.append(c)
+		if not candidates.has(c):
+			candidates.append(c)
 	for c in enemy_spawn_cells:
-		if c.x >= 1 and c.y >= 1 and c.x < w - 1 and c.y < h - 1 and not out.has(c):
-			out.append(c)
-	# Filter invalid spawn cells (walls, blocks, player spawn) to guarantee clean spawns.
-	var clean: Array[Vector2i] = []
-	for c in out:
-		if c.x < 1 or c.y < 1 or c.x >= w - 1 or c.y >= h - 1:
-			continue
-		if walls[c.y * w + c.x] == 1 or block_cells.has(c) or diamond_cells.has(c) or hatch_cells.has(c):
-			continue
-		if c == player_spawn:
-			continue
-		if not clean.has(c):
-			clean.append(c)
-	# Deterministic fallback candidates around corners & side lanes.
-	var fallbacks: Array[Vector2i] = [
-		Vector2i(1, 1), Vector2i(w - 2, 1), Vector2i(1, h - 2), Vector2i(w - 2, h - 2),
-		Vector2i(w / 2, 1), Vector2i(1, h / 2), Vector2i(w - 2, h / 2), Vector2i(w / 2, 2),
-	]
-	for fb in fallbacks:
-		if clean.size() >= maxi(4, initial_enemies):
-			break
-		var cell := _find_nearest_floor(fb, walls, block_cells, diamond_cells, w, h)
-		if cell != player_spawn and not clean.has(cell) and not hatch_cells.has(cell):
-			clean.append(cell)
-	# Return only valid spawn cells from the caller's ordered list; fallback cells
-	# in `clean` are not appended here so existing RNG stream ordering is preserved.
+		if not candidates.has(c):
+			candidates.append(c)
 	var valid_out: Array[Vector2i] = []
-	for c in out:
-		if c.x < 1 or c.y < 1 or c.x >= w - 1 or c.y >= h - 1:
-			continue
-		if walls[c.y * w + c.x] == 1 or block_cells.has(c) or diamond_cells.has(c) or hatch_cells.has(c):
-			continue
-		if c == player_spawn:
-			continue
-		if not valid_out.has(c):
+	for c in candidates:
+		if _is_valid_enemy_spawn(c, walls, block_cells, diamond_cells, hatch_cells, player_spawn, w, h):
 			valid_out.append(c)
 	return valid_out
+
+func _is_valid_enemy_spawn(cell: Vector2i, walls: PackedByteArray, block_cells: Array[Vector2i], diamond_cells: Array[Vector2i], hatch_cells: Array[Vector2i], player_spawn: Vector2i, w: int, h: int) -> bool:
+	if cell.x < 1 or cell.y < 1 or cell.x >= w - 1 or cell.y >= h - 1:
+		return false
+	if walls[cell.y * w + cell.x] == 1:
+		return false
+	if block_cells.has(cell) or diamond_cells.has(cell) or hatch_cells.has(cell):
+		return false
+	return cell != player_spawn
 
 func _find_nearest_floor(origin: Vector2i, walls: PackedByteArray, block_cells: Array[Vector2i], diamond_cells: Array[Vector2i], w: int, h: int) -> Vector2i:
 	var best := Vector2i(maxi(1, w / 2), maxi(1, h / 2))

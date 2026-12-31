@@ -1,0 +1,305 @@
+extends RefCounted
+
+func fixture_complex(value: int) -> int:
+	var total := 0
+	if value > 0:
+		total += 0
+	if value > 1:
+		total += 1
+	if value > 2:
+		total += 2
+	if value > 3:
+		total += 3
+	if value > 4:
+		total += 4
+	if value > 5:
+		total += 5
+	if value > 6:
+		total += 6
+	if value > 7:
+		total += 7
+	if value > 8:
+		total += 8
+	if value > 9:
+		total += 9
+	if value > 10:
+		total += 10
+	if value > 11:
+		total += 11
+	if value > 12:
+		total += 12
+	if value > 13:
+		total += 13
+	if value > 14:
+		total += 14
+	if value > 15:
+		total += 15
+	if value > 16:
+		total += 16
+	if value > 17:
+		total += 17
+	if value > 18:
+		total += 18
+	if value > 19:
+		total += 19
+	if value > 20:
+		total += 20
+	if value > 21:
+		total += 21
+	if value > 22:
+		total += 22
+	if value > 23:
+		total += 23
+	if value > 24:
+		total += 24
+	if value > 25:
+		total += 25
+	if value > 26:
+		total += 26
+	if value > 27:
+		total += 27
+	if value > 28:
+		total += 28
+	if value > 29:
+		total += 29
+	if value > 30:
+		total += 30
+	if value > 31:
+		total += 31
+	if value > 32:
+		total += 32
+	if value > 33:
+		total += 33
+	if value > 34:
+		total += 34
+	if value > 35:
+		total += 35
+	if value > 36:
+		total += 36
+	if value > 37:
+		total += 37
+	if value > 38:
+		total += 38
+	if value > 39:
+		total += 39
+	if value > 40:
+		total += 40
+	if value > 41:
+		total += 41
+	if value > 42:
+		total += 42
+	if value > 43:
+		total += 43
+	if value > 44:
+		total += 44
+	if value > 45:
+		total += 45
+	if value > 46:
+		total += 46
+	if value > 47:
+		total += 47
+	if value > 48:
+		total += 48
+	if value > 49:
+		total += 49
+	if value > 50:
+		total += 50
+	if value > 51:
+		total += 51
+	if value > 52:
+		total += 52
+	if value > 53:
+		total += 53
+	if value > 54:
+		total += 54
+	if value > 55:
+		total += 55
+	if value > 56:
+		total += 56
+	if value > 57:
+		total += 57
+	if value > 58:
+		total += 58
+	if value > 59:
+		total += 59
+	if value > 60:
+		total += 60
+	if value > 61:
+		total += 61
+	if value > 62:
+		total += 62
+	if value > 63:
+		total += 63
+	if value > 64:
+		total += 64
+	if value > 65:
+		total += 65
+	if value > 66:
+		total += 66
+	if value > 67:
+		total += 67
+	if value > 68:
+		total += 68
+	if value > 69:
+		total += 69
+	if value > 70:
+		total += 70
+	if value > 71:
+		total += 71
+	if value > 72:
+		total += 72
+	if value > 73:
+		total += 73
+	if value > 74:
+		total += 74
+	if value > 75:
+		total += 75
+	if value > 76:
+		total += 76
+	if value > 77:
+		total += 77
+	if value > 78:
+		total += 78
+	if value > 79:
+		total += 79
+	if value > 80:
+		total += 80
+	if value > 81:
+		total += 81
+	if value > 82:
+		total += 82
+	if value > 83:
+		total += 83
+	if value > 84:
+		total += 84
+	if value > 85:
+		total += 85
+	if value > 86:
+		total += 86
+	if value > 87:
+		total += 87
+	if value > 88:
+		total += 88
+	if value > 89:
+		total += 89
+	if value > 90:
+		total += 90
+	if value > 91:
+		total += 91
+	if value > 92:
+		total += 92
+	if value > 93:
+		total += 93
+	if value > 94:
+		total += 94
+	if value > 95:
+		total += 95
+	if value > 96:
+		total += 96
+	if value > 97:
+		total += 97
+	if value > 98:
+		total += 98
+	if value > 99:
+		total += 99
+	if value > 100:
+		total += 100
+	if value > 101:
+		total += 101
+	if value > 102:
+		total += 102
+	if value > 103:
+		total += 103
+	if value > 104:
+		total += 104
+	if value > 105:
+		total += 105
+	if value > 106:
+		total += 106
+	if value > 107:
+		total += 107
+	if value > 108:
+		total += 108
+	if value > 109:
+		total += 109
+	if value > 110:
+		total += 110
+	if value > 111:
+		total += 111
+	if value > 112:
+		total += 112
+	if value > 113:
+		total += 113
+	if value > 114:
+		total += 114
+	if value > 115:
+		total += 115
+	if value > 116:
+		total += 116
+	if value > 117:
+		total += 117
+	if value > 118:
+		total += 118
+	if value > 119:
+		total += 119
+	if value > 120:
+		total += 120
+	if value > 121:
+		total += 121
+	if value > 122:
+		total += 122
+	if value > 123:
+		total += 123
+	if value > 124:
+		total += 124
+	if value > 125:
+		total += 125
+	if value > 126:
+		total += 126
+	if value > 127:
+		total += 127
+	if value > 128:
+		total += 128
+	if value > 129:
+		total += 129
+	if value > 130:
+		total += 130
+	if value > 131:
+		total += 131
+	if value > 132:
+		total += 132
+	if value > 133:
+		total += 133
+	if value > 134:
+		total += 134
+	if value > 135:
+		total += 135
+	if value > 136:
+		total += 136
+	if value > 137:
+		total += 137
+	if value > 138:
+		total += 138
+	if value > 139:
+		total += 139
+	if value > 140:
+		total += 140
+	if value > 141:
+		total += 141
+	if value > 142:
+		total += 142
+	if value > 143:
+		total += 143
+	if value > 144:
+		total += 144
+	if value > 145:
+		total += 145
+	if value > 146:
+		total += 146
+	if value > 147:
+		total += 147
+	if value > 148:
+		total += 148
+	if value > 149:
+		total += 149
+	return total

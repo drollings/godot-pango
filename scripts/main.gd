@@ -13,12 +13,14 @@ const TITLE_SCENE := preload("res://scenes/title_screen.tscn")
 const GAME_OVER_SCENE := preload("res://scenes/game_over.tscn")
 const PAUSE_MENU_SCENE := preload("res://scenes/pause_menu.tscn")
 const LEVEL_COMPLETE_SCENE := preload("res://scenes/level_complete.tscn")
+const UI_SCRIPT := preload("res://scripts/ui.gd")
 
 var camera: Camera2D
 var board_root: Node2D
 var effects_root: Node2D
 var ui: CanvasLayer
 var board: GridBoard = null
+var services: GameServices = null
 
 var game_state: String = "title"
 var is_paused: bool = false
@@ -36,8 +38,17 @@ var _flash_layer: CanvasLayer = null
 var _flash_rect: ColorRect = null
 var _flash_decay: float = 2.0
 
+func configure_services(p_services: GameServices) -> void:
+	services = p_services
+
+func _get_services() -> GameServices:
+	if services == null:
+		services = GameServices.from_tree()
+	return services
+
 func _ready() -> void:
 	add_to_group("main")
+	services = _get_services()
 	_setup_nodes()
 	_connect_signals()
 
@@ -46,8 +57,7 @@ func _ready() -> void:
 	ui.set_side_panels_visible(false)
 	ui.refresh_all()
 
-	var gm = GameConfig.gm()
-	game_state = String(gm.get("game_state")) if gm != null else "title"
+	game_state = String(services.get_game_state()) if services.is_game_manager_available() else "title"
 	_sync_to_game_state(StringName(game_state))
 
 func _setup_nodes() -> void:
@@ -77,9 +87,11 @@ func _setup_nodes() -> void:
 	if ui == null:
 		ui = CanvasLayer.new()
 		ui.name = "UI"
-		ui.set_script(load("res://scripts/ui.gd"))
+		ui.set_script(UI_SCRIPT)
 		add_child(ui)
 
+	if ui.has_method("configure_services"):
+		ui.call("configure_services", services)
 	if _flash_layer == null:
 		_flash_layer = CanvasLayer.new()
 		_flash_layer.name = "FlashLayer"
@@ -92,27 +104,21 @@ func _setup_nodes() -> void:
 		_flash_layer.add_child(_flash_rect)
 
 func _connect_signals() -> void:
-	var gm = GameConfig.gm()
-	if gm == null:
+	if not services.is_game_manager_available():
 		return
-	if gm.has_signal("screen_shake_requested") and not gm.is_connected("screen_shake_requested", _on_screen_shake):
-		gm.connect("screen_shake_requested", _on_screen_shake)
-	if gm.has_signal("hit_stop_requested") and not gm.is_connected("hit_stop_requested", _on_hit_stop):
-		gm.connect("hit_stop_requested", _on_hit_stop)
-	if gm.has_signal("game_state_changed") and not gm.is_connected("game_state_changed", _on_game_state_changed):
-		gm.connect("game_state_changed", _on_game_state_changed)
-	if gm.has_signal("diamond_bonus_awarded") and not gm.is_connected("diamond_bonus_awarded", _on_diamond_bonus):
-		gm.connect("diamond_bonus_awarded", _on_diamond_bonus)
+	services.connect_game_signal("screen_shake_requested", _on_screen_shake)
+	services.connect_game_signal("hit_stop_requested", _on_hit_stop)
+	services.connect_game_signal("game_state_changed", _on_game_state_changed)
+	services.connect_game_signal("diamond_bonus_awarded", _on_diamond_bonus)
 
 # ---------------------------------------------------------------------------
 # Public game flow API (called by overlays, input, and tests)
 # ---------------------------------------------------------------------------
 
 func start_new_game() -> void:
-	var gm = GameConfig.gm()
-	if gm == null:
+	if not services.is_game_manager_available():
 		return
-	gm.call("reset_game", true)
+	services.reset_game(true)
 	_hit_stop_remaining = 0.0
 	screen_shake_intensity = 0.0
 	_load_board_for_round(1)
@@ -120,51 +126,50 @@ func start_new_game() -> void:
 	ui.set_side_panels_visible(true)
 	_clear_overlay()
 	suppress_next_peck = true
-	gm.call("start_playing")
+	services.start_playing()
 	# FSM may already be active in playing (instant restart): ensure overlays closed.
 	_sync_to_game_state(&"playing")
 
 func advance_to_next_round() -> void:
-	var gm = GameConfig.gm()
-	if gm == null or gm.get("game_state") != &"level_complete":
+	if not services.is_game_manager_available() or services.get_game_state() != &"level_complete":
 		return
-	var next_r := int(gm.call("next_round"))
+	var next_r := services.next_round()
 	_hit_stop_remaining = 0.0
 	_load_board_for_round(next_r)
 	ui.refresh_all()
 	ui.set_side_panels_visible(true)
 	_clear_overlay()
 	suppress_next_peck = true
-	gm.call("start_playing")
+	services.start_playing()
 	_sync_to_game_state(&"playing")
 
 func return_to_title() -> void:
-	var gm = GameConfig.gm()
-	if gm == null:
+	if not services.is_game_manager_available():
 		return
-	gm.call("reset_game", true)
+	services.reset_game(true)
 	_hit_stop_remaining = 0.0
 	screen_shake_intensity = 0.0
 	_load_board_for_round(1)
 	ui.refresh_all()
 	ui.set_side_panels_visible(false)
 	_clear_overlay()
-	gm.call("go_to_title")
+	services.go_to_title()
 	_sync_to_game_state(&"title")
 
 func resume_play() -> void:
-	var gm = GameConfig.gm()
-	if gm != null and gm.get("game_state") == &"paused":
-		gm.call("start_playing")
+	if services.is_game_manager_available() and services.get_game_state() == &"paused":
+		services.start_playing()
 
 func _load_board_for_round(round_num: int) -> void:
 	if board == null or not is_instance_valid(board):
 		board = GRID_BOARD_SCENE.instantiate() as GridBoard
 		board.name = "GridBoard"
+		board.configure_services(services)
 		board_root.add_child(board)
 		board.self_driven = false
 	var cfg := LevelCatalog.get_round_config(round_num)
 	board.load_round(cfg)
+	board.profile_enabled = services.is_debug_hud() if services != null else false
 	loaded_round_num = round_num
 	if ui != null:
 		ui.set_board(board)
@@ -179,22 +184,19 @@ func _physics_process(delta: float) -> void:
 	step_manual(delta)
 
 func step_manual(delta: float) -> void:
-	var gm = GameConfig.gm()
-	if gm == null:
+	if not services.is_game_manager_available():
 		return
-	var fsm: Variant = gm.get("game_fsm")
-	if fsm != null and fsm.call("is_active"):
-		fsm.call("tick", delta)
+	if services.is_fsm_active():
+		services.tick_fsm(delta)
 
-	if gm.get("game_state") == &"playing" and board != null and is_instance_valid(board):
-		var fx = GameConfig.fx()
+	if board != null and is_instance_valid(board):
+		board.profile_enabled = services.is_debug_hud()
+	if services.get_game_state() == &"playing" and board != null and is_instance_valid(board):
 		if _hit_stop_remaining > 0.0:
 			_hit_stop_remaining = maxf(0.0, _hit_stop_remaining - delta)
-			if fx != null:
-				fx.set("sim_frozen", true)
+			services.set_sim_frozen(true)
 			return
-		if fx != null:
-			fx.set("sim_frozen", false)
+		services.set_sim_frozen(false)
 
 		if board.player != null and not board.player.use_virtual_input:
 			if suppress_next_peck:
@@ -229,29 +231,26 @@ func _input(event: InputEvent) -> void:
 		var ke := event as InputEventKey
 		if ke.pressed and not ke.is_echo():
 			if ke.keycode == KEY_F9:
-				var gm = GameConfig.gm()
-				if gm != null:
-					gm.set("debug_hud", not bool(gm.get("debug_hud")))
+				services.toggle_debug_hud()
+				if board != null:
+					board.profile_enabled = services.is_debug_hud()
 				get_viewport().set_input_as_handled()
 				return
 			elif ke.keycode == KEY_F11:
-				var gfx = GameConfig.gfx()
-				if gfx != null:
-					gfx.call("toggle_fullscreen")
+				services.toggle_fullscreen()
 				get_viewport().set_input_as_handled()
 				return
 
-	var gm = GameConfig.gm()
-	if gm == null:
+	if not services.is_game_manager_available():
 		return
-	if gm.get("game_state") == &"playing":
+	if services.get_game_state() == &"playing":
 		if event.is_action_pressed("pause"):
-			gm.call("toggle_pause")
+			services.toggle_pause()
 			get_viewport().set_input_as_handled()
 		elif event.is_action_pressed("restart"):
 			start_new_game()
 			get_viewport().set_input_as_handled()
-	elif gm.get("game_state") == &"paused":
+	elif services.get_game_state() == &"paused":
 		# Main solely owns the pause RESUME toggle (P / gamepad Start) while paused.
 		# PauseMenu must NOT also handle KEY_P: handling it in both places
 		# double-toggles within one key press (resume -> playing -> paused again).
@@ -259,7 +258,7 @@ func _input(event: InputEvent) -> void:
 		# though Esc is also bound to the pause action.
 		var is_escape := event is InputEventKey and (event as InputEventKey).keycode == KEY_ESCAPE
 		if event.is_action_pressed("pause") and not is_escape:
-			gm.call("toggle_pause")
+			services.toggle_pause()
 			get_viewport().set_input_as_handled()
 
 # ---------------------------------------------------------------------------
@@ -301,10 +300,7 @@ func _sync_to_game_state(state_name: StringName) -> void:
 			})
 		&"level_complete":
 			ui.set_side_panels_visible(true)
-			var gm = GameConfig.gm()
-			var payload: Dictionary = {}
-			if gm != null:
-				payload = (gm.get("last_round_summary") as Dictionary)
+			var payload: Dictionary = services.get_last_round_summary()
 			_ensure_overlay(&"level_complete", LEVEL_COMPLETE_SCENE, func(inst: Node):
 				inst.set("summary", payload), {
 					"next_level": advance_to_next_round,
@@ -328,6 +324,8 @@ func _ensure_overlay(kind: StringName, scene: PackedScene, setup_cb: Callable, s
 		return
 	_clear_overlay()
 	var inst := scene.instantiate()
+	if inst.has_method("configure_services"):
+		inst.call("configure_services", services)
 	if setup_cb.is_valid():
 		setup_cb.call(inst)
 	add_child(inst)

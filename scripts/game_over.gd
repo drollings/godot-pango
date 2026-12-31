@@ -7,20 +7,29 @@ var _title_label: Label
 var _new_high_label: Label
 var _flash_time: float = 0.0
 var _emitted: bool = false
+var services: GameServices = null
+
+func configure_services(p_services: GameServices) -> void:
+	services = p_services
+
+func _get_services() -> GameServices:
+	if services == null:
+		services = GameServices.from_tree()
+	return services
 
 func _ready() -> void:
 	layer = 20
 	_build()
 
 func _build() -> void:
-	var gm = GameConfig.gm()
-	var score := int(gm.get("score")) if gm != null else 0
-	var hs := int(gm.get("high_score")) if gm != null else score
-	var rnd := int(gm.get("current_round")) if gm != null else 1
-	var crushed := int(gm.get("total_enemies_crushed")) if gm != null else 0
-	var best_chain := int(gm.get("best_chain_run")) if gm != null else 0
-	var dia := int(gm.get("diamond_bonuses_run")) if gm != null else 0
-	var prev_hs := int(gm.get("high_score_at_run_start")) if gm != null else 0
+	var svc := _get_services()
+	var score := svc.get_score()
+	var hs := svc.get_high_score() if svc.is_game_manager_available() else score
+	var rnd := svc.get_current_round()
+	var crushed := svc.get_total_enemies_crushed()
+	var best_chain := svc.get_best_chain_run()
+	var dia := svc.get_diamond_bonuses_run()
+	var prev_hs := svc.get_high_score_at_run_start()
 	var is_new_high := score > prev_hs and score > 0
 
 	var card := UIKit.make_overlay_shell(self, Rect2(300, 96, 680, 768), GameConfig.COLOR_HUD_RED, Color(0.06, 0.028, 0.018, 0.97), Color(0.03, 0.015, 0.005, 0.82), 16)
@@ -50,13 +59,11 @@ func _build() -> void:
 	_add_line(stats_panel, "BEST PECK CHAIN", "x%d" % maxi(1, best_chain), 98, 19, GameConfig.COLOR_HUD_GOLD)
 	_add_line(stats_panel, "DIAMOND BONUSES", "%d" % dia, 140, 19, GameConfig.COLOR_HUD_ACCENT)
 
-	var again_btn := UIKit.make_button("(%s) PLAY AGAIN" % UIKit.action_primary_key_name("action_peck"), Rect2(110, 536, 460, 60), 23, GameConfig.COLOR_HUD_GREEN, func():
-		_restart()
-	)
+	var again_cb := func(): _restart()
+	var again_btn := UIKit.make_button("(%s) PLAY AGAIN" % UIKit.action_primary_key_name("action_peck"), Rect2(110, 536, 460, 60), 23, GameConfig.COLOR_HUD_GREEN, again_cb, _get_services())
 	card.add_child(again_btn)
-	var title_btn := UIKit.make_button("(ESC) QUIT TO MAIN", Rect2(110, 614, 460, 56), 21, GameConfig.COLOR_HUD_ACCENT, func():
-		_to_title()
-	)
+	var title_cb := func(): _to_title()
+	var title_btn := UIKit.make_button("(ESC) QUIT TO MAIN", Rect2(110, 614, 460, 56), 21, GameConfig.COLOR_HUD_ACCENT, title_cb, _get_services())
 	card.add_child(title_btn)
 
 func _add_line(parent: Control, cap: String, val: String, y: float, fsize: int, col: Color) -> void:

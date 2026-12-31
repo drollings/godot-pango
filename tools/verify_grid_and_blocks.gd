@@ -33,7 +33,11 @@ func _run() -> void:
 	_test_peck_crush_and_wall_stun()
 	_test_push_bee_shove_and_squish()
 	_test_block_damage_and_anger()
+	_test_layout_spawn_filter_and_regression()
+	_test_reinforcement_respawn_and_noop_signal()
+	_test_persistence_and_schema_safety()
 	_test_keybind_config_json()
+	_test_graphics_settings_persistence()
 
 	h.restore_user_files()
 	_free_all_test_boards()
@@ -482,8 +486,38 @@ func _test_vfx_and_audio_assets(fx) -> void:
 	h.expect(sm != null, "SoundManager autoload present")
 	if sm != null:
 		for ev in ["SHATTER", "SQUISH", "PLAYER_HIT", "ROUND_CLEAR", "DIAMOND", "PUSH", "RUSTLE", "HATCH", "STUN", "CRACK", "CLINK", "EXTRA_LIFE"]:
-			var eid: int = GameConfig.sfx_id(ev)
+			var eid: int = SfxCatalog.ordinal_of(ev)
 			h.expect(sm.get("_streams").has(eid), "SoundManager loaded stream for %s" % ev)
+		# Loaded variant sets/order match the old sorted directory manifest for current assets.
+		var dir := DirAccess.open("res://assets/sounds")
+		var files: Array[String] = []
+		if dir != null:
+			dir.list_dir_begin()
+			var fn := dir.get_next()
+			while fn != "":
+				if not dir.current_is_dir() and fn.to_lower().ends_with(".wav"):
+					files.append(fn)
+				fn = dir.get_next()
+			dir.list_dir_end()
+		files.sort()
+		var streams: Dictionary = sm.get("_streams")
+		var manifest_ok := true
+		for i in range(SfxCatalog.NAMES.size()):
+			var stem: String = SfxCatalog.STEMS[i]
+			var expected: Array[String] = []
+			for f in files:
+				var base := f.get_basename().to_lower()
+				if base == stem or (base.begins_with(stem + "_") and base.substr(stem.length() + 1).is_valid_int()):
+					if ResourceLoader.exists("res://assets/sounds/" + f):
+						expected.append("res://assets/sounds/" + f)
+			var loaded: Array = streams.get(i, [])
+			if loaded.size() != expected.size():
+				manifest_ok = false
+				continue
+			for j in range(expected.size()):
+				if loaded[j].resource_path != expected[j]:
+					manifest_ok = false
+		h.expect(manifest_ok, "SoundManager stream variants match sorted asset manifest order")
 	var svgm = root.get_node_or_null("SvgManager")
 	h.expect(svgm != null, "SvgManager autoload present")
 	if svgm != null:
@@ -663,8 +697,9 @@ func _test_peck_crush_and_wall_stun() -> void:
 	h.expect(b._wall_shake_time_left > 0.0, "Direct wall peck starts the wall wave-shake")
 	h.expect_eq(bee_left_c.state, Enemy.State.STUNNED, "Bee next to the kicked LEFT section IS stunned when player kicks the wall directly (period)")
 	h.expect(bee_wall_c.state != Enemy.State.STUNNED, "Bee next to RIGHT section is NOT stunned by a LEFT wall kick")
-	h.expect_eq(b.quota_total, quota_before + GameConfig.WALL_KICK_BONUS_BEES, "Wall kick risk (10%, seeded hit) added 2 bees to the quota")
-	h.expect_eq(b.pending_spawn_budget, pending_before + GameConfig.WALL_KICK_BONUS_BEES, "Wall kick risk added 2 to the pending spawn budget")
+	h.expect_eq(GameConfig.WALL_KICK_BONUS_BEES, 1, "Canonical wall-kick quota bonus is exactly one bee")
+	h.expect_eq(b.quota_total, quota_before + GameConfig.WALL_KICK_BONUS_BEES, "Wall kick risk (10%, seeded hit) adds WALL_KICK_BONUS_BEES (1) to the quota")
+	h.expect_eq(b.pending_spawn_budget, pending_before + GameConfig.WALL_KICK_BONUS_BEES, "Wall kick risk adds WALL_KICK_BONUS_BEES (1) to the pending spawn budget")
 	h.expect(bee_left_c.angry and bee_wall_c.angry and bee_inner_c.angry, "Wall kick makes the bees mad (shared hive anger on all bees)")
 	h.expect_eq(b.bee_madness, 1, "First wall kick raises hive madness to 1")
 	h.expect(bee_inner_c.state != Enemy.State.STUNNED, "Bee away from walls is NOT stunned by direct wall kick")
@@ -676,6 +711,172 @@ func _test_peck_crush_and_wall_stun() -> void:
 	_step(b, 1.2)
 	h.expect_near(b._wall_shake_time_left, 0.0, 0.0001, "Wall wave-shake ends after its duration")
 	_free_board(b)
+
+func _layout_fingerprint(data: Dictionary) -> String:
+	var payload := {
+		"w": int(data.get("width", 0)), "h": int(data.get("height", 0)),
+		"walls": Array(data.get("walls", PackedByteArray()) as PackedByteArray),
+		"blocks": (data.get("block_cells", []) as Array).map(func(c): return [c.x, c.y]),
+		"diamonds": (data.get("diamond_cells", []) as Array).map(func(c): return [c.x, c.y]),
+		"hatches": (data.get("hatch_cells", []) as Array).map(func(c): return [c.x, c.y]),
+		"player": [data["player_spawn"].x, data["player_spawn"].y],
+		"enemies": (data.get("enemy_spawns", []) as Array).map(func(c): return [c.x, c.y]),
+	}
+	return JSON.stringify(payload).sha256_text()
+
+func _test_layout_spawn_filter_and_regression() -> void:
+	print("-- Layout parse regression and enemy spawn cell filtering --")
+	var expected := {
+		1: "f2f31d78ffcbfb9d76d185c8c91aad21776e490e604834ab9742abcfc45bee01",
+		2: "c5aad11bcb91366481e25a905f90e3036b689c61387f49d38feb2f20fbc8df27",
+		3: "23ef84d1ec82f5b9146a895ef52607028cda23b74d69fe75044c33442a0688c4",
+		4: "52adb305c6d8ce0eb95dee333a70575ff2ab069b37fef94516505b977df36137",
+		5: "b9e94e56f1ed5c33fc441cc052cc620d6d47c02fee97fba8c9b2cd9d5cc52eda",
+		6: "67d2f89496e28c3c6bdd0c20f44f8ad5f1d72ad11537232405074c2aa46e6fec",
+		7: "4fbc12841923c175f05c9eef357d7f7c8449b0938818571f5ee0c9df5c1b0e86",
+		8: "df41e1bb1bdd6f8ae189e170291542caee8ee3e9aa6d8b7f48036ea406e07767",
+		9: "d0bfa9e94aa8e7c2a9ea33b0f99f6542c2fdb226064689abca0840d6c9c7545f",
+		10: "e6b7a01ba530d72ebb4bd510f3f2812cdb8e7c2d075d9316e168503dc4b090a1",
+		11: "5a7d375beecc288e802e1896ca47ceaafad73fb18b4dc723a599cfecf95d9d08",
+		12: "3dfeb55623f4adbd0cf794f83579c4463705af39cadb83289573eaf408d982ce",
+		13: "84409d6fc65e9d3fdda02b1285e023361931c36bfd595700b516382849b12a33",
+		14: "4f9caafde3bf27b0f054c5b45df2856233518fd1a89721e4cd7facc381e1fe61",
+		15: "080f42d05af0c586a6a9a6393dec1a777b606b06a0bf01cc88a2ee932d2b938d",
+		18: "045a275d44aed70024fb220b61384005bfa1d8050d61ce1fb60228580b04a87e",
+		30: "92e2281b27cfe774de090db41061ad61e29233c9d2c6509e3f804f0a0804e52c",
+		50: "c071705468bda5eaf6305b7b7ed187583ccfaeece6f0b6f0abf7868b2b68bfa2",
+		100: "822506aa72f111179760cc522501505ddb7ddba4e3cd81dc94765e00c6be4be4",
+	}
+	for rn in expected:
+		var cfg := LevelCatalog.get_round_config(int(rn))
+		h.expect_eq(_layout_fingerprint(cfg.parse_layout()), expected[rn], "Layout fingerprint unchanged for round %d" % int(rn))
+
+	var cfg := _make_config({
+		Vector2i(2, 2): "E", Vector2i(3, 3): "E",
+		Vector2i(5, 5): "X", Vector2i(6, 6): "H", Vector2i(7, 7): "D",
+		Vector2i(9, 9): "P", Vector2i(10, 10): "E",
+	})
+	cfg.enemy_spawn_cells = [
+		Vector2i(3, 3), Vector2i(0, 4), Vector2i(14, 4), Vector2i(4, 4),
+		Vector2i(5, 5), Vector2i(6, 6), Vector2i(7, 7), Vector2i(9, 9),
+		Vector2i(10, 10), Vector2i(11, 11), Vector2i(11, 11),
+	]
+	var parsed := cfg.parse_layout()
+	var spawns: Array[Vector2i] = parsed["enemy_spawns"]
+	h.expect_eq(spawns, [Vector2i(2, 2), Vector2i(3, 3), Vector2i(10, 10), Vector2i(4, 4), Vector2i(11, 11)], "Enemy spawn filter keeps ordered valid unique cells only")
+	cfg.enemy_spawn_cells = [Vector2i(5, 5), Vector2i(6, 6), Vector2i(7, 7), Vector2i(9, 9), Vector2i(0, 4)]
+	cfg.layout = Harness.make_layout(15, 17, {Vector2i(9, 9): "P", Vector2i(5, 5): "X", Vector2i(6, 6): "H", Vector2i(7, 7): "D"})
+	parsed = cfg.parse_layout()
+	h.expect((parsed["enemy_spawns"] as Array).is_empty(), "No valid spawn markers returns empty list (no fallback cells leak into RNG order)")
+
+func _test_reinforcement_respawn_and_noop_signal() -> void:
+	print("-- Reinforcement respawn hatch unlock & no-op state signal --")
+	var cfg := _make_config({
+		Vector2i(7, 13): "P", Vector2i(5, 5): "H", Vector2i(10, 10): "E",
+	}, {"initial_enemies": 1, "enemy_count": 3, "max_active_enemies": 4})
+	var b := _spawn_board(cfg)
+	h.expect(b.start_reinforcement_now(), "Reinforcement starts for hatch-lock respawn test")
+	var locked_enemy: Enemy = null
+	var locked_block: Block = null
+	for e in b.enemies:
+		if is_instance_valid(e) and e.origin_block != null:
+			locked_enemy = e
+			locked_block = e.origin_block
+	if locked_enemy != null and locked_block != null:
+		h.expect(locked_block.hatch_locked, "Reinforcement enemy locks its origin hatch block")
+		b._handle_player_hit()
+		b._resolve_death_end()
+		h.expect(not locked_block.hatch_locked, "Respawn releases the old hatch block lock")
+		h.expect(not locked_block.destroyed and b.has_block_at(locked_block.cell), "Respawn leaves the released hatch block on the board")
+		h.expect(locked_enemy.origin_block == null, "Respawn clears the enemy's stale origin block reference")
+		h.expect(locked_enemy.state == Enemy.State.SPAWNING, "Respawned enemy returns to spawning state cleanly")
+	else:
+		h.expect(false, "Found reinforcement enemy with origin block")
+	_free_board(b)
+
+	var fsm := GameStateMachine.new()
+	var sa := State.new()
+	sa.name = "A"
+	var sb := State.new()
+	sb.name = "B"
+	fsm.add_child(sa)
+	fsm.add_child(sb)
+	root.add_child(fsm)
+	fsm.initialize(&"a")
+	var emit_count := [0]
+	fsm.game_state_changed.connect(func(_n): emit_count[0] += 1)
+	fsm.transition_to(&"a")
+	h.expect_eq(emit_count[0], 0, "Same-state GameStateMachine transition emits no duplicate signal")
+	fsm.transition_to(&"b")
+	h.expect_eq(emit_count[0], 1, "Real GameStateMachine transition emits exactly once")
+	fsm.transition_to(&"b")
+	h.expect_eq(emit_count[0], 1, "Repeated same-state transition emits nothing")
+	root.remove_child(fsm)
+	fsm.free()
+
+func _test_persistence_and_schema_safety() -> void:
+	print("-- Persistence write protection and future layout schema refusal --")
+	var gm = root.get_node_or_null("GameManager")
+	if gm == null:
+		h.expect(false, "GameManager autoload available for persistence safety tests")
+		return
+	var gm_script := load("res://scripts/game_manager.gd") as GDScript
+	var cfg_path := str(gm_script.call("get_keybindings_config_path"))
+	var bgm_path := cfg_path
+
+	# Future version file must survive both save paths byte-identically.
+	var future_payload := {"app": "pango", "version": GameConfigPersistence.SCHEMA_VERSION + 1, "sentinel": {"keep": [1, 2, 3]}}
+	var future_text := JSON.stringify(future_payload, "\t", true) + "\n"
+	var f := FileAccess.open(cfg_path, FileAccess.WRITE)
+	f.store_string(future_text)
+	f.close()
+	gm.set("_persistence", null)
+	gm.set("high_score", 4321)
+	gm.set("sound_fx_volume", 0.42)
+	gm.call("save_game")
+	h.expect_eq(FileAccess.get_file_as_string(cfg_path), future_text, "Future-version config bytes survive save_game")
+	gm.call("save_keybindings")
+	h.expect_eq(FileAccess.get_file_as_string(cfg_path), future_text, "Future-version config bytes survive save_keybindings")
+
+	# Corrupt JSON must survive both save paths byte-identically.
+	var corrupt_text := "{ this is not json !!!\n"
+	f = FileAccess.open(cfg_path, FileAccess.WRITE)
+	f.store_string(corrupt_text)
+	f.close()
+	gm.set("_persistence", null)
+	gm.call("save_game")
+	h.expect_eq(FileAccess.get_file_as_string(cfg_path), corrupt_text, "Corrupt config bytes survive save_game")
+	gm.call("save_keybindings")
+	h.expect_eq(FileAccess.get_file_as_string(cfg_path), corrupt_text, "Corrupt config bytes survive save_keybindings")
+
+	# Control: missing config allows normal save and creates a valid v1 file.
+	if FileAccess.file_exists(cfg_path):
+		DirAccess.remove_absolute(cfg_path)
+	gm.set("_persistence", null)
+	gm.call("save_game")
+	h.expect(FileAccess.file_exists(cfg_path), "Missing config allows save_game to create it")
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(cfg_path))
+	h.expect(parsed is Dictionary and int((parsed as Dictionary).get("version", 0)) == GameConfigPersistence.SCHEMA_VERSION, "New config is written as supported schema version")
+
+	# Control: valid v1 config with unknown fields allows save and preserves top-level unknown fields.
+	var valid_text := JSON.stringify({"app": "pango", "version": 1, "custom_field": "keep-me", "settings": {"high_score": 7, "unknown_setting": true}}, "\t", true) + "\n"
+	f = FileAccess.open(cfg_path, FileAccess.WRITE)
+	f.store_string(valid_text)
+	f.close()
+	gm.set("_persistence", null)
+	gm.call("load_game")
+	gm.call("save_game")
+	var after: Variant = JSON.parse_string(FileAccess.get_file_as_string(cfg_path))
+	h.expect(after is Dictionary and str((after as Dictionary).get("custom_field", "")) == "keep-me", "Valid v1 config allows save and keeps unknown top-level fields")
+	h.expect(after is Dictionary and bool(((after as Dictionary).get("settings", {}) as Dictionary).get("unknown_setting", false)), "Valid v1 config save preserves unknown nested settings fields")
+	gm.set("_persistence", null)
+
+	# Future level schema is refused with an empty layout and untouched version.
+	var cfg := LevelCatalog.get_round_config(2)
+	cfg.schema_version = LevelConfig.SCHEMA_VERSION + 90
+	var refused := cfg.parse_layout()
+	h.expect(refused.is_empty(), "Future layout schema parse_layout returns empty refusal")
+	h.expect_eq(cfg.schema_version, LevelConfig.SCHEMA_VERSION + 90, "Future layout schema version is left untouched")
 
 func _test_keybind_config_json() -> void:
 	print("-- Keybindings saved to OS config JSON (~/.config/godot-pango/config.json on Linux) --")
@@ -760,6 +961,192 @@ func _reset_peck_events_in_memory(gm) -> void:
 	for ev in gm.call("default_events_for", "action_peck"):
 		InputMap.action_add_event("action_peck", ev)
 
+
+func _test_graphics_settings_persistence() -> void:
+	print("-- Graphics settings in unified JSON, legacy read migration, and write locks --")
+	var gm = root.get_node_or_null("GameManager")
+	var gs = root.get_node_or_null("GraphicsSettings")
+	h.expect(gm != null and gs != null, "GameManager and GraphicsSettings autoloads present")
+	if gm == null or gs == null:
+		return
+	var gm_script := load("res://scripts/game_manager.gd") as GDScript
+	var cfg_path := str(gm_script.call("get_keybindings_config_path"))
+	var legacy_path := ProjectSettings.globalize_path("user://graphics.cfg")
+	if FileAccess.file_exists(legacy_path):
+		DirAccess.remove_absolute(legacy_path)
+	var p = GameConfigPersistence.new(cfg_path)
+
+	# Window mode names / cycle / toggle behavior preserved.
+	gs.window_mode = 0
+	h.expect_eq(gs.get_window_mode_name(), "Windowed", "GraphicsSettings: Windowed name")
+	gs.cycle_window_mode()
+	h.expect_eq(gs.window_mode, 1, "GraphicsSettings: cycle Windowed -> Borderless")
+	h.expect_eq(gs.get_window_mode_name(), "Borderless", "GraphicsSettings: Borderless name")
+	gs.cycle_window_mode()
+	h.expect_eq(gs.get_window_mode_name(), "Fullscreen", "GraphicsSettings: Fullscreen name")
+	gs.cycle_window_mode()
+	h.expect_eq(gs.window_mode, 0, "GraphicsSettings: cycle Fullscreen -> Windowed")
+	gs.toggle_fullscreen()
+	h.expect_eq(gs.window_mode, 2, "GraphicsSettings: toggle enters Fullscreen")
+	gs.toggle_fullscreen()
+	h.expect_eq(gs.window_mode, 0, "GraphicsSettings: toggle leaves Fullscreen")
+	gs.window_mode = 0
+	gs.resolution_x = 1280
+	gs.resolution_y = 960
+
+	# Headless apply/save does not write files.
+	if FileAccess.file_exists(cfg_path):
+		DirAccess.remove_absolute(cfg_path)
+	gs._save_settings()
+	h.expect(not FileAccess.file_exists(cfg_path), "GraphicsSettings: headless _save_settings does not write config")
+
+	# JSON graphics round-trip preserves other sections and unknown fields.
+	var initial := {
+		"app": "pango", "version": 1,
+		"settings": {"high_score": 123, "sound_fx_volume": 0.6},
+		"keybindings": {"action_peck": [{"physical_keycode": KEY_SPACE, "keycode": KEY_SPACE}]},
+		"custom_top": {"keep": true},
+	}
+	var f := FileAccess.open(cfg_path, FileAccess.WRITE)
+	f.store_string(JSON.stringify(initial, "\t", true) + "\n")
+	f.close()
+	gs._load_settings()
+	h.expect_eq(gs.window_mode, 0, "GraphicsSettings: missing JSON graphics section defaults window mode")
+	h.expect_eq(gs.resolution_x, 1280, "GraphicsSettings: missing JSON graphics section defaults resolution_x")
+	gs.window_mode = 2
+	gs.resolution_x = 1600
+	gs.resolution_y = 900
+	h.expect(gs._persist_settings(), "GraphicsSettings: JSON graphics write succeeds on valid config")
+	var after: Variant = JSON.parse_string(FileAccess.get_file_as_string(cfg_path))
+	h.expect(after is Dictionary and int((after as Dictionary).get("version", 0)) == 1, "GraphicsSettings: schema version stays 1")
+	if after is Dictionary:
+		var ad := after as Dictionary
+		var gr: Variant = ad.get("graphics", null)
+		h.expect(gr is Dictionary and int((gr as Dictionary).get("window_mode", -1)) == 2 and int((gr as Dictionary).get("resolution_x", 0)) == 1600 and int((gr as Dictionary).get("resolution_y", 0)) == 900, "GraphicsSettings: JSON graphics section round-trips values")
+		h.expect(int(((ad.get("settings", {}) as Dictionary)).get("high_score", 0)) == 123, "GraphicsSettings: write preserves settings section")
+		h.expect((ad.get("keybindings", {}) as Dictionary).has("action_peck"), "GraphicsSettings: write preserves keybindings section")
+		h.expect((ad.get("custom_top", {}) as Dictionary).get("keep", false) == true, "GraphicsSettings: write preserves unknown top-level fields")
+	gs.window_mode = 0
+	gs.resolution_x = 1280
+	gs.resolution_y = 960
+	gs._load_settings()
+	h.expect(gs.window_mode == 2 and gs.resolution_x == 1600 and gs.resolution_y == 900, "GraphicsSettings: JSON graphics values load back")
+
+	# Invalid JSON graphics values fall back to defaults.
+	f = FileAccess.open(cfg_path, FileAccess.WRITE)
+	f.store_string(JSON.stringify({"app": "pango", "version": 1, "graphics": {"window_mode": 99, "resolution_x": 100, "resolution_y": 120}}, "\t", true) + "\n")
+	f.close()
+	gs._load_settings()
+	h.expect(gs.window_mode == 0 and gs.resolution_x == 1280 and gs.resolution_y == 960, "GraphicsSettings: invalid JSON graphics values fall back to defaults")
+
+	# Legacy user://graphics.cfg read migration (JSON has no graphics section); legacy left untouched.
+	if FileAccess.file_exists(legacy_path):
+		DirAccess.remove_absolute(legacy_path)
+	var legacy_cfg := ConfigFile.new()
+	legacy_cfg.set_value("graphics", "window_mode", 1)
+	legacy_cfg.set_value("graphics", "resolution_x", 1024)
+	legacy_cfg.set_value("graphics", "resolution_y", 768)
+	legacy_cfg.save(legacy_path)
+	var legacy_bytes := FileAccess.get_file_as_bytes(legacy_path)
+	f = FileAccess.open(cfg_path, FileAccess.WRITE)
+	f.store_string(JSON.stringify({"app": "pango", "version": 1, "settings": {"high_score": 321}}, "\t", true) + "\n")
+	f.close()
+	gs.window_mode = 0
+	gs.resolution_x = 1280
+	gs.resolution_y = 960
+	gs._load_settings()
+	h.expect(gs.window_mode == 1 and gs.resolution_x == 1024 and gs.resolution_y == 768, "GraphicsSettings: legacy graphics.cfg migrates when JSON lacks graphics section")
+	h.expect(FileAccess.file_exists(legacy_path) and FileAccess.get_file_as_bytes(legacy_path) == legacy_bytes, "GraphicsSettings: legacy graphics.cfg is left untouched")
+	h.expect(gs._persist_settings(), "GraphicsSettings: migrated values persist to JSON")
+	var migrated: Variant = JSON.parse_string(FileAccess.get_file_as_string(cfg_path))
+	h.expect(migrated is Dictionary and int((((migrated as Dictionary).get("graphics", {}) as Dictionary)).get("window_mode", -1)) == 1, "GraphicsSettings: migrated JSON graphics section persisted")
+	h.expect(migrated is Dictionary and int((((migrated as Dictionary).get("settings", {}) as Dictionary)).get("high_score", 0)) == 321, "GraphicsSettings: migration save preserves settings section")
+	h.expect(FileAccess.get_file_as_bytes(legacy_path) == legacy_bytes, "GraphicsSettings: migration save never rewrites legacy file")
+
+	# Both JSON and legacy present: JSON graphics wins.
+	f = FileAccess.open(cfg_path, FileAccess.WRITE)
+	f.store_string(JSON.stringify({"app": "pango", "version": 1, "graphics": {"window_mode": 2, "resolution_x": 1920, "resolution_y": 1080}}, "\t", true) + "\n")
+	f.close()
+	gs._load_settings()
+	h.expect(gs.window_mode == 2 and gs.resolution_x == 1920 and gs.resolution_y == 1080, "GraphicsSettings: JSON graphics wins over legacy file")
+
+	# Invalid legacy values fall back to defaults.
+	f = FileAccess.open(cfg_path, FileAccess.WRITE)
+	f.store_string(JSON.stringify({"app": "pango", "version": 1}, "\t", true) + "\n")
+	f.close()
+	legacy_cfg = ConfigFile.new()
+	legacy_cfg.set_value("graphics", "window_mode", 42)
+	legacy_cfg.set_value("graphics", "resolution_x", 10)
+	legacy_cfg.set_value("graphics", "resolution_y", 20)
+	legacy_cfg.save(legacy_path)
+	gs._load_settings()
+	h.expect(gs.window_mode == 0 and gs.resolution_x == 1280 and gs.resolution_y == 960, "GraphicsSettings: invalid legacy values fall back to defaults")
+
+	# Future/corrupt JSON write lock blocks graphics writes and preserves bytes.
+	for case_data in [["future", JSON.stringify({"app": "pango", "version": 2, "sentinel": {"keep": [1, 2]}}, "\t", true) + "\n"], ["corrupt", "{ broken json !!!\n"]]:
+		var case_name: String = case_data[0]
+		var text: String = case_data[1]
+		f = FileAccess.open(cfg_path, FileAccess.WRITE)
+		f.store_string(text)
+		f.close()
+		gs.window_mode = 0
+		gs.resolution_x = 1280
+		gs.resolution_y = 960
+		gs.set("_persistence", null)
+		gs._load_settings()
+		h.expect(gs.window_mode == 0 and gs.resolution_x == 1280 and gs.resolution_y == 960, "GraphicsSettings: %s JSON uses defaults in memory" % case_name)
+		gs.window_mode = 2
+		gs.resolution_x = 1600
+		gs.resolution_y = 900
+		h.expect(not gs._persist_settings(), "GraphicsSettings: %s JSON blocks graphics write" % case_name)
+		h.expect_eq(FileAccess.get_file_as_string(cfg_path), text, "GraphicsSettings: %s JSON bytes untouched" % case_name)
+
+	# Sequential writers merge settings + graphics + keybindings; dirty state survives failure.
+	if FileAccess.file_exists(cfg_path):
+		DirAccess.remove_absolute(cfg_path)
+	if FileAccess.file_exists(legacy_path):
+		DirAccess.remove_absolute(legacy_path)
+	gm.set("_persistence", null)
+	gs.set("_persistence", null)
+	gm.set("sound_fx_volume", 0.55)
+	h.expect(bool(gm.call("save_game")), "Sequential writes: settings save succeeds on new config")
+	gs.window_mode = 1
+	gs.resolution_x = 1440
+	gs.resolution_y = 900
+	h.expect(gs._persist_settings(), "Sequential writes: graphics save succeeds")
+	gm.call("save_keybindings")
+	var merged: Variant = JSON.parse_string(FileAccess.get_file_as_string(cfg_path))
+	h.expect(merged is Dictionary, "Sequential writes: config remains valid JSON")
+	if merged is Dictionary:
+		var md := merged as Dictionary
+		h.expect(int((md.get("graphics", {}) as Dictionary).get("window_mode", -1)) == 1, "Sequential writes: graphics survives later keybinding save")
+		h.expect(is_equal_approx(float((md.get("settings", {}) as Dictionary).get("sound_fx_volume", 0.0)), 0.55), "Sequential writes: settings survives graphics save")
+		h.expect((md.get("keybindings", {}) as Dictionary).has("action_peck"), "Sequential writes: keybindings present after all writes")
+	# Protected config leaves dirty state set on failed save.
+	f = FileAccess.open(cfg_path, FileAccess.WRITE)
+	f.store_string(JSON.stringify({"app": "pango", "version": 9, "sentinel": true}, "\t", true) + "\n")
+	f.close()
+	gm.set("_persistence", null)
+	gm.set("_settings_dirty", true)
+	h.expect(not bool(gm.call("save_game")), "Dirty failure: protected save_game reports failure")
+	h.expect(bool(gm.get("_settings_dirty")), "Dirty failure: _settings_dirty remains set after failed write")
+	# Valid save clears dirty.
+	f = FileAccess.open(cfg_path, FileAccess.WRITE)
+	f.store_string(JSON.stringify({"app": "pango", "version": 1}, "\t", true) + "\n")
+	f.close()
+	gm.set("_persistence", null)
+	h.expect(bool(gm.call("save_game")) and not bool(gm.get("_settings_dirty")), "Dirty failure: successful save clears _settings_dirty")
+
+	# Source check: legacy graphics.cfg only read, never written.
+	var gs_text := FileAccess.get_file_as_string("res://scripts/graphics_settings.gd")
+	h.expect(not gs_text.contains("cfg.save(") and not gs_text.contains(".save(\"user://graphics.cfg\")"), "GraphicsSettings: legacy graphics.cfg is never written")
+	h.expect(gs_text.contains("GameConfigPersistence"), "GraphicsSettings: uses shared GameConfigPersistence")
+
+	# Restore defaults in memory for later suites.
+	gs.window_mode = 0
+	gs.resolution_x = 1280
+	gs.resolution_y = 960
+	gm.set("_settings_dirty", false)
 
 func _test_push_bee_shove_and_squish() -> void:
 	print("-- Slow push into bee: shoves bee backwards vs facing; squishes if no empty space --")

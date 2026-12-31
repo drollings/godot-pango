@@ -15,12 +15,13 @@ extends RefCounted
 ##   straight 1-wide corridors and long runs of blocks forming maze walls, plus a
 ##   central 1-wide cross boulevard for classic multi-kill block shots.
 
-const W := 15
-const H := 17
-const IW0 := 1
-const IW1 := 13
-const IH0 := 1
-const IH1 := 15
+const W := GameTuning.DEFAULT_GRID_WIDTH
+const H := GameTuning.DEFAULT_GRID_HEIGHT
+const BORDER := 1
+const IW0 := BORDER
+const IW1 := W - 1 - BORDER
+const IH0 := BORDER
+const IH1 := H - 1 - BORDER
 
 ## Minimum Manhattan spacing between diamond blocks for a round: grows with the
 ## round (2 at rounds 1-2, +1 every two rounds, capped at 8) so higher rounds

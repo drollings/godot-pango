@@ -24,15 +24,18 @@ func _process(delta: float) -> void:
 func tick_effects(delta: float) -> void:
 	if _active_effects.is_empty():
 		return
-	var snapshot := _active_effects.duplicate()
-	for e in snapshot:
+	var i := 0
+	while i < _active_effects.size():
+		var e: EffectNode = _active_effects[i]
 		if not is_instance_valid(e) or e.get_parent() == null:
-			_active_effects.erase(e)
+			_active_effects.remove_at(i)
 			continue
 		if not e.tick(delta):
-			_active_effects.erase(e)
+			_active_effects.remove_at(i)
 			e.get_parent().remove_child(e)
 			e.queue_free()
+			continue
+		i += 1
 
 func clear_all() -> void:
 	for e in _active_effects:
@@ -65,10 +68,12 @@ func _register(effect_name: String, pos: Vector2, e: EffectNode) -> Node2D:
 	return e
 
 func _compact_effects() -> void:
-	for i in range(_active_effects.size() - 1, -1, -1):
+	var i := _active_effects.size() - 1
+	while i >= 0:
 		var e: Node = _active_effects[i] as Node
 		if not is_instance_valid(e) or e.get_parent() == null:
 			_active_effects.remove_at(i)
+		i -= 1
 
 func _can_spawn() -> bool:
 	if not effects_enabled:
@@ -82,7 +87,7 @@ func spawn_block_shatter(pos: Vector2, big: bool = false) -> void:
 	var count := 18 if big else 12
 	var e := EffectNode.new()
 	e.z_index = 40
-	e.setup_shards(pos, count, GameConfig.COLOR_BLOCK_SHARD, GameConfig.COLOR_BLOCK_CREAM, 90.0, 260.0, 0.48, _rng, 1.15 if big else 1.0)
+	e.setup_shards(pos, count, GamePalette.COLOR_BLOCK_SHARD, GamePalette.COLOR_BLOCK_CREAM, 90.0, 260.0, 0.48, _rng, 1.15 if big else 1.0)
 	_register("block_shatter", pos, e)
 	var ring := EffectNode.new()
 	ring.z_index = 39
@@ -94,11 +99,11 @@ func spawn_crush_burst(pos: Vector2, col: Color, chain: int = 1) -> void:
 		return
 	var e := EffectNode.new()
 	e.z_index = 41
-	e.setup_shards(pos, mini(28, 10 + chain * 4), col, GameConfig.COLOR_GOLD_SHARD, 110.0, 300.0, 0.5, _rng, 1.1)
+	e.setup_shards(pos, mini(28, 10 + chain * 4), col, GamePalette.COLOR_GOLD_SHARD, 110.0, 300.0, 0.5, _rng, 1.1)
 	_register("crush_burst", pos, e)
 	var ring := EffectNode.new()
 	ring.z_index = 39
-	ring.setup_ring(pos, 38.0 + chain * 8.0, GameConfig.COLOR_GOLD_SHARD, 0.32, 3.5)
+	ring.setup_ring(pos, 38.0 + chain * 8.0, GamePalette.COLOR_GOLD_SHARD, 0.32, 3.5)
 	_register("crush_ring", pos, ring)
 
 func spawn_diamond_burst(pos: Vector2) -> void:
@@ -106,11 +111,11 @@ func spawn_diamond_burst(pos: Vector2) -> void:
 		return
 	var e := EffectNode.new()
 	e.z_index = 42
-	e.setup_sparkles(pos, 14, GameConfig.COLOR_GOLD_SHARD, 70.0, 0.85, _rng)
+	e.setup_sparkles(pos, 14, GamePalette.COLOR_GOLD_SHARD, 70.0, 0.85, _rng)
 	_register("diamond_sparkle", pos, e)
 	var ring := EffectNode.new()
 	ring.z_index = 39
-	ring.setup_ring(pos, 76.0, GameConfig.COLOR_GOLD_SHARD, 0.5, 4.5)
+	ring.setup_ring(pos, 76.0, GamePalette.COLOR_GOLD_SHARD, 0.5, 4.5)
 	_register("diamond_ring", pos, ring)
 
 func spawn_telegraph_ring(pos: Vector2, radius: float, col: Color, duration: float) -> void:

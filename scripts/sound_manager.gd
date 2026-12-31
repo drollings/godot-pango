@@ -11,103 +11,50 @@
 
 extends Node
 
-enum SoundEvent {
-	STEP,
-	PUSH,
-	SHATTER,
-	SQUISH,
-	PLAYER_HIT,
-	ROUND_CLEAR,
-	DIAMOND,
-	HATCH,
-	STUN,
-	BUMP,
-	CRACK,
-	CLINK,
-	UI_SELECT,
-	TALLY,
-	EXTRA_LIFE,
-	KICK,
-	RUSTLE,
-}
+const SoundEvent = SfxCatalog.Event
 
 const SFX_DIR := "res://assets/sounds/"
 const MUSIC_DIR := "res://assets/music/"
+const SLIDE_FILE := "slide.wav"
 const SFX_FALLBACK_PLAYERS := 16  ## One-shot SFX player pool size (AudioStreamPlayer per voice).
+
+## Explicit sorted SFX manifest (single source for startup stream loading;
+## avoids a runtime directory scan). Variant files map onto their base stem.
+const SFX_FILES: Array[String] = [
+	"bump.wav", "clink.wav", "crack.wav", "diamond.wav", "extra_life.wav",
+	"hatch.wav", "kick.wav", "player_hit.wav", "push.wav", "round_clear.wav",
+	"rustle.wav", "shatter_01.wav", "shatter_02.wav", "squish_01.wav", "squish_02.wav",
+	"step.wav", "stun.wav", "tally.wav", "ui_select.wav",
+]
 
 ## File stems per SoundEvent ordinal, from the shared SfxCatalog.
 var EVENT_STEMS: Dictionary = SfxCatalog.stems_by_ordinal()
 
-const EVENT_CONFIG: Dictionary = {
-	SoundEvent.STEP: {
-		"volume_db_min": -8.0, "volume_db_max": -6.0,
-		"pitch_min": 0.92, "pitch_max": 1.08, "max_polyphony": 2,
-	},
-	SoundEvent.PUSH: {
-		"volume_db_min": -1.0, "volume_db_max": 1.0,
-		"pitch_min": 0.94, "pitch_max": 1.06, "max_polyphony": 5,
-	},
-	SoundEvent.SHATTER: {
-		"volume_db_min": -1.0, "volume_db_max": 1.0,
-		"pitch_min": 0.92, "pitch_max": 1.12, "max_polyphony": 6,
-	},
-	SoundEvent.SQUISH: {
-		"volume_db_min": -1.0, "volume_db_max": 0.5,
-		"pitch_min": 0.95, "pitch_max": 1.08, "max_polyphony": 6,
-	},
-	SoundEvent.PLAYER_HIT: {
-		"volume_db_min": 0.0, "volume_db_max": 1.0,
-		"pitch_min": 1.0, "pitch_max": 1.0, "max_polyphony": 2,
-	},
-	SoundEvent.ROUND_CLEAR: {
-		"volume_db_min": -1.0, "volume_db_max": 0.0,
-		"pitch_min": 1.0, "pitch_max": 1.0, "max_polyphony": 2,
-	},
-	SoundEvent.DIAMOND: {
-		"volume_db_min": -1.0, "volume_db_max": 0.0,
-		"pitch_min": 0.98, "pitch_max": 1.04, "max_polyphony": 3,
-	},
-	SoundEvent.HATCH: {
-		"volume_db_min": -4.0, "volume_db_max": -2.0,
-		"pitch_min": 0.95, "pitch_max": 1.08, "max_polyphony": 3,
-	},
-	SoundEvent.STUN: {
-		"volume_db_min": -3.0, "volume_db_max": -1.0,
-		"pitch_min": 0.92, "pitch_max": 1.1, "max_polyphony": 3,
-	},
-	SoundEvent.BUMP: {
-		"volume_db_min": -6.0, "volume_db_max": -3.0,
-		"pitch_min": 0.85, "pitch_max": 1.1, "max_polyphony": 3,
-	},
-	SoundEvent.CRACK: {
-		"volume_db_min": -2.0, "volume_db_max": 0.0,
-		"pitch_min": 0.95, "pitch_max": 1.1, "max_polyphony": 5,
-	},
-	SoundEvent.CLINK: {
-		"volume_db_min": -4.0, "volume_db_max": -2.0,
-		"pitch_min": 0.94, "pitch_max": 1.08, "max_polyphony": 4,
-	},
-	SoundEvent.UI_SELECT: {
-		"volume_db_min": -2.0, "volume_db_max": 0.0,
-		"pitch_min": 1.0, "pitch_max": 1.0, "max_polyphony": 3,
-	},
-	SoundEvent.TALLY: {
-		"volume_db_min": -5.0, "volume_db_max": -3.0,
-		"pitch_min": 0.95, "pitch_max": 1.1, "max_polyphony": 3,
-	},
-	SoundEvent.EXTRA_LIFE: {
-		"volume_db_min": -1.0, "volume_db_max": 0.0,
-		"pitch_min": 1.0, "pitch_max": 1.0, "max_polyphony": 2,
-	},
-	SoundEvent.KICK: {
-		"volume_db_min": 0.0, "volume_db_max": 1.5,
-		"pitch_min": 0.95, "pitch_max": 1.05, "max_polyphony": 5,
-	},
-	SoundEvent.RUSTLE: {
-		"volume_db_min": -13.0, "volume_db_max": -10.0,
-		"pitch_min": 0.9, "pitch_max": 1.1, "max_polyphony": 3,
-	},
-}
+var services: GameServices = null
+
+func configure_services(p_services: GameServices) -> void:
+	services = p_services
+
+func _get_services() -> GameServices:
+	if services == null:
+		services = GameServices.from_tree()
+	return services
+
+static func stream_paths_for_files(file_names: Array) -> Dictionary:
+	var sorted: Array[String] = []
+	for f in file_names:
+		sorted.append(str(f))
+	sorted.sort()
+	var out: Dictionary = {}
+	for stem in SfxCatalog.STEMS:
+		out[stem] = []
+	for f in sorted:
+		var base := f.get_basename().to_lower()
+		for stem in SfxCatalog.STEMS:
+			if base == stem or (base.begins_with(stem + "_") and base.substr(stem.length() + 1).is_valid_int()):
+				(out[stem] as Array).append(SFX_DIR + f)
+				break
+	return out
 
 const SLIDE_VOLUME_IDLE := -11.0
 const SLIDE_VOLUME_FULL := -3.0
@@ -128,7 +75,6 @@ var _music_fade_tween: Tween
 var _music_pause_tween: Tween
 var _current_music_path: String = ""
 
-var _paused: bool = false
 var _silent_driver: bool = false
 var _initialized: bool = false
 var _pending_music_path: String = ""
@@ -191,36 +137,15 @@ func _make_music_player(p_name: String) -> AudioStreamPlayer:
 	return player
 
 func _load_all_streams() -> void:
-	var dir := DirAccess.open(SFX_DIR)
-	if dir == null:
-		push_warning("SoundManager: SFX directory not found: %s" % SFX_DIR)
-		return
-	var all_files: Array[String] = []
-	dir.list_dir_begin()
-	var fname := dir.get_next()
-	while fname != "":
-		if not dir.current_is_dir():
-			var lower := fname.to_lower()
-			if lower.ends_with(".wav") or lower.ends_with(".ogg"):
-				all_files.append(fname)
-		fname = dir.get_next()
-	dir.list_dir_end()
-	all_files.sort()
-
-	# Loud guard: catalog NAMES order must match the SoundEvent enum ordinals.
-	var enum_map: Dictionary = (get_script() as Script).get_script_constant_map().get("SoundEvent", {})
-	for oi in range(SfxCatalog.NAMES.size()):
-		var ename: String = SfxCatalog.NAMES[oi]
-		if int(enum_map.get(ename, -999)) != oi:
-			push_error("SoundManager: SfxCatalog ordinal mismatch for %s (catalog=%d, enum=%s)" % [ename, oi, str(enum_map.get(ename, "missing"))])
-
-	for event: int in EVENT_STEMS:
-		var stem: String = EVENT_STEMS[event]
+	var catalog_error := SfxCatalog.validate()
+	if catalog_error != "":
+		push_error("SoundManager: " + catalog_error)
+	var variant_paths := stream_paths_for_files(SFX_FILES)
+	for event in range(SfxCatalog.NAMES.size()):
+		var stem := SfxCatalog.stem_for_event(event)
 		var matched: Array[AudioStream] = []
-		for f in all_files:
-			var base := f.get_basename().to_lower()
-			if base == stem or (base.begins_with(stem + "_") and base.substr(stem.length() + 1).is_valid_int()):
-				var fpath := SFX_DIR + f
+		if variant_paths.has(stem):
+			for fpath in variant_paths[stem]:
 				if not ResourceLoader.exists(fpath):
 					continue
 				var res := ResourceLoader.load(fpath) as AudioStream
@@ -230,7 +155,7 @@ func _load_all_streams() -> void:
 			_streams[event] = matched
 
 	_slide_streams.clear()
-	var slide_path := SFX_DIR + "slide.wav"
+	var slide_path := SFX_DIR + SLIDE_FILE
 	if ResourceLoader.exists(slide_path):
 		var s := ResourceLoader.load(slide_path) as AudioStream
 		if s != null:
@@ -242,8 +167,8 @@ func _process(delta: float) -> void:
 	_update_slide_loop(delta)
 
 func _update_slide_loop(delta: float) -> void:
-	if _silent_driver or _paused or not _slide_active:
-		if _slide_player.playing and (not _slide_active or _paused):
+	if _silent_driver or not _slide_active:
+		if _slide_player.playing:
 			_slide_player.stop()
 		return
 	if _slide_player.stream == null and _slide_streams.size() > 0:
@@ -276,12 +201,12 @@ func set_slide_active(active: bool, intensity: float = 0.5) -> void:
 func stop_slide() -> void:
 	set_slide_active(false)
 
-func play_sfx(event: SoundEvent, overrides: Dictionary = {}) -> void:
-	if _paused or _silent_driver:
+func play_sfx(event: int, overrides: Dictionary = {}) -> void:
+	if _silent_driver:
 		return
 	if not _streams.has(event):
 		return
-	var cfg: Dictionary = EVENT_CONFIG.get(event, {})
+	var cfg: Dictionary = SfxCatalog.config_for_event(event)
 	# Enforce max_polyphony per event within a short time window so chain shatters
 	# stay punchy without clipping the mix.
 	var now_ms := Time.get_ticks_msec()
@@ -377,10 +302,7 @@ func active_music_player() -> AudioStreamPlayer:
 	return _music_active_player
 
 func _music_target_db() -> float:
-	var mv := 0.4
-	var gm = GameConfig.gm()
-	if gm != null:
-		mv = float(gm.get("music_volume"))
+	var mv := _get_services().get_music_volume()
 	if mv <= 0.001:
 		return -80.0
 	return linear_to_db(clampf(mv, 0.001, 1.0))
@@ -428,31 +350,20 @@ func _fade_out_player(player: AudioStreamPlayer, duration: float) -> void:
 	t.tween_property(player, "volume_db", -80.0, duration)
 	t.tween_callback(player.stop)
 
-func resume_all() -> void:
-	_paused = false
-
 func set_sfx_volume(linear: float) -> void:
 	_set_bus_volume(&"SFX", linear)
-	var gm = GameConfig.gm()
-	if gm != null:
-		gm.set("sound_fx_volume", linear)
+	_get_services().store_sound_fx_volume(linear)
 
 func set_music_volume(linear: float) -> void:
 	_set_bus_volume(&"Music", 1.0)  # Per-player music dB handles music volume scaling cleanly.
-	var gm = GameConfig.gm()
-	if gm != null:
-		gm.set("music_volume", linear)
-		if _music_active_player.playing:
-			_music_active_player.volume_db = _music_target_db()
+	_get_services().store_music_volume(linear)
+	if _music_active_player.playing:
+		_music_active_player.volume_db = _music_target_db()
 
 func apply_volumes_from_settings() -> void:
-	var gm = GameConfig.gm()
-	if gm != null:
-		_set_bus_volume(&"SFX", float(gm.get("sound_fx_volume")))
-		_set_bus_volume(&"Music", 1.0)
-	else:
-		_set_bus_volume(&"SFX", GameConfig.DEFAULT_SFX_VOLUME)
-		_set_bus_volume(&"Music", 1.0)
+	var svc := _get_services()
+	_set_bus_volume(&"SFX", svc.get_sound_fx_volume())
+	_set_bus_volume(&"Music", 1.0)
 
 ## Stop every playback and release stream references on exit. Without this,
 ## abrupt process ends (editor Stop / SIGTERM) leak the AudioServer-side
