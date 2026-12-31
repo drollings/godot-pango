@@ -661,14 +661,29 @@ func _draw_invuln_ring(r: float) -> void:
 	draw_arc(Vector2.ZERO, r + 4.5, 0, TAU, 32, Color(1.0, 0.94, 0.55, 0.28 + 0.25 * pulse), 1.8, true)
 
 func _draw_death(r: float) -> void:
-	# Death pose drawn like the FRONT view (facing the viewer), fading and drifting
-	# up: round body, feet/flippers/chest and an agape beak — dominated by two BIG
-	# BULGING eyes of irregular, asymmetric sizes that pulse/wobble independently.
+	# Death pose drawn like the FRONT view (facing the viewer): round body,
+	# feet/flippers/chest and an agape beak — dominated by two BIG BULGING eyes
+	# of irregular, asymmetric sizes that pulse/wobble independently.
+	# Timeline (RESPAWN_DELAY total): he just got STUNG, so first a little
+	# startled JUMP — quick hop up, then falling back down past rest — at full
+	# opacity for a quarter second; then he keeps sinking downward at full
+	# opacity, finally fading out only in the last 0.2 seconds. The silly eye
+	# animation below is driven by absolute death_anim_time, so the pulsing /
+	# wandering pupils run CONTINUOUSLY through jump, sink, and fade.
 	var t := death_anim_time
-	var alpha := clampf(1.0 - t / 1.2, 0.0, 1.0)
+	var bounce_off := 0.0
+	var alpha := 1.0
+	if t < GameConfig.DEATH_BOUNCE_DURATION:
+		var bounce_prog := clampf(t / GameConfig.DEATH_BOUNCE_DURATION, 0.0, 1.0)
+		# Asymmetric hop: pow<1 peaks early (fast jump up, slower fall back down).
+		bounce_off = -sin(PI * pow(bounce_prog, 0.8)) * r * 0.45
+	else:
+		# Opacity holds at 1.0 until the final DEATH_FADE_TAIL_DURATION seconds,
+		# then fades linearly to 0 exactly as the animation (and respawn) ends.
+		alpha = clampf((GameConfig.RESPAWN_DELAY - t) / GameConfig.DEATH_FADE_TAIL_DURATION, 0.0, 1.0)
 	if alpha <= 0.0:
 		return
-	var rise := -t * 10.0
+	var rise := bounce_off + maxf(0.0, t - GameConfig.DEATH_BOUNCE_DURATION) * 8.0  # settle/sink down through the post-bounce phase
 	var body_col := GameConfig.COLOR_PANGO_GREEN
 	body_col.a = alpha
 	var dark_col := GameConfig.COLOR_PANGO_DARK

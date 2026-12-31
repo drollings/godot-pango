@@ -22,8 +22,11 @@ var frac: float = 0.0
 
 var crush_chain: int = 0
 var last_slide_crushes: int = 0
-var hp: int = 1
-var max_hp: int = 1
+## Normalized damage taken: 0.0 undamaged, >= 1.0 destroyed. Raw incoming damage is
+## divided by max_damage (block durability), so durability 2 blocks tolerate 2.0 raw.
+const CRACK_CATEGORY_SIZE := 0.2  ## Each 0.2 damage band is one crack drawing category (levels 1-5).
+var damage: float = 0.0
+var max_damage: float = 1.0
 var crack_level: int = 0
 
 var is_hatch_spawn: bool = false
@@ -43,8 +46,8 @@ func setup(p_board, cell_pos: Vector2i, p_kind: int, durability: int, hatch_spaw
 	cell = cell_pos
 	pos = Vector2(cell_pos)
 	kind = p_kind
-	max_hp = maxi(1, durability) * 100 if p_kind == Kind.BLOCK else 100  ## Integrity in percent.
-	hp = max_hp
+	max_damage = float(maxi(1, durability)) if p_kind == Kind.BLOCK else 1.0  ## Raw damage tolerated (durability 1 = 1.0).
+	damage = 0.0
 	crack_level = 0
 	is_hatch_spawn = hatch_spawn
 	state = BlockState.STATIONARY
@@ -57,6 +60,8 @@ func _build_crack_pattern() -> void:
 		[Vector2(-0.25, -0.18), Vector2(0.18, -0.35), Vector2(0.45, -0.12), Vector2(0.74, -0.22)],
 		[Vector2(0.05, 0.42), Vector2(0.42, 0.3), Vector2(0.66, 0.58)],
 		[Vector2(-0.42, 0.12), Vector2(-0.72, 0.28)],
+		[Vector2(0.05, 0.42), Vector2(0.3, 0.55), Vector2(0.62, 0.48)],
+		[Vector2(-0.42, 0.12), Vector2(-0.55, -0.15), Vector2(-0.78, -0.05)],
 	]
 
 func is_diamond() -> bool:
@@ -76,17 +81,18 @@ func start_slide(dir: Vector2i, speed: float) -> void:
 func crusher_reset() -> void:
 	crush_chain = 0
 
-func apply_crack_damage(amount_pct: int = 1) -> bool:
-	## Deals percent damage; returns true if this destroys the block.
+func apply_crack_damage(amount: float = CRACK_CATEGORY_SIZE) -> bool:
+	## Deals raw normalized damage (0.7 = 70% of a durability-1 block); returns true
+	## if this destroys the block (damage >= 1.0, scaled by durability).
 	if state == BlockState.SHATTERED or kind != Kind.BLOCK:
 		return false
-	hp = maxi(0, hp - maxi(1, amount_pct))
-	if hp >= max_hp:
+	if amount > 0.0:
+		damage += amount / maxf(max_damage, 0.0001)
+	if damage <= 0.0:
 		crack_level = 0
 	else:
-		var lost_frac := 1.0 - float(hp) / float(maxi(1, max_hp))
-		crack_level = clampi(int(ceil(lost_frac * 3.0)), 1, 3)
-	return hp <= 0
+		crack_level = clampi(int(ceil(damage / CRACK_CATEGORY_SIZE - 0.000001)), 1, 5)
+	return damage >= 1.0
 
 func trigger_recoil(dir: Vector2) -> void:
 	recoil_timer = 0.18

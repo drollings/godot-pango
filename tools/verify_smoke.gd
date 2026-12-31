@@ -86,14 +86,25 @@ func _run() -> void:
 		for i in range(20):
 			main.step_manual(1.0 / 60.0)
 		var settled_bc := test_bc if b.has_block_at(test_bc) else (test_bc + Vector2i.RIGHT)
-		b.player.reset_for_spawn(settled_bc - Vector2i.RIGHT, 5.0)
-		b.player.use_virtual_input = false
-		b.player.facing = Vector2i.RIGHT
-		_send_action("action_peck", true)
-		for i in range(3):
-			main.step_manual(1.0 / 60.0)
-		_send_action("action_peck", false)
-		h.expect(b.sliding_blocks.size() > 0 or not b.has_block_at(settled_bc), "Real input: pressing action_peck (Space) pecks block flying")
+		# A backed block now only cracks (0.70 damage) instead of flying, so pick a
+		# block with an open lane beyond it for the flying-peck check.
+		if not (b.has_block_at(settled_bc) and b.is_walkable_for_player(settled_bc + Vector2i.RIGHT) and not (b.blocks[settled_bc] as Block).hatch_locked):
+			settled_bc = Vector2i(-1, -1)
+			for k in b.blocks.keys():
+				var c2: Vector2i = k
+				if b.is_walkable_for_player(c2 - Vector2i.RIGHT) and b.is_walkable_for_player(c2 + Vector2i.RIGHT) and (b.blocks[c2] as Block).kind == Block.Kind.BLOCK and not (b.blocks[c2] as Block).hatch_locked:
+					settled_bc = c2
+					break
+		h.expect(settled_bc != Vector2i(-1, -1), "Real input: found a block with an open lane for the flying-peck smoke test")
+		if settled_bc != Vector2i(-1, -1):
+			b.player.reset_for_spawn(settled_bc - Vector2i.RIGHT, 5.0)
+			b.player.use_virtual_input = false
+			b.player.facing = Vector2i.RIGHT
+			_send_action("action_peck", true)
+			for i in range(3):
+				main.step_manual(1.0 / 60.0)
+			_send_action("action_peck", false)
+			h.expect(b.sliding_blocks.size() > 0 or not b.has_block_at(settled_bc), "Real input: pressing action_peck (Space) pecks block flying")
 	else:
 		h.expect(false, "Found a suitable block for kick smoke test")
 

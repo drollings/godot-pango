@@ -686,7 +686,7 @@ func peck_block_at(target: Vector2i, dir: Vector2i) -> String:
 				GameConfig.play_sfx_named("CRACK")
 				GameConfig.request_shake(GameConfig.SHAKE_WALL_SHATTER * 0.6)
 				b.queue_redraw()
-				_emit_telemetry("block_cracked", {"cell": [b.cell.x, b.cell.y], "hp": b.hp})
+				_emit_telemetry("block_cracked", {"cell": [b.cell.x, b.cell.y], "damage": b.damage})
 			# Pecking a block backed against the map's WALL kicks the wall itself:
 			# every bee next to a wall anywhere is stunned, period (see trigger_wall_vibration).
 			if wall_backed:
@@ -841,7 +841,7 @@ func _on_slide_impact(b: Block, next_cell: Vector2i, obstacle: int) -> void:
 				match config.block_impact_mode:
 					LevelConfig.BlockImpactMode.STOP:
 						if config.crack_blocks_on_impact:
-							var br := other.apply_crack_damage(30)  ## Impact graze: 30% damage.
+							var br := other.apply_crack_damage(GameConfig.SLIDE_IMPACT_GRAZE_DAMAGE)  ## Impact graze.
 							if br:
 								_destroy_block_entity(other, "block_impact_cracked")
 							else:

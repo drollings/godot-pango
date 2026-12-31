@@ -84,13 +84,14 @@ enum DiamondBehavior {
 @export_group("Block & Impact Rules")
 ## Points awarded when the player shatters a block (0 encourages combos).
 @export var shatter_block_points: int = GameConfig.SHATTER_BLOCK_POINTS
-## Block toughness multiplier: integrity = block_durability * 100 (%). A blocked
-## peck deals 100% damage in round 1, 70% from round 2 (see get_blocked_peck_damage).
+## Block toughness multiplier: a block tolerates block_durability * 1.0 raw normalized
+## damage (damage taken on the block is normalized 0.0-1.0, destroyed at >= 1.0).
+## A blocked peck deals 0.70 damage in round 1, -0.02/round (see get_blocked_peck_damage).
 @export var block_durability: int = 1
 ## Resolution when a SLIDING block hits a stationary BLOCK. Default STOP so pecking
 ## a block into another block NEVER crushes the far block (pecked block halts before it).
 @export var block_impact_mode: BlockImpactMode = BlockImpactMode.STOP
-## If true, sliding-block impacts deal 1 crack damage even in STOP mode.
+## If true, sliding-block impacts deal SLIDE_IMPACT_GRAZE_DAMAGE even in STOP mode.
 @export var crack_blocks_on_impact: bool = false
 ## False (default): a sliding block plows through enemies so one slide can crush 2, 3,
 ## 4+ enemies for multi-kill combos. True: block halts after first enemy impact.
@@ -164,13 +165,18 @@ func get_enemy_speed() -> float:
 func get_slide_speed() -> float:
 	return slide_speed * get_speed_scale()
 
-## Total block integrity in percent (durability 1 = 100%, 2 = 200%).
-func get_block_integrity() -> int:
-	return maxi(1, block_durability) * 100
+## Total raw normalized damage a fresh block tolerates (durability 1 = 1.0, 2 = 2.0);
+## damage stored on a block is that fraction taken, destroyed at >= 1.0.
+func get_block_max_damage() -> float:
+	return float(maxi(1, block_durability))
 
-## Percent breakage dealt by one player peck that finds the block blocked from flying.
-func get_blocked_peck_damage() -> int:
-	return GameConfig.BLOCKED_PECK_DAMAGE_ROUND1 if round_number <= 1 else GameConfig.BLOCKED_PECK_DAMAGE_FROM_ROUND2
+## Normalized damage dealt by one player peck that finds the block blocked from flying.
+func get_blocked_peck_damage() -> float:
+	return GameConfig.blocked_peck_damage_for_round(round_number)
+
+## Normalized damage dealt by one angry-bee chew bite this round.
+func get_chew_damage() -> float:
+	return GameConfig.chew_damage_for_round(round_number)
 
 func get_combo_points(chain: int) -> int:
 	if combo_score_table.is_empty():

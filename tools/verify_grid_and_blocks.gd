@@ -270,8 +270,8 @@ func _test_crack_states() -> void:
 	h.expect_eq(r1, "cracked", "First shove with block_durability=2 returns 'cracked'")
 	h.expect(b.has_block_at(wall_backed), "Cracked block still present")
 	var blk: Block = b.blocks[wall_backed]
-	h.expect_eq(blk.crack_level, 2, "Crack level at 50% damage is 2")
-	h.expect_eq(blk.hp, 100, "HP after round-1 100% peck on 200% integrity is 100")
+	h.expect_near(blk.damage, 0.35, 0.0001, "Damage after round-1 0.70 peck on durability-2 block is 0.35 normalized")
+	h.expect_eq(blk.crack_level, 2, "Crack level at 0.35 damage is 2 (0.2 damage bands)")
 	h.expect_eq(test_e.state, Enemy.State.STUNNED, "Adjacent enemy stunned by shockwave vibration")
 
 	# While stunned, enemy does not move from its position.
@@ -280,7 +280,10 @@ func _test_crack_states() -> void:
 	h.expect(Vector2(test_e.pos).distance_to(stun_pos) < 0.001, "Stunned enemy stays immobile")
 
 	var r2: String = b.shove_block_at(wall_backed, Vector2i.RIGHT)
-	h.expect_eq(r2, "shattered", "Second shove shatters durability=2 block")
+	h.expect_eq(r2, "cracked", "Second shove on durability=2 block cracks it further (does not shatter)")
+	h.expect_near(blk.damage, 0.7, 0.0001, "Damage after two round-1 pecks on durability-2 block is 0.7 normalized")
+	var r3: String = b.shove_block_at(wall_backed, Vector2i.RIGHT)
+	h.expect_eq(r3, "shattered", "Third shove shatters durability=2 block (2.1 raw >= 2.0)")
 	h.expect(not b.has_block_at(wall_backed), "Shattered block cell is clear")
 
 	_step(b, 2.5)  # total stun elapsed = 3.0s > stun_duration 2.4s
@@ -591,7 +594,10 @@ func _test_peck_crush_and_wall_stun() -> void:
 	var bee_far_wall := _make_hostile_at(b, Vector2i(13, 8), 0.0)  # against right wall (14,8)
 	b.pending_spawn_budget = 0
 	var r: String = b.peck_block_at(Vector2i(2, 8), Vector2i.RIGHT)
-	h.expect_eq(r, "shattered", "Pecking block A that has nowhere to go (block B behind) crushes A")
+	h.expect_eq(r, "cracked", "First peck on block A that has nowhere to go (block B behind) cracks A (0.70 damage)")
+	h.expect(b.has_block_at(Vector2i(2, 8)), "Pecked block A survives first nowhere-to-go peck")
+	var r_again: String = b.peck_block_at(Vector2i(2, 8), Vector2i.RIGHT)
+	h.expect_eq(r_again, "shattered", "Second nowhere-to-go peck crushes A (1.40 cumulative >= 1.0)")
 	h.expect(not b.has_block_at(Vector2i(2, 8)), "Pecked block A removed after nowhere-to-go peck")
 	h.expect(b.has_block_at(Vector2i(3, 8)), "Far block B behind A is NOT crushed by pecking A")
 	h.expect(bee_far_wall.state != Enemy.State.STUNNED, "Block-backed peck (not against map wall) does NOT wall-stun bees")
@@ -616,7 +622,9 @@ func _test_peck_crush_and_wall_stun() -> void:
 	h.expect(not b.is_bee_against_wall(bee_inner_near), "Test setup: bee_inner_near is NOT against map wall")
 
 	var rk: String = b.peck_block_at(Vector2i(13, 5), Vector2i.RIGHT)
-	h.expect_eq(rk, "shattered", "Pecking wall-backed block against map WALL crushes the block")
+	h.expect_eq(rk, "cracked", "First peck on wall-backed block cracks it (0.70 damage, wall still vibrates)")
+	var rk2: String = b.peck_block_at(Vector2i(13, 5), Vector2i.RIGHT)
+	h.expect_eq(rk2, "shattered", "Second peck on wall-backed block against map WALL crushes the block")
 	h.expect(not b.has_block_at(Vector2i(13, 5)), "Wall-backed pecked block is destroyed")
 	h.expect_eq(bee_wall_near.state, Enemy.State.STUNNED, "Bee against the wall IS stunned by wall kick (immunity ignored, period)")
 	h.expect(bee_inner_near.state != Enemy.State.STUNNED, "Bee NOT against wall is NOT stunned by wall kick")
@@ -831,24 +839,30 @@ func _test_push_bee_shove_and_squish() -> void:
 	_free_board(b)
 
 func _test_block_damage_and_anger() -> void:
-	print("-- Block damage %: R1 100% / R2+ 70% per blocked peck; angry bees CHEW front blocks 30% (path-out + chase progress, guaranteed at max madness), shared anger never calmed by block destruction; anger via no-path (2s) + squish 20% + 1%/s --")
-	# A) Round 2, durability 1 (100% integrity): first blocked peck 70% survives, second breaks.
+	print("-- Block damage 0.0-1.0: player blocked peck 0.70 R1 -0.02/round; angry bees CHEW front blocks (0.25 R1 +0.05/round) only when path-out or a much more direct chase shortcut, shared anger never calmed by block destruction; anger via no-path (2s) + squish 20% + 1%/s --")
+	h.expect_near(GameConfig.blocked_peck_damage_for_round(1), 0.7, 0.0001, "Blocked peck damage round 1 is 0.70")
+	h.expect_near(GameConfig.blocked_peck_damage_for_round(2), 0.68, 0.0001, "Blocked peck damage round 2 is 0.68")
+	h.expect_near(GameConfig.blocked_peck_damage_for_round(10), 0.52, 0.0001, "Blocked peck damage round 10 is 0.52")
+	h.expect_near(GameConfig.chew_damage_for_round(1), 0.25, 0.0001, "Chew damage round 1 is 0.25")
+	h.expect_near(GameConfig.chew_damage_for_round(10), 0.7, 0.0001, "Chew damage round 10 is 0.70")
+	# A) Round 2, durability 1 (1.0 max damage): first blocked peck 0.68 survives, second breaks.
 	var b := _spawn_board(_make_config({
 		Vector2i(13, 5): "X", Vector2i(2, 13): "P", Vector2i(12, 14): "E",
 	}, {"round_number": 2, "initial_enemies": 0, "enemy_count": 2, "min_blocks": 0, "stun_enabled": false}))
 	b.pending_spawn_budget = 2
 	var blk_a: Block = b.blocks[Vector2i(13, 5)]
-	h.expect_eq(blk_a.max_hp, 100, "Durability 1 block integrity is 100%")
-	h.expect_eq(b.peck_block_at(Vector2i(13, 5), Vector2i.RIGHT), "cracked", "Round 2 first blocked peck deals 70% (cracked, block survives)")
-	h.expect_eq(blk_a.hp, 30, "HP after 70% blocked-peck damage is 30")
-	h.expect_eq(b.peck_block_at(Vector2i(13, 5), Vector2i.RIGHT), "shattered", "Round 2 second blocked peck breaks the block (70+70 >= 100)")
+	h.expect_near(blk_a.max_damage, 1.0, 0.0001, "Durability 1 block tolerates 1.0 raw damage")
+	h.expect_eq(b.peck_block_at(Vector2i(13, 5), Vector2i.RIGHT), "cracked", "Round 2 first blocked peck deals 0.68 (cracked, block survives)")
+	h.expect_near(blk_a.damage, 0.68, 0.0001, "Damage after round-2 blocked peck is 0.68")
+	h.expect_eq(blk_a.crack_level, 4, "Crack level at 0.68 damage is 4 (0.2 damage bands)")
+	h.expect_eq(b.peck_block_at(Vector2i(13, 5), Vector2i.RIGHT), "shattered", "Round 2 second blocked peck breaks the block (0.68+0.68 >= 1.0)")
 	_free_board(b)
 
 	var rows := PackedStringArray()
 	for y in range(17):
 		rows.append("###############" if (y == 0 or y == 16) else "#.............#")
 
-	# B) Angry trapped bee chews its facing (front) block for 30% per bite; destroying it does NOT calm the bee.
+	# B) Angry trapped bee chews its facing (front) block for 0.25 per bite; destroying it does NOT calm the bee.
 	b = _spawn_board(_make_config(rows, {"initial_enemies": 0, "enemy_count": 2, "min_blocks": 0, "dig_blocks_when_trapped": false, "unstuck_timeout": 30.0}))
 	b.pending_spawn_budget = 2
 	b._spawn_block_node(Vector2i(2, 8), Block.Kind.BLOCK, false)
@@ -859,11 +873,11 @@ func _test_block_damage_and_anger() -> void:
 	bonk_bee.facing = Vector2i.RIGHT
 	var bonk_target: Block = b.blocks[Vector2i(2, 8)]
 	_step(b, 0.35)
-	h.expect_eq(bonk_target.hp, 70, "Angry bee first chew bite deals 30% damage (HP 70)")
+	h.expect_near(bonk_target.damage, 0.25, 0.0001, "Angry bee first chew bite deals 0.25 damage")
 	_step(b, 0.75)
-	h.expect_eq(bonk_target.hp, 40, "Angry bee second chew bite deals another 30% (HP 40)")
+	h.expect_near(bonk_target.damage, 0.5, 0.0001, "Angry bee second chew bite deals another 0.25 (damage 0.5)")
 	_step(b, 2.4)
-	h.expect(not b.has_block_at(Vector2i(2, 8)), "Angry bee chews destroyed the block at 120% cumulative damage")
+	h.expect(not b.has_block_at(Vector2i(2, 8)), "Angry bee chews destroyed the block at >= 1.0 cumulative damage")
 	h.expect(bonk_bee.angry and not bonk_bee.dead, "Destroying the block does NOT calm the bee (shared anger persists, still alive)")
 	_free_board(b)
 
@@ -937,8 +951,8 @@ func _test_block_damage_and_anger() -> void:
 	_step(b, 0.55)
 	h.expect(bump_events[0] >= 1, "Slow push landing pressed against another rock emits the landing bump")
 
-	# F) Angry CHASE bee chews the front blocking block toward the player (30%),
-	# but a calm chaser never chews.
+	# F) Angry CHASE bee chews the front blocking block toward the player (0.25),
+	# but a calm chaser never chews. (Barrier spans the full width: no open path.)
 	b = _spawn_board(_make_config(rows, {"initial_enemies": 0, "enemy_count": 2, "min_blocks": 0, "dig_blocks_when_trapped": false, "unstuck_timeout": 30.0}))
 	b.pending_spawn_budget = 2
 	for bx in range(1, 14):
@@ -948,7 +962,7 @@ func _test_block_damage_and_anger() -> void:
 	b.player.reset_for_spawn(Vector2i(7, 4), 5.0)
 	var barrier_blk: Block = b.blocks[Vector2i(7, 6)]
 	_step(b, 0.35)
-	h.expect_eq(barrier_blk.hp, 100, "Calm chasing bee does not chew the barrier block")
+	h.expect_near(barrier_blk.damage, 0.0, 0.0001, "Calm chasing bee does not chew the barrier block")
 	# Teleport to just below the barrier (adjacent), anger it facing north, and let it chew north.
 	chase_bee.cell = Vector2i(7, 7)
 	chase_bee.from_cell = chase_bee.cell
@@ -964,7 +978,7 @@ func _test_block_damage_and_anger() -> void:
 	if chase_bee.fsm.current_key != &"chase":
 		chase_bee.fsm.transition_to(&"chase")
 	_step(b, 0.35)
-	h.expect_eq(barrier_blk.hp, 70, "Angry chasing bee chews the front blocking block for 30% damage")
+	h.expect_near(barrier_blk.damage, 0.25, 0.0001, "Angry chasing bee chews the front blocking block for 0.25 damage")
 	_free_board(b)
 
 	# G) Flat 1% per-second anger chance per bee on non-paused level time (seeded roll).
@@ -1072,10 +1086,10 @@ func _test_block_damage_and_anger() -> void:
 	var side_blk: Block = b.blocks[Vector2i(4, 8)]
 	b.player.reset_for_spawn(Vector2i(1, 1), 5.0)
 	_step(b, 0.35)
-	h.expect_eq(front_blk.hp, 70, "Pocket angry bee chews the front block (30% per bite seeking a path out)")
-	h.expect_eq(side_blk.hp, 100, "Pocket angry bee leaves side blocks untouched")
+	h.expect_near(front_blk.damage, 0.25, 0.0001, "Pocket angry bee chews the front block (0.25 per bite seeking a path out)")
+	h.expect_near(side_blk.damage, 0.0, 0.0001, "Pocket angry bee leaves side blocks untouched")
 	_step(b, 0.55)
-	h.expect_eq(front_blk.hp, 40, "Pocket bee keeps chewing the SAME front block (second bite after cooldown, stays facing it)")
+	h.expect_near(front_blk.damage, 0.5, 0.0001, "Pocket bee keeps chewing the SAME front block (second bite after cooldown, stays facing it)")
 	_free_board(b)
 
 	# I) At MAX madness an angry chaser chews through the block between it and the
@@ -1093,7 +1107,7 @@ func _test_block_damage_and_anger() -> void:
 	b.player.reset_for_spawn(Vector2i(7, 4), 5.0)
 	var tunnel_blk: Block = b.blocks[Vector2i(7, 6)]
 	_step(b, 0.35)
-	h.expect_eq(tunnel_blk.hp, 70, "Max-madness chaser chews through the block between it and the player (detour ignored)")
+	h.expect_near(tunnel_blk.damage, 0.25, 0.0001, "Max-madness chaser chews through the block between it and the player (chew route saves 10 cells vs detour)")
 	_free_board(b)
 
 	# J) At MAX madness a chaser TURNS to face the player when a block lies that
@@ -1113,7 +1127,7 @@ func _test_block_damage_and_anger() -> void:
 	var turn_blk: Block = b.blocks[Vector2i(7, 6)]
 	_step(b, 0.01)  # exactly one tick: turn-to-player + first chew, before it moves off again
 	h.expect_eq(turn_bee.facing, Vector2i.UP, "Max-madness chaser turns to face the player (north)")
-	h.expect_eq(turn_blk.hp, 70, "Max-madness chaser chews the block now directly in front (toward player)")
+	h.expect_near(turn_blk.damage, 0.25, 0.0001, "Max-madness chaser chews the block now directly in front (toward player)")
 	_free_board(b)
 
 	# K) Below-max turn chance: a chaser facing AWAY with a block toward the player
@@ -1141,7 +1155,28 @@ func _test_block_damage_and_anger() -> void:
 	var turn_blk2: Block = b.blocks[Vector2i(7, 6)]
 	_step(b, 0.01)  # exactly one tick: turn roll + first chew bite
 	h.expect_eq(turn_bee2.facing, Vector2i.UP, "Below-max chaser turns toward player on successful madness-scaled roll")
-	h.expect_eq(turn_blk2.hp, 70, "Turned chaser chews the block now directly in front")
+	h.expect_near(turn_blk2.damage, 0.25, 0.0001, "Turned chaser chews the block now directly in front")
+	_free_board(b)
+
+	# K2) Angry chaser does NOT chew when the open detour is almost as short:
+	# single block at (7,6), bee (7,7), player (7,4): open route 5 cells,
+	# chewing route 3 cells -> saving 2 < CHEW_SHORTCUT_MIN_SAVING_CELLS (4).
+	b = _spawn_board(_make_config(rows, {"initial_enemies": 0, "enemy_count": 2, "min_blocks": 0, "dig_blocks_when_trapped": false, "unstuck_timeout": 30.0}))
+	b.pending_spawn_budget = 2
+	b._spawn_block_node(Vector2i(7, 6), Block.Kind.BLOCK, false)
+	var shortcut_bee := _make_hostile_at(b, Vector2i(7, 7), 0.0)
+	shortcut_bee.fsm.transition_to(&"chase")
+	shortcut_bee.facing = Vector2i.UP
+	shortcut_bee.angry = true
+	shortcut_bee.chew_cooldown = 0.0
+	b.bees_angry = true
+	b.bee_madness = GameConfig.BEE_MAX_MADNESS
+	b.player.reset_for_spawn(Vector2i(7, 4), 5.0)
+	var shortcut_blk: Block = b.blocks[Vector2i(7, 6)]
+	var shortcut_start_pos: Vector2 = shortcut_bee.pos
+	_step(b, 0.35)
+	h.expect_near(shortcut_blk.damage, 0.0, 0.0001, "Angry chaser does not chew when chewing saves only 2 cells vs the open detour (5 vs 3)")
+	h.expect(shortcut_bee.pos.distance_to(shortcut_start_pos) > 0.05 or shortcut_bee.cell != Vector2i(7, 7), "Angry chaser takes the open detour instead of chewing")
 	_free_board(b)
 
 	# L) Level load resets shared hive anger/madness: the opening wave of the new

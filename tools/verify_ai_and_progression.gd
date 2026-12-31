@@ -219,9 +219,9 @@ func _test_player_hit_respawn_and_gameover() -> void:
 	_step(b, 0.4)
 	h.expect_eq(int(gm.get("lives")), 1, "No double life deduction during death freeze")
 
-	# Finish respawn delay (total > 1.15s) — restore normal grace duration on config before respawn.
+	# Finish respawn delay (bounce + fade) — restore normal grace duration on config before respawn.
 	b.config.spawn_invuln_duration = 2.6
-	_step(b, 0.9)
+	_step(b, GameConfig.RESPAWN_DELAY)
 	h.expect(not b.player_dying, "Player finished death freeze and respawned")
 	h.expect(b.player.invuln_timer > 1.5, "Respawned player granted spawn grace invulnerability (t=%.2f)" % b.player.invuln_timer)
 	h.expect(Vector2(b.player.pos).distance_to(Vector2(b.player_spawn)) < 1.5, "Player respawned at safe spawn point")

@@ -44,7 +44,10 @@ const PUSH_SPEED_CELLS := 4.2  ## Base slow-push speed in cells/s (before round 
 const INPUT_BUFFER_TIME := 0.22
 const CORNER_SNAP_CELLS := 0.30
 const SPAWN_INVULN_DURATION := 2.6
-const RESPAWN_DELAY := 1.15
+const DEATH_BOUNCE_DURATION := 0.25  ## Quarter-second up-and-down bounce before the death fade-out begins.
+const DEATH_FADE_DURATION := 0.75  ## Post-bounce phase duration (sinking/settle; opacity holds until the tail below).
+const DEATH_FADE_TAIL_DURATION := 0.2  ## Only the final 0.2s of the death animation actually fades out.
+const RESPAWN_DELAY := DEATH_BOUNCE_DURATION + DEATH_FADE_DURATION  ## Bounce + fade; respawn when the animation completes.
 const RESPAWN_SAFE_SHATTER_RADIUS := 1
 const RESPAWN_STUN_RADIUS := 4.0
 const RESPAWN_STUN_DURATION := 2.2
@@ -60,6 +63,14 @@ const SPEED_FACTOR_PER_ROUND := 0.02
 
 static func round_speed_scale(round_num: int) -> float:
 	return INITIAL_SPEED_FACTOR + SPEED_FACTOR_PER_ROUND * float(maxi(1, round_num) - 1)
+
+## Normalized blocked-peck damage: 0.70 in round 1, -0.02 per round, floored at BLOCKED_PECK_DAMAGE_MIN.
+static func blocked_peck_damage_for_round(round_num: int) -> float:
+	return maxf(BLOCKED_PECK_DAMAGE_MIN, BLOCKED_PECK_DAMAGE_BASE - BLOCKED_PECK_DAMAGE_PER_ROUND * float(maxi(1, round_num) - 1))
+
+## Normalized chew damage per bite: 0.25 in round 1, +0.05 per round.
+static func chew_damage_for_round(round_num: int) -> float:
+	return CHEW_DAMAGE_BASE + CHEW_DAMAGE_PER_ROUND * float(maxi(1, round_num) - 1)
 
 # ---------------------------------------------------------------------------
 # Block & slide defaults
@@ -128,10 +139,14 @@ const SHAKE_MAX_OFFSET := 18.0
 const HIT_STOP_PER_EXTRA_KILL := 0.045
 const HIT_STOP_MAX := 0.13
 const WALL_SHAKE_DURATION := 0.85  ## Seconds the wall wave-shake animation plays after a wall peck.
-const BLOCKED_PECK_DAMAGE_ROUND1 := 100  ## % breakage a blocked-from-flying peck deals in round 1 (one kick breaks).
-const BLOCKED_PECK_DAMAGE_FROM_ROUND2 := 70  ## % breakage per blocked peck from round 2 on (blocks survive the first kick).
-const CHEW_DAMAGE_PER_HIT := 30  ## % damage an angry bee deals per chew bite on the block in front of it.
+const BLOCKED_PECK_DAMAGE_BASE := 0.70  ## Normalized damage (0.0-1.0 scale) a blocked-from-flying player peck deals in round 1.
+const BLOCKED_PECK_DAMAGE_PER_ROUND := 0.02  ## Player blocked-peck damage lost per round after round 1.
+const BLOCKED_PECK_DAMAGE_MIN := 0.05  ## Floor for player blocked-peck damage so backed blocks always eventually break.
+const CHEW_DAMAGE_BASE := 0.25  ## Normalized damage an angry bee deals per chew bite in round 1.
+const CHEW_DAMAGE_PER_ROUND := 0.05  ## Bee chew damage gained per round after round 1.
+const SLIDE_IMPACT_GRAZE_DAMAGE := 0.30  ## Normalized damage a sliding-block impact deals when crack_blocks_on_impact is on.
 const CHEW_COOLDOWN := 0.8  ## Seconds between angry-bee chew bites.
+const CHEW_SHORTCUT_MIN_SAVING_CELLS := 4  ## Min BFS cells chewing through a front block must save vs the best open route to the player.
 const SQUISH_ANGER_CHANCE := 0.20  ## Chance a squish angers a remaining bee.
 const ANGER_NO_PATH_DELAY := 2.0  ## Seconds without a BFS path to the player before a bee angers.
 const TIME_ANGER_CHANCE_PER_SECOND := 0.01  ## Flat per-bee chance to anger per second of non-paused level time.

@@ -21,13 +21,13 @@ const WAVE_BOT_SEEDS := {
 	3: [1053, 1000],
 	4: [1153, 1100],
 	5: [1253, 1200],
-	6: [1353, 1353],
+	6: [1300, 1353],
 	7: [1506, 1612],
 	8: [1500, 1606],
-	9: [1653, 1865],
+	9: [1971, 1653],
 	10: [1753, 1859],
 	11: [2171, 3072],
-	12: [2165, 2430],
+	12: [1953, 2165],
 }
 
 const STRESS_BOT_SEEDS := {
@@ -99,7 +99,7 @@ func _snapshot_signature(board: GridBoard) -> String:
 	bcells.sort_custom(func(a, b): return a.y < b.y if a.y != b.y else a.x < b.x)
 	for bc in bcells:
 		var b: Block = board.blocks[bc]
-		parts.append("B:%d,%d:k%d,hp%d" % [bc.x, bc.y, b.kind, b.hp])
+		parts.append("B:%d,%d:k%d,dmg%s" % [bc.x, bc.y, b.kind, str(snappedf(b.damage, 0.0001))])
 	var sl: Array[String] = []
 	for b in board.sliding_blocks:
 		if is_instance_valid(b) and not b.destroyed:

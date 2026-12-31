@@ -317,7 +317,7 @@ func _refresh_board_static_info() -> void:
 	var cfg := board.config
 	_round_name_label.text = cfg.display_name
 	_diamond_rule_label.text = cfg.get_diamond_rule_summary()
-	_impact_info_label.text = "IMPACT:\n" + cfg.get_block_impact_summary() + ("\nBLOCK HP: %d%%" % cfg.get_block_integrity())
+	_impact_info_label.text = "IMPACT:\n" + cfg.get_block_impact_summary() + ("\nBLOCK HP: %d%%" % int(roundi(cfg.get_block_max_damage() * 100.0)))
 	for n in _diamond_section_nodes:
 		if is_instance_valid(n):
 			n.visible = (cfg.diamond_behavior == LevelConfig.DiamondBehavior.SLIDE_AND_ALIGN_BONUS)

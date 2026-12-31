@@ -54,7 +54,7 @@ var trapped_timer: float = 0.0
 var unstuck_timer: float = 0.0
 var dig_target_cell: Vector2i = Vector2i(-1, -1)
 var dig_timer: float = 0.0
-var angry: bool = false  ## Angry bees (angry face) chew the block in front of them (30%/bite) when seeking a path out.
+var angry: bool = false  ## Angry bees (angry face) chew the block in front of them when seeking a much more direct route out (damage scales per round).
 var chew_cooldown: float = 0.0
 var no_path_timer: float = 0.0  ## Seconds spent without a BFS path to the player (angers at the delay).
 var knockback_timer: float = 0.0
@@ -278,20 +278,33 @@ func _dir_toward_player() -> Vector2i:
 		return Vector2i(signi(delta.x), 0)
 	return Vector2i(0, signi(delta.y))
 
+## True when chewing through the block at `cell + dir` is a MUCH more direct route
+## to the player than any open path: best open BFS distance from this cell minus
+## the route via the front block (cell -> front -> beyond -> ... -> player) must
+## save at least CHEW_SHORTCUT_MIN_SAVING_CELLS cells. False when either route
+## does not reach the player by open BFS.
+func _chew_route_much_more_direct(dir: Vector2i) -> bool:
+	if board == null or dir == Vector2i.ZERO:
+		return false
+	var bfs: Dictionary = board.get_player_bfs_distances()
+	var beyond := cell + dir * 2
+	if not bfs.has(cell) or not bfs.has(beyond):
+		return false
+	var open_dist: int = int(bfs[cell])
+	var chew_dist: int = 2 + int(bfs[beyond])  # into front block, then to beyond, then open BFS onward
+	return open_dist - chew_dist >= GameConfig.CHEW_SHORTCUT_MIN_SAVING_CELLS
+
 ## Should this bee chew the front block `front` right now? Only when seeking a
-## path out (trapped / no BFS path to the player), or when CHASING and the block
-## in front lies on the way to the player (BFS improves beyond it). Bees only
-## ever chew straight ahead — never side/back blocks.
+## path out (trapped / no open BFS path to the player), or when CHASING and
+## chewing straight ahead is a much more direct route than any open path (see
+## _chew_route_much_more_direct). Bees only ever chew straight ahead — never
+## side/back blocks.
 func _should_chew_front(front: Vector2i) -> bool:
 	if _bee_needs_path_out():
 		return true
 	if state != State.CHASE:
 		return false
-	var bfs: Dictionary = board.get_player_bfs_distances()
-	if not bfs.has(cell):
-		return true  # No path at all (covered above, kept for safety).
-	var beyond := front + facing
-	return bfs.has(beyond) and int(bfs[beyond]) < int(bfs[cell])
+	return _chew_route_much_more_direct(front - cell)
 
 func _advance_movement(dt: float) -> void:
 	var speed: float = base_speed * float(fsm.speed_mult)
@@ -304,12 +317,13 @@ func _advance_movement(dt: float) -> void:
 		if not moving:
 			if angry:
 				# Turn to face the player when a chewable block lies in the dominant
-				# direction toward them: chance scales with hive madness
-				# (20% at madness 1 ... guaranteed at BEE_MAX_MADNESS).
+				# direction toward them AND chewing it would be a much more direct
+				# route (or there is no open path out): chance scales with hive
+				# madness (20% at madness 1 ... guaranteed at BEE_MAX_MADNESS).
 				if state == State.CHASE and chew_cooldown <= 0.0:
 					var to_p := _dir_toward_player()
 					var madness := maxi(1, int(board.get("bee_madness")))
-					if to_p != Vector2i.ZERO and to_p != facing and _is_chewable_block(cell + to_p):
+					if to_p != Vector2i.ZERO and to_p != facing and _is_chewable_block(cell + to_p) and _should_chew_front(cell + to_p):
 						if madness >= GameConfig.BEE_MAX_MADNESS or board.rng.randf() < clampf(float(madness) * 0.2, 0.0, 1.0):
 							facing = to_p
 				# Chew ONLY the block straight ahead, repeatedly, until it breaks:
@@ -495,8 +509,8 @@ func complete_spawn() -> void:
 	queue_redraw()
 
 ## One chew bite on the block at `target` (always the cell directly ahead):
-## 30% damage, short cooldown, recoil + crack flash. Bees stay angry even
-## when the block breaks (shared anger never calms on destruction).
+## round-scaled normalized damage, short cooldown, recoil + crack flash. Bees
+## stay angry even when the block breaks (shared anger never calms on destruction).
 func _deal_chew_damage(target: Vector2i) -> void:
 	chew_cooldown = GameConfig.CHEW_COOLDOWN
 	facing = target - cell
@@ -504,7 +518,8 @@ func _deal_chew_damage(target: Vector2i) -> void:
 	blk.dig_flash = maxf(float(blk.dig_flash), 0.25)
 	blk.trigger_recoil(Vector2(facing))
 	GameConfig.play_sfx_named("CRACK", {"volume_db": -4.0, "pitch": 0.8})
-	if blk.apply_crack_damage(GameConfig.CHEW_DAMAGE_PER_HIT):
+	var chew_damage: float = config.get_chew_damage() if config != null else GameConfig.chew_damage_for_round(1)
+	if blk.apply_crack_damage(chew_damage):
 		board.shatter_block_at(target, "enemy_chew", false)  # bees stay angry even when it breaks
 	else:
 		blk.queue_redraw()
