@@ -84,10 +84,16 @@ var _sim_accum: float = 0.0
 var _player_prev_pos: Vector2 = Vector2.ZERO
 
 var _bfs_cache: Dictionary = {}
-var _bfs_dirty: bool = true
+var _bfs_version: int = 0  ## Bumped whenever _bfs_dirty is set (see setter); keys both BFS caches.
+var _bfs_dirty: bool = true:
+	set(value):
+		_bfs_dirty = value
+		if value:
+			_bfs_version += 1
 var _bfs_player_cell: Vector2i = Vector2i(-99, -99)
 var _bfs_hatch_cache: Dictionary = {}  ## BFS treating hatch BLOCKs as passable (anger path checks).
 var _bfs_hatch_player_cell: Vector2i = Vector2i(-99, -99)
+var _bfs_hatch_version: int = -1
 
 # Wall vibration wave-shake state (triggered by pecking the wall / a wall-backed block).
 # Only the kicked side of the wall shakes (see _wall_shake_side / _wall_shake_offset).
@@ -1497,9 +1503,14 @@ func get_player_bfs_distances_hatch_passable() -> Dictionary:
 	if player == null:
 		return {}
 	var ref := player.get_reference_cell()
-	if _bfs_dirty or ref != _bfs_hatch_player_cell:
+	# Keyed on the BFS version (bumped whenever _bfs_dirty is set) rather than
+	# _bfs_dirty itself: the shared dirty flag is only cleared by the normal
+	# BFS, so keying on it directly recomputed this BFS every call during
+	# patrol-heavy stretches (per bee, per tick) — the first-seconds FPS lag.
+	if ref != _bfs_hatch_player_cell or _bfs_version != _bfs_hatch_version:
 		_bfs_hatch_cache = _compute_bfs_hatch_from(ref)
 		_bfs_hatch_player_cell = ref
+		_bfs_hatch_version = _bfs_version
 	return _bfs_hatch_cache
 
 func _compute_bfs_hatch_from(start: Vector2i) -> Dictionary:
