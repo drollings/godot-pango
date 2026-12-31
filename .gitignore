@@ -1,6 +1,7 @@
 # Godot 4 generated project cache (keep *.import files tracked!)
 .godot/
 *.translation
+*.uid
 
 # Build outputs
 build/
