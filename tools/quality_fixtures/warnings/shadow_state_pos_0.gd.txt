@@ -1,0 +1,7 @@
+extends RefCounted
+
+const State := 9
+const STATE_VALUE := 9
+
+func go_0() -> int:
+	return STATE_VALUE

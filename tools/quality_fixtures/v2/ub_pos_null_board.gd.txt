@@ -1,0 +1,6 @@
+extends RefCounted
+
+var board = null
+
+func host() -> Node:
+	return board.get_parent()

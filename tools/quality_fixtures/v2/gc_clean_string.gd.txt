@@ -1,0 +1,6 @@
+extends RefCounted
+
+const NAME := "GameConfig"
+
+func name() -> String:
+	return NAME

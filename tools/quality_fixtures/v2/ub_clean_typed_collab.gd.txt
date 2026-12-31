@@ -1,0 +1,8 @@
+extends RefCounted
+
+var combat_system: CombatSystem = null
+var host: Node = null
+
+func ping() -> void:
+	combat_system.ping_all()
+	host.queue_redraw()

@@ -1,0 +1,18 @@
+extends RefCounted
+
+var delegate: GraphicsPlatformPort = null
+
+func window_mode_name_fwd_alpha_1() -> String:
+	return delegate.window_mode_name() if delegate != null else "Windowed"
+
+func cycle_mode_fwd_alpha_1() -> String:
+	return delegate.cycle_mode() if delegate != null else ""
+
+func toggle_fullscreen_fwd_alpha_1() -> void:
+	if delegate != null:
+		delegate.toggle_fullscreen()
+
+func cycle_window_mode_fwd_alpha_1() -> void:
+	if delegate != null:
+		delegate.cycle_window_mode()
+

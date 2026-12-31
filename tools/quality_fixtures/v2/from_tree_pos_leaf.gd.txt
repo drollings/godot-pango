@@ -1,0 +1,5 @@
+extends RefCounted
+
+func deep_helper() -> void:
+	var s := GameServices.from_tree()
+	print(s)

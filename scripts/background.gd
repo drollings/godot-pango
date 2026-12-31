@@ -2,13 +2,15 @@ extends Node2D
 
 ## Warm arcade cabinet backdrop (deep warm black with soft amber glow and olive dots).
 
+
 func _ready() -> void:
 	z_index = -20
 	queue_redraw()
 
+
 func _draw() -> void:
-	var sz := GameConfig.DESIGN_SIZE
-	draw_rect(Rect2(Vector2.ZERO, sz), GameConfig.COLOR_BG)
+	var sz := GameTuning.DESIGN_SIZE
+	draw_rect(Rect2(Vector2.ZERO, sz), GamePalette.COLOR_BG)
 
 	# Warm amber ambient glow behind the arena.
 	var center := Vector2(640, 480)

@@ -1,0 +1,28 @@
+extends RefCounted
+
+func same_alpha_9(base_sf9: int) -> int:
+	var shared_sf9_0 := base_sf9 + 0
+	shared_sf9_0 *= 3
+	if shared_sf9_0 > 12:
+		shared_sf9_0 -= 6
+	var shared_sf9_4 := base_sf9 + 4
+	shared_sf9_4 *= 7
+	if shared_sf9_4 > 16:
+		shared_sf9_4 -= 10
+	var shared_sf9_8 := base_sf9 + 8
+	shared_sf9_8 *= 11
+	return shared_sf9_0
+
+func same_beta_9(base_sf9: int) -> int:
+	var shared_sf9_0 := base_sf9 + 0
+	shared_sf9_0 *= 3
+	if shared_sf9_0 > 12:
+		shared_sf9_0 -= 6
+	var shared_sf9_4 := base_sf9 + 4
+	shared_sf9_4 *= 7
+	if shared_sf9_4 > 16:
+		shared_sf9_4 -= 10
+	var shared_sf9_8 := base_sf9 + 8
+	shared_sf9_8 *= 11
+	return shared_sf9_0 + 1
+

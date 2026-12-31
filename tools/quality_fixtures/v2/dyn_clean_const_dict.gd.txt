@@ -1,0 +1,6 @@
+extends RefCounted
+
+const TITLES: Dictionary = {"a": "Alpha"}
+
+func title_for(key: String) -> String:
+	return String(TITLES.get(key, "Unknown"))

@@ -1,0 +1,6 @@
+extends RefCounted
+
+var host: Variant = null
+
+func draw_it() -> void:
+	host.queue_redraw()

@@ -18,8 +18,6 @@ SCRIPTS = ROOT / "scripts"
 AUTOLOADS = ("GameManager", "SoundManager", "SvgManager", "EffectManager", "GraphicsSettings", "DLog")
 
 ALLOWLIST_DYNAMIC = {
-    "game_services.gd": "typed service anti-corruption boundary",
-    "game_config.gd": "compatibility service façade",
     "game_config_persistence.gd": "JSON payload boundary",
     "game_manager.gd": "JSON config/keybinding boundary",
     "game_drawing.gd": "Callable SVG provider invocation",
@@ -81,28 +79,28 @@ def scan_text(rel: str, text: str) -> tuple[list[tuple[str, int, str]], list[tup
 
 
 def main() -> int:
+    import json as _json
+    rules: dict = {}
+    policy_path = ROOT / "tools" / "golden" / "quality_policy.json"
+    if policy_path.exists():
+        try:
+            rules = (_json.loads(policy_path.read_text(encoding="utf-8")) or {}).get("rules", {}) or {}
+        except Exception:  # noqa: BLE001
+            rules = {}
     dynamic_hits: list[tuple[str, int, str]] = []
     bare_hits: list[tuple[str, int, str]] = []
+    fired: list[tuple[str, int, str, str]] = []
     for path in sorted(SCRIPTS.rglob("*.gd")):
         rel = path.relative_to(SCRIPTS).as_posix()
         text = path.read_text(encoding="utf-8")
         file_dynamic, file_bare = scan_text(rel, text)
         dynamic_hits.extend(file_dynamic)
         bare_hits.extend(file_bare)
-    print("== Boundary report (report-only except bare autoload identifiers) ==")
-    unallowed: dict[str, list[tuple[int, str]]] = {}
-    for rel, lineno, kind in dynamic_hits:
-        if rel in ALLOWLIST_DYNAMIC:
-            continue
-        unallowed.setdefault(rel, []).append((lineno, kind))
-    allowed_count = len(dynamic_hits) - sum(len(v) for v in unallowed.values())
-    print(f"dynamic access calls: {len(dynamic_hits)} total, {allowed_count} in allowlisted boundaries")
-    for rel, hits in sorted(unallowed.items()):
-        for lineno, kind in hits:
-            print(f"  unallowlisted dynamic .{kind}(): scripts/{rel}:{lineno}")
-    print("allowlisted boundaries:")
-    for rel, reason in sorted(ALLOWLIST_DYNAMIC.items()):
-        print(f"  scripts/{rel}: {reason}")
+        fired.extend(dynamic_hits_v2(rel, text, rules))
+    print("== Boundary report (v2 typed dynamic-access policy; bare autoloads block) ==")
+    print(f"dynamic access calls: {len(dynamic_hits)} raw, {len(fired)} fired under v2 typed policy")
+    for rel, lineno, kind, receiver in fired:
+        print(f"  fired .{kind}({receiver}): scripts/{rel}:{lineno}")
     if bare_hits:
         print("bare autoload identifiers found:", file=sys.stderr)
         for rel, lineno, line in bare_hits:
@@ -110,6 +108,96 @@ def main() -> int:
         return 1
     print("bare autoload identifiers: none")
     return 0
+
+
+
+
+# ---------------------------------------------------------------------------
+# v2 typed dynamic-access policy.
+#
+# Receivers are recognized as Callable / Dictionary only from explicit type
+# annotations in the same file (var/const declarations and parameters).
+# Symbol-scoped allowlists (rules["dynamic_allowlist_symbols"]) exempt whole
+# function spans; there are no whole-file exemptions.
+# ---------------------------------------------------------------------------
+
+ALLOWLIST_DYNAMIC_SYMBOLS: dict = {}
+
+
+def _func_spans(text: str) -> list[tuple[str, int, int]]:
+    lines = text.splitlines()
+    out: list[tuple[str, int, int]] = []
+    i = 0
+    while i < len(lines):
+        m = re.match(r"^(\s*)(?:static\s+)?func\s+([A-Za-z_]\w*)", lines[i])
+        if not m:
+            i += 1
+            continue
+        indent = len(m.group(1).expandtabs(4))
+        name = m.group(2)
+        j = i + 1
+        # Multiline signature: consume continuation lines until the header
+        # line ends with ':' (outside strings/comments already stripped).
+        header = lines[i]
+        while j < len(lines) and not header.rstrip().endswith(":"):
+            header = lines[j]
+            j += 1
+        while j < len(lines):
+            raw = lines[j]
+            if not raw.strip() or raw.lstrip().startswith("#"):
+                j += 1
+                continue
+            lead = raw[: len(raw) - len(raw.lstrip())]
+            if len(lead.expandtabs(4)) <= indent and not raw.lstrip().startswith((")", "]", "}")):
+                break
+            j += 1
+        end = j
+        while end > i + 1 and (not lines[end - 1].strip() or lines[end - 1].lstrip().startswith("#")):
+            end -= 1
+        out.append((name, i + 1, end))
+        i = j
+    return out
+
+
+def typed_receiver_kinds(text: str) -> dict[str, set[str]]:
+    """Map identifier -> {'Callable'} / {'Dictionary'} from annotations."""
+    cleaned = strip_comments_and_strings(text)
+    kinds: dict[str, set[str]] = {}
+    for m in re.finditer(r"\b([A-Za-z_]\w*)\s*:\s*(Callable|Dictionary)\b", cleaned):
+        kinds.setdefault(m.group(1), set()).add(m.group(2))
+    for m in re.finditer(r"\bconst\s+([A-Za-z_]\w*)(?:\s*:\s*Dictionary)?\s*:?=\s*\{", cleaned):
+        kinds.setdefault(m.group(1), set()).add("Dictionary")
+    for m in re.finditer(r"\bvar\s+([A-Za-z_]\w*)\s*:=\s*\{", cleaned):
+        kinds.setdefault(m.group(1), set()).add("Dictionary")
+    return kinds
+
+
+def dynamic_hits_v2(rel: str, text: str, rules: dict | None = None) -> list[tuple[str, int, str, str]]:
+    """Fired dynamic-access hits: (rel, lineno, kind, receiver_chain)."""
+    rules = rules or {}
+    allow = rules.get("dynamic_allowlist_symbols", {}) or {}
+    allowed_funcs = set(allow.get(rel, []))
+    spans = _func_spans(text) if allowed_funcs else []
+    kinds = typed_receiver_kinds(text)
+    hits: list[tuple[str, int, str, str]] = []
+    cleaned = strip_comments_and_strings(text)
+    for lineno, line in enumerate(cleaned.splitlines(), 1):
+        if allowed_funcs and any(name in allowed_funcs and start <= lineno <= end for name, start, end in spans):
+            continue
+        for m in re.finditer(r"([A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*)\.(callv|call|get|set)\(", line):
+            chain = m.group(1)
+            kind = m.group(2)
+            base = chain.split(".")[0]
+            single = "." not in chain
+            if kind in ("callv", "set"):
+                hits.append((rel, lineno, kind, chain))
+            elif kind == "call":
+                if not (single and "Callable" in kinds.get(base, set())):
+                    hits.append((rel, lineno, kind, chain))
+            elif kind == "get":
+                if not (single and "Dictionary" in kinds.get(base, set())):
+                    hits.append((rel, lineno, kind, chain))
+    return hits
 
 
 if __name__ == "__main__":

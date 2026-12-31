@@ -3,34 +3,23 @@ extends SceneTree
 ## Determinism, clearability, and anti-softlock stress proofs:
 ## 1. Identical seed + identical input trace -> bit-identical simulation snapshots.
 ## 2. Different seed -> diverging trace (RNG genuinely drives simulation).
-## 3. ArcadeBot clearability proof: all 10 handcrafted + endless waves 11-12 cleared
-##    legitimately with standard 3 lives (deterministic candidate bot seeds).
+## 3. ArcadeBot clearability proof: all handcrafted waves cleared legitimately
+##    with standard 3 lives (deterministic candidate bot seeds).
 ## 4. Per-tick hard invariants + enemy-trap-duration fuzz on every wave (45s each).
 ## 5. Extreme resource-destruction stress: destroy all H blocks and all initial ice
 ##    on Anchor Fortress / Shatterstorm / Crystal Alley -> wave still clears.
 ## 6. Extra life score-threshold progression.
 
 const Harness := preload("res://tools/test_harness.gd")
+const Oracle := preload("res://tools/simulation_oracle.gd")
 const Bot := preload("res://tools/arcade_bot.gd")
+const BotSeeds := preload("res://tools/bot_seeds.gd")
 
 ## Ordered deterministic bot seed candidates (natural seeds first, plus verified
 ## alternates as fallback). Because simulation is deterministic, passes reproduce 1:1.
 ## Seeds for rounds 9, 10, 11, 12 were recalibrated by bounded deterministic
 ## candidate search after canonical slow-push and par-clock/state-timer fixes.
-const WAVE_BOT_SEEDS := {
-	1: [800, 853],
-	2: [900, 953],
-	3: [1053, 1000],
-	4: [1153, 1100],
-	5: [1253, 1200],
-	6: [1300, 1353],
-	7: [1506, 1612],
-	8: [1500, 1606],
-	9: [1428, 1420],
-	10: [1408, 1403],
-	11: [1402, 1400],
-	12: [1415, 1401],
-}
+const WAVE_BOT_SEEDS: Dictionary = BotSeeds.SEED_MAP
 
 const STRESS_BOT_SEEDS := {
 	1: [3310, 3371],
@@ -40,8 +29,10 @@ const STRESS_BOT_SEEDS := {
 
 var h = Harness.new()
 
+
 func _initialize() -> void:
 	call_deferred("_run")
+
 
 func _run() -> void:
 	h.backup_user_files()
@@ -66,9 +57,11 @@ func _run() -> void:
 		gm.call("reset_game")
 	quit(h.report("VERIFY DETERMINISM"))
 
+
 # ---------------------------------------------------------------------------
 # 0. Extra life scoring progression
 # ---------------------------------------------------------------------------
+
 
 ## Extreme endless rounds (30/50/100): config caps, finite speeds, deterministic
 ## generation, and a bounded frame-budget load+step check. Bot clearability at
@@ -80,7 +73,7 @@ func _test_extreme_round_properties() -> void:
 		var cfg := LevelCatalog.generate_endless_config(rn)
 		var parsed: Dictionary = cfg.parse_layout()
 		var diamonds: Array = parsed.get("diamond_cells", [])
-		h.expect(cfg.enemy_count <= GameConfig.MAX_QUOTA_BEES, "Round %d: quota capped (%d)" % [rn, cfg.enemy_count])
+		h.expect(cfg.enemy_count <= GameTuning.MAX_QUOTA_BEES, "Round %d: quota capped (%d)" % [rn, cfg.enemy_count])
 		h.expect(cfg.initial_enemies <= cfg.enemy_count and cfg.initial_enemies <= cfg.max_active_enemies + 2, "Round %d: initial enemies sane (%d)" % [rn, cfg.initial_enemies])
 		h.expect_eq(diamonds.size(), 3, "Round %d: exactly 3 diamonds" % rn)
 		h.expect(cfg.schema_version == LevelConfig.SCHEMA_VERSION, "Round %d: schema version current" % rn)
@@ -91,7 +84,9 @@ func _test_extreme_round_properties() -> void:
 		h.expect_eq("\n".join(cfg.layout), "\n".join(cfg2.layout), "Round %d: generation deterministic (int64 seed %d)" % [rn, cfg.seed])
 	# Frame budget: load round 30 and step 600 ticks well within 10 s wall.
 	var gm = root.get_node_or_null("GameManager")
-	gm.call("reset_game"); gm.call("start_playing"); gm.call("set_lives", 3)
+	gm.call("reset_game")
+	gm.call("start_playing")
+	gm.call("set_lives", 3)
 	var scene := load("res://scenes/grid_board.tscn") as PackedScene
 	var board := scene.instantiate() as GridBoard
 	root.add_child(board)
@@ -104,7 +99,9 @@ func _test_extreme_round_properties() -> void:
 	board.step_ticks(600)
 	var elapsed_s := float(Time.get_ticks_usec() - t0) / 1000000.0
 	h.expect(elapsed_s < 10.0, "Round 30 frame budget: 600 ticks in %.2fs (< 10s)" % elapsed_s)
-	board.get_parent().remove_child(board); board.free()
+	board.get_parent().remove_child(board)
+	board.free()
+
 
 func _test_extra_life() -> void:
 	print("-- Extra life score threshold --")
@@ -113,39 +110,17 @@ func _test_extra_life() -> void:
 	gm.call("set_lives", 3)
 	var sig_count := [0]
 	gm.connect("extra_life_awarded", func(_n: int): sig_count[0] += 1, CONNECT_ONE_SHOT)
-	gm.call("add_score", GameConfig.EXTRA_LIFE_FIRST_SCORE - 10)
+	gm.call("add_score", GameTuning.EXTRA_LIFE_FIRST_SCORE - 10)
 	h.expect_eq(int(gm.get("lives")), 3, "Below extra-life threshold keeps 3 lives")
 	gm.call("add_score", 20)  # crosses threshold
-	h.expect_eq(int(gm.get("lives")), 4, "Crossing %d pts awards +1 extra life" % GameConfig.EXTRA_LIFE_FIRST_SCORE)
+	h.expect_eq(int(gm.get("lives")), 4, "Crossing %d pts awards +1 extra life" % GameTuning.EXTRA_LIFE_FIRST_SCORE)
 	h.expect_eq(sig_count[0], 1, "extra_life_awarded signal emitted once")
+
 
 # ---------------------------------------------------------------------------
 # 1. Deterministic replay
 # ---------------------------------------------------------------------------
 
-func _snapshot_signature(board: GridBoard) -> String:
-	var parts: PackedStringArray = []
-	var p := board.player
-	parts.append("P:%d,%d|%.4f,%.4f|%d" % [p.cell.x, p.cell.y, p.pos.x, p.pos.y, int(p.dying)])
-	var es: Array = board.enemies.duplicate()
-	es.sort_custom(func(a, b): return a.spawn_index < b.spawn_index)
-	for e in es:
-		if is_instance_valid(e) and not e.dead:
-			parts.append("E%d:%d,%d@%.3f,%.3f:s%d" % [e.spawn_index, e.cell.x, e.cell.y, e.pos.x, e.pos.y, e.state])
-	var bcells: Array[Vector2i] = []
-	for k in board.blocks.keys():
-		bcells.append(k as Vector2i)
-	bcells.sort_custom(func(a, b): return a.y < b.y if a.y != b.y else a.x < b.x)
-	for bc in bcells:
-		var b: Block = board.blocks[bc]
-		parts.append("B:%d,%d:k%d,dmg%s" % [bc.x, bc.y, b.kind, str(snappedf(b.damage, 0.0001))])
-	var sl: Array[String] = []
-	for b in board.sliding_blocks:
-		if is_instance_valid(b) and not b.destroyed:
-			sl.append("S:%.3f,%.3f" % [b.pos.x, b.pos.y])
-	parts.append("SL:" + ",".join(sl))
-	parts.append("meta:%d,%d,%d,%.3f" % [board.enemies_remaining(), board.round_enemies_crushed, int(board.player.invuln_timer * 1000.0), board.round_time])
-	return "|".join(parts)
 
 func _run_det_trace(round_num: int, seed_val: int, ticks: int) -> Array[String]:
 	var gm = root.get_node_or_null("GameManager")
@@ -168,16 +143,17 @@ func _run_det_trace(round_num: int, seed_val: int, ticks: int) -> Array[String]:
 	var trace: Array[String] = []
 	for t in range(ticks):
 		if t % 37 == 0:
-			var d: Vector2i = GameConfig.DIRS[input_rng.randi_range(0, 3)]
+			var d: Vector2i = GameTuning.DIRS[input_rng.randi_range(0, 3)]
 			board.player.set_virtual_held(d)
 		if t % 53 == 0:
 			board.player.trigger_virtual_shove()
 		board.step_ticks(1)
 		if t % 30 == 0:
-			trace.append(_snapshot_signature(board))
+			trace.append(Oracle.snapshot_signature(board))
 	board.get_parent().remove_child(board)
 	board.free()
 	return trace
+
 
 func _test_deterministic_replay() -> void:
 	print("-- Deterministic fixed-tick replay (7200 ticks = 60s simulated time) --")
@@ -200,9 +176,11 @@ func _test_deterministic_replay() -> void:
 		distinct[s] = true
 	h.expect(distinct.size() > 150, "Simulation trajectory is non-trivial (%d unique snapshots)" % distinct.size())
 
+
 # ---------------------------------------------------------------------------
 # 2. Bot clearability across all waves (deterministic candidate seed lists)
 # ---------------------------------------------------------------------------
+
 
 func _play_wave_once(cfg: LevelConfig, bot_seed: int, max_seconds: float, lives: int, force_invuln: bool, check_invariants: bool) -> Dictionary:
 	var gm = root.get_node_or_null("GameManager")
@@ -272,16 +250,21 @@ func _play_wave_once(cfg: LevelConfig, bot_seed: int, max_seconds: float, lives:
 
 	var cleared: bool = board.round_over
 	var result := {
-		"cleared": cleared, "time": sim_s, "lives_left": int(gm.get("lives")),
-		"score": int(gm.get("score")), "max_trap": max_trap_time, "invariant": invariant_broken,
+		"cleared": cleared,
+		"time": sim_s,
+		"lives_left": int(gm.get("lives")),
+		"score": int(gm.get("score")),
+		"max_trap": max_trap_time,
+		"invariant": invariant_broken,
 	}
 	board.get_parent().remove_child(board)
 	board.free()
 	return result
 
+
 func _test_bot_clears_all_waves() -> void:
-	print("-- ArcadeBot clearability proof: all 10 handcrafted + endless waves 11-12 (3 lives) --")
-	for rn in range(1, 13):
+	print("-- ArcadeBot clearability proof: all %d handcrafted waves (3 lives) --" % LevelCatalog.handcrafted_count())
+	for rn in range(1, LevelCatalog.handcrafted_count() + 1):
 		var seeds: Array = WAVE_BOT_SEEDS[rn]
 		var best: Dictionary = {}
 		for s in seeds:
@@ -290,9 +273,11 @@ func _test_bot_clears_all_waves() -> void:
 				break
 		h.expect(bool(best["cleared"]), "Round %d (%s) cleared by ArcadeBot in %.1fs sim (lives left=%d, score=%d)" % [rn, LevelCatalog.get_round_config(rn).display_name, float(best["time"]), int(best["lives_left"]), int(best["score"])])
 
+
 # ---------------------------------------------------------------------------
 # 3. Per-tick invariants & anti-trap fuzz
 # ---------------------------------------------------------------------------
+
 
 func _test_fuzz_invariants_and_traps() -> void:
 	print("-- Per-tick invariants & enemy anti-trap fuzz (all 12 waves, chaotic inputs) --")
@@ -324,9 +309,9 @@ func _test_fuzz_invariants_and_traps() -> void:
 			# Keep player alive and sim active for continuous fuzzing.
 			board.player.invuln_timer = maxf(board.player.invuln_timer, 1.5)
 			if t % 25 == 0:
-				board.player.set_virtual_held(GameConfig.DIRS[fuzz_rng.randi_range(0, 3)])
+				board.player.set_virtual_held(GameTuning.DIRS[fuzz_rng.randi_range(0, 3)])
 			if t % 41 == 0:
-				board.player.trigger_virtual_shove(GameConfig.DIRS[fuzz_rng.randi_range(0, 3)])
+				board.player.trigger_virtual_shove(GameTuning.DIRS[fuzz_rng.randi_range(0, 3)])
 			# Every 8s force all initial H blocks to be shattered to stress pad fallbacks.
 			if t == 8 * 120:
 				for hc in board.hatch_cells:
@@ -336,7 +321,7 @@ func _test_fuzz_invariants_and_traps() -> void:
 			board.step_ticks(1)
 
 			if t % 6 == 0:
-				max_active_seen = maxi(max_active_seen, board._active_enemy_count())
+				max_active_seen = maxi(max_active_seen, board.director._active_enemy_count())
 				var non_dead := 0
 				for e in board.enemies:
 					if is_instance_valid(e) and not e.dead:
@@ -381,9 +366,11 @@ func _test_fuzz_invariants_and_traps() -> void:
 		board.get_parent().remove_child(board)
 		board.free()
 
+
 # ---------------------------------------------------------------------------
 # 4. Extreme resource-destruction stress
 # ---------------------------------------------------------------------------
+
 
 func _test_extreme_resource_destruction() -> void:
 	print("-- Extreme stress: all H blocks & initial ice destroyed (anchored/shatter diamonds) --")

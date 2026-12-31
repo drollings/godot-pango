@@ -1,0 +1,6 @@
+extends RefCounted
+
+var context: BoardEntityContext = null
+
+func cell() -> Vector2i:
+	return context.state.player.cell

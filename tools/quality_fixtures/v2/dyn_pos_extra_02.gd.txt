@@ -1,0 +1,4 @@
+extends RefCounted
+
+func go_2(thing_2) -> void:
+	thing_2.callv("m2", [])

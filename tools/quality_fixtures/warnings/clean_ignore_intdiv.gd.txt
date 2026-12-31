@@ -1,0 +1,6 @@
+extends RefCounted
+
+func go() -> int:
+	@warning_ignore("integer_division")
+	var quotient: int = 7 / 2
+	return quotient

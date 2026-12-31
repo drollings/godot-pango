@@ -1,0 +1,6 @@
+extends RefCounted
+
+func go_3() -> int:
+	@warning_ignore("integer_division")
+	var quotient_3: int = 12 / 3
+	return quotient_3

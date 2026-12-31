@@ -1,0 +1,6 @@
+extends RefCounted
+
+func go_2(data: Dictionary) -> int:
+	var variant_2: Variant = data["k2"]
+	var inferred_2 := variant_2
+	return int(inferred_2)

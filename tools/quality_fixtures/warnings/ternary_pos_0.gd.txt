@@ -1,0 +1,4 @@
+extends RefCounted
+
+func go_0(flag_0: bool) -> void:
+	1 if flag_0 else 2

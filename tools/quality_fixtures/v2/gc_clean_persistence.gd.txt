@@ -1,0 +1,4 @@
+extends RefCounted
+
+func schema_version() -> int:
+	return GameConfigPersistence.SCHEMA_VERSION

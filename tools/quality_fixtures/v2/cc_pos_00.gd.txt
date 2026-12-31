@@ -1,0 +1,76 @@
+extends RefCounted
+
+func branchy(input_value: int) -> int:
+	var acc := input_value
+	if acc > 600:
+		acc += 1
+	if acc > 601:
+		acc += 2
+	if acc > 602:
+		acc += 3
+	if acc > 603:
+		acc += 4
+	if acc > 604:
+		acc += 5
+	if acc > 605:
+		acc += 6
+	if acc > 606:
+		acc += 7
+	if acc > 607:
+		acc += 8
+	if acc > 608:
+		acc += 9
+	if acc > 609:
+		acc += 10
+	if acc > 610:
+		acc += 11
+	if acc > 611:
+		acc += 12
+	if acc > 612:
+		acc += 13
+	if acc > 613:
+		acc += 14
+	if acc > 614:
+		acc += 15
+	if acc > 615:
+		acc += 16
+	if acc > 616:
+		acc += 17
+	if acc > 617:
+		acc += 18
+	if acc > 618:
+		acc += 19
+	if acc > 619:
+		acc += 20
+	if acc > 620:
+		acc += 21
+	if acc > 621:
+		acc += 22
+	if acc > 622:
+		acc += 23
+	if acc > 623:
+		acc += 24
+	if acc > 624:
+		acc += 25
+	if acc > 625:
+		acc += 26
+	if acc > 626:
+		acc += 27
+	if acc > 627:
+		acc += 28
+	if acc > 628:
+		acc += 29
+	if acc > 629:
+		acc += 30
+	if acc > 630:
+		acc += 31
+	if acc > 631:
+		acc += 32
+	if acc > 632:
+		acc += 33
+	if acc > 633:
+		acc += 34
+	if acc > 634:
+		acc += 35
+	return acc
+

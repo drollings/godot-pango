@@ -1,13 +1,13 @@
 class_name GameStateMachine
 extends StateMachine
 
-signal game_state_changed(state_name: String)
+signal game_state_changed(state_name: StringName)
+
 
 func _init() -> void:
 	self_driven = false
+	state_changed.connect(_on_base_state_changed)
 
-func _change_state(state_name: StringName) -> void:
-	var before_key := current_key
-	super._change_state(state_name)
-	if current_state and current_key != before_key and current_key == state_name:
-		game_state_changed.emit(String(current_key))
+
+func _on_base_state_changed(_state: State) -> void:
+	game_state_changed.emit(current_key)

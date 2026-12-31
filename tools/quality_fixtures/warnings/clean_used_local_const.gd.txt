@@ -1,0 +1,5 @@
+extends RefCounted
+
+func go() -> int:
+	const LOCAL := 7
+	return LOCAL

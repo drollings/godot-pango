@@ -1,0 +1,2022 @@
+{
+  "cases": [
+    {
+      "axis": "PC-STATIC",
+      "check": "file_length",
+      "expected_fire": false,
+      "family": "file_len_clean_0",
+      "files": [
+        "file_clean_00.gd.txt"
+      ],
+      "id": "file_length_clean_00",
+      "split": "held_out"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "file_length",
+      "expected_fire": false,
+      "family": "file_len_clean_0",
+      "files": [
+        "file_clean_01.gd.txt"
+      ],
+      "id": "file_length_clean_01",
+      "split": "held_out"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "file_length",
+      "expected_fire": false,
+      "family": "file_len_clean_0",
+      "files": [
+        "file_clean_02.gd.txt"
+      ],
+      "id": "file_length_clean_02",
+      "split": "held_out"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "file_length",
+      "expected_fire": false,
+      "family": "file_len_clean_1",
+      "files": [
+        "file_clean_03.gd.txt"
+      ],
+      "id": "file_length_clean_03",
+      "split": "held_out"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "file_length",
+      "expected_fire": false,
+      "family": "file_len_clean_1",
+      "files": [
+        "file_clean_04.gd.txt"
+      ],
+      "id": "file_length_clean_04",
+      "split": "held_out"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "file_length",
+      "expected_fire": false,
+      "family": "file_len_clean_1",
+      "files": [
+        "file_clean_05.gd.txt"
+      ],
+      "id": "file_length_clean_05",
+      "split": "held_out"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "file_length",
+      "expected_fire": false,
+      "family": "file_len_clean_2",
+      "files": [
+        "file_clean_06.gd.txt"
+      ],
+      "id": "file_length_clean_06",
+      "split": "selection"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "file_length",
+      "expected_fire": false,
+      "family": "file_len_clean_2",
+      "files": [
+        "file_clean_07.gd.txt"
+      ],
+      "id": "file_length_clean_07",
+      "split": "selection"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "file_length",
+      "expected_fire": false,
+      "family": "file_len_clean_2",
+      "files": [
+        "file_clean_08.gd.txt"
+      ],
+      "id": "file_length_clean_08",
+      "split": "selection"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "file_length",
+      "expected_fire": false,
+      "family": "file_len_clean_3",
+      "files": [
+        "file_clean_09.gd.txt"
+      ],
+      "id": "file_length_clean_09",
+      "split": "held_out"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "file_length",
+      "expected_fire": true,
+      "family": "file_len_pos_0",
+      "files": [
+        "file_pos_00.gd.txt"
+      ],
+      "id": "file_length_pos_00",
+      "split": "selection"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "file_length",
+      "expected_fire": true,
+      "family": "file_len_pos_0",
+      "files": [
+        "file_pos_01.gd.txt"
+      ],
+      "id": "file_length_pos_01",
+      "split": "selection"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "file_length",
+      "expected_fire": true,
+      "family": "file_len_pos_0",
+      "files": [
+        "file_pos_02.gd.txt"
+      ],
+      "id": "file_length_pos_02",
+      "split": "selection"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "file_length",
+      "expected_fire": true,
+      "family": "file_len_pos_1",
+      "files": [
+        "file_pos_03.gd.txt"
+      ],
+      "id": "file_length_pos_03",
+      "split": "held_out"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "file_length",
+      "expected_fire": true,
+      "family": "file_len_pos_1",
+      "files": [
+        "file_pos_04.gd.txt"
+      ],
+      "id": "file_length_pos_04",
+      "split": "held_out"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "file_length",
+      "expected_fire": true,
+      "family": "file_len_pos_1",
+      "files": [
+        "file_pos_05.gd.txt"
+      ],
+      "id": "file_length_pos_05",
+      "split": "held_out"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "file_length",
+      "expected_fire": true,
+      "family": "file_len_pos_2",
+      "files": [
+        "file_pos_06.gd.txt"
+      ],
+      "id": "file_length_pos_06",
+      "split": "selection"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "file_length",
+      "expected_fire": true,
+      "family": "file_len_pos_2",
+      "files": [
+        "file_pos_07.gd.txt"
+      ],
+      "id": "file_length_pos_07",
+      "split": "selection"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "function_length",
+      "expected_fire": false,
+      "family": "func_len_clean_0",
+      "files": [
+        "func_clean_00.gd.txt"
+      ],
+      "id": "function_length_clean_00",
+      "split": "selection"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "function_length",
+      "expected_fire": false,
+      "family": "func_len_clean_0",
+      "files": [
+        "func_clean_01.gd.txt"
+      ],
+      "id": "function_length_clean_01",
+      "split": "selection"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "function_length",
+      "expected_fire": false,
+      "family": "func_len_clean_0",
+      "files": [
+        "func_clean_02.gd.txt"
+      ],
+      "id": "function_length_clean_02",
+      "split": "selection"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "function_length",
+      "expected_fire": false,
+      "family": "func_len_clean_1",
+      "files": [
+        "func_clean_03.gd.txt"
+      ],
+      "id": "function_length_clean_03",
+      "split": "selection"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "function_length",
+      "expected_fire": false,
+      "family": "func_len_clean_1",
+      "files": [
+        "func_clean_04.gd.txt"
+      ],
+      "id": "function_length_clean_04",
+      "split": "selection"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "function_length",
+      "expected_fire": false,
+      "family": "func_len_clean_1",
+      "files": [
+        "func_clean_05.gd.txt"
+      ],
+      "id": "function_length_clean_05",
+      "split": "selection"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "function_length",
+      "expected_fire": false,
+      "family": "func_len_clean_2",
+      "files": [
+        "func_clean_06.gd.txt"
+      ],
+      "id": "function_length_clean_06",
+      "split": "held_out"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "function_length",
+      "expected_fire": false,
+      "family": "func_len_clean_2",
+      "files": [
+        "func_clean_07.gd.txt"
+      ],
+      "id": "function_length_clean_07",
+      "split": "held_out"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "function_length",
+      "expected_fire": false,
+      "family": "func_len_clean_2",
+      "files": [
+        "func_clean_08.gd.txt"
+      ],
+      "id": "function_length_clean_08",
+      "split": "held_out"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "function_length",
+      "expected_fire": false,
+      "family": "func_len_clean_3",
+      "files": [
+        "func_clean_09.gd.txt"
+      ],
+      "id": "function_length_clean_09",
+      "split": "selection"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "function_length",
+      "expected_fire": true,
+      "family": "func_len_pos_0",
+      "files": [
+        "func_pos_00.gd.txt"
+      ],
+      "id": "function_length_pos_00",
+      "split": "held_out"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "function_length",
+      "expected_fire": true,
+      "family": "func_len_pos_0",
+      "files": [
+        "func_pos_01.gd.txt"
+      ],
+      "id": "function_length_pos_01",
+      "split": "held_out"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "function_length",
+      "expected_fire": true,
+      "family": "func_len_pos_0",
+      "files": [
+        "func_pos_02.gd.txt"
+      ],
+      "id": "function_length_pos_02",
+      "split": "held_out"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "function_length",
+      "expected_fire": true,
+      "family": "func_len_pos_1",
+      "files": [
+        "func_pos_03.gd.txt"
+      ],
+      "id": "function_length_pos_03",
+      "split": "held_out"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "function_length",
+      "expected_fire": true,
+      "family": "func_len_pos_1",
+      "files": [
+        "func_pos_04.gd.txt"
+      ],
+      "id": "function_length_pos_04",
+      "split": "held_out"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "function_length",
+      "expected_fire": true,
+      "family": "func_len_pos_1",
+      "files": [
+        "func_pos_05.gd.txt"
+      ],
+      "id": "function_length_pos_05",
+      "split": "held_out"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "function_length",
+      "expected_fire": true,
+      "family": "func_len_pos_2",
+      "files": [
+        "func_pos_06.gd.txt"
+      ],
+      "id": "function_length_pos_06",
+      "split": "selection"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "function_length",
+      "expected_fire": true,
+      "family": "func_len_pos_2",
+      "files": [
+        "func_pos_07.gd.txt"
+      ],
+      "id": "function_length_pos_07",
+      "split": "selection"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "complexity",
+      "expected_fire": false,
+      "family": "cc_clean_0",
+      "files": [
+        "cc_clean_00.gd.txt"
+      ],
+      "id": "complexity_clean_00",
+      "split": "held_out"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "complexity",
+      "expected_fire": false,
+      "family": "cc_clean_0",
+      "files": [
+        "cc_clean_01.gd.txt"
+      ],
+      "id": "complexity_clean_01",
+      "split": "held_out"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "complexity",
+      "expected_fire": false,
+      "family": "cc_clean_0",
+      "files": [
+        "cc_clean_02.gd.txt"
+      ],
+      "id": "complexity_clean_02",
+      "split": "held_out"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "complexity",
+      "expected_fire": false,
+      "family": "cc_clean_1",
+      "files": [
+        "cc_clean_03.gd.txt"
+      ],
+      "id": "complexity_clean_03",
+      "split": "selection"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "complexity",
+      "expected_fire": false,
+      "family": "cc_clean_1",
+      "files": [
+        "cc_clean_04.gd.txt"
+      ],
+      "id": "complexity_clean_04",
+      "split": "selection"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "complexity",
+      "expected_fire": false,
+      "family": "cc_clean_1",
+      "files": [
+        "cc_clean_05.gd.txt"
+      ],
+      "id": "complexity_clean_05",
+      "split": "selection"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "complexity",
+      "expected_fire": false,
+      "family": "cc_clean_2",
+      "files": [
+        "cc_clean_06.gd.txt"
+      ],
+      "id": "complexity_clean_06",
+      "split": "held_out"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "complexity",
+      "expected_fire": false,
+      "family": "cc_clean_2",
+      "files": [
+        "cc_clean_07.gd.txt"
+      ],
+      "id": "complexity_clean_07",
+      "split": "held_out"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "complexity",
+      "expected_fire": false,
+      "family": "cc_clean_2",
+      "files": [
+        "cc_clean_08.gd.txt"
+      ],
+      "id": "complexity_clean_08",
+      "split": "held_out"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "complexity",
+      "expected_fire": false,
+      "family": "cc_clean_3",
+      "files": [
+        "cc_clean_09.gd.txt"
+      ],
+      "id": "complexity_clean_09",
+      "split": "held_out"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "complexity",
+      "expected_fire": false,
+      "family": "cc_clean_guards",
+      "files": [
+        "cc_clean_guards.gd.txt"
+      ],
+      "id": "complexity_clean_guards",
+      "split": "selection"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "complexity",
+      "expected_fire": true,
+      "family": "cc_pos_0",
+      "files": [
+        "cc_pos_00.gd.txt"
+      ],
+      "id": "complexity_pos_00",
+      "split": "selection"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "complexity",
+      "expected_fire": true,
+      "family": "cc_pos_0",
+      "files": [
+        "cc_pos_01.gd.txt"
+      ],
+      "id": "complexity_pos_01",
+      "split": "selection"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "complexity",
+      "expected_fire": true,
+      "family": "cc_pos_0",
+      "files": [
+        "cc_pos_02.gd.txt"
+      ],
+      "id": "complexity_pos_02",
+      "split": "selection"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "complexity",
+      "expected_fire": true,
+      "family": "cc_pos_1",
+      "files": [
+        "cc_pos_03.gd.txt"
+      ],
+      "id": "complexity_pos_03",
+      "split": "selection"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "complexity",
+      "expected_fire": true,
+      "family": "cc_pos_1",
+      "files": [
+        "cc_pos_04.gd.txt"
+      ],
+      "id": "complexity_pos_04",
+      "split": "selection"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "complexity",
+      "expected_fire": true,
+      "family": "cc_pos_1",
+      "files": [
+        "cc_pos_05.gd.txt"
+      ],
+      "id": "complexity_pos_05",
+      "split": "selection"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "complexity",
+      "expected_fire": true,
+      "family": "cc_pos_2",
+      "files": [
+        "cc_pos_06.gd.txt"
+      ],
+      "id": "complexity_pos_06",
+      "split": "held_out"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "complexity",
+      "expected_fire": true,
+      "family": "cc_pos_2",
+      "files": [
+        "cc_pos_07.gd.txt"
+      ],
+      "id": "complexity_pos_07",
+      "split": "held_out"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "duplication",
+      "expected_fire": false,
+      "family": "dup_clean_0",
+      "files": [
+        "dup_clean_a_00.gd.txt",
+        "dup_clean_b_00.gd.txt"
+      ],
+      "id": "duplication_clean_00",
+      "split": "held_out"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "duplication",
+      "expected_fire": false,
+      "family": "dup_clean_0",
+      "files": [
+        "dup_clean_a_01.gd.txt",
+        "dup_clean_b_01.gd.txt"
+      ],
+      "id": "duplication_clean_01",
+      "split": "held_out"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "duplication",
+      "expected_fire": false,
+      "family": "dup_clean_0",
+      "files": [
+        "dup_clean_a_02.gd.txt",
+        "dup_clean_b_02.gd.txt"
+      ],
+      "id": "duplication_clean_02",
+      "split": "held_out"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "duplication",
+      "expected_fire": false,
+      "family": "dup_clean_1",
+      "files": [
+        "dup_clean_a_03.gd.txt",
+        "dup_clean_b_03.gd.txt"
+      ],
+      "id": "duplication_clean_03",
+      "split": "selection"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "duplication",
+      "expected_fire": false,
+      "family": "dup_clean_1",
+      "files": [
+        "dup_clean_a_04.gd.txt",
+        "dup_clean_b_04.gd.txt"
+      ],
+      "id": "duplication_clean_04",
+      "split": "selection"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "duplication",
+      "expected_fire": false,
+      "family": "dup_clean_1",
+      "files": [
+        "dup_clean_a_05.gd.txt",
+        "dup_clean_b_05.gd.txt"
+      ],
+      "id": "duplication_clean_05",
+      "split": "selection"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "duplication",
+      "expected_fire": false,
+      "family": "dup_clean_2",
+      "files": [
+        "dup_clean_a_06.gd.txt",
+        "dup_clean_b_06.gd.txt"
+      ],
+      "id": "duplication_clean_06",
+      "split": "held_out"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "duplication",
+      "expected_fire": false,
+      "family": "dup_clean_2",
+      "files": [
+        "dup_clean_a_07.gd.txt",
+        "dup_clean_b_07.gd.txt"
+      ],
+      "id": "duplication_clean_07",
+      "split": "held_out"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "duplication",
+      "expected_fire": false,
+      "family": "dup_clean_self_0",
+      "files": [
+        "dup_clean_self_00.gd.txt"
+      ],
+      "id": "duplication_clean_self_00",
+      "split": "selection"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "duplication",
+      "expected_fire": false,
+      "family": "dup_clean_self_1",
+      "files": [
+        "dup_clean_self_01.gd.txt"
+      ],
+      "id": "duplication_clean_self_01",
+      "split": "selection"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "duplication",
+      "expected_fire": false,
+      "family": "dup_clean_self_2",
+      "files": [
+        "dup_clean_self_02.gd.txt"
+      ],
+      "id": "duplication_clean_self_02",
+      "split": "held_out"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "duplication",
+      "expected_fire": false,
+      "family": "dup_clean_factory_0",
+      "files": [
+        "dup_clean_factory_a_00.gd.txt",
+        "dup_clean_factory_b_00.gd.txt"
+      ],
+      "id": "duplication_clean_factory_00",
+      "split": "selection"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "duplication",
+      "expected_fire": false,
+      "family": "dup_clean_factory_1",
+      "files": [
+        "dup_clean_factory_a_01.gd.txt",
+        "dup_clean_factory_b_01.gd.txt"
+      ],
+      "id": "duplication_clean_factory_01",
+      "split": "held_out"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "duplication",
+      "expected_fire": false,
+      "family": "dup_clean_factory_2",
+      "files": [
+        "dup_clean_factory_a_02.gd.txt",
+        "dup_clean_factory_b_02.gd.txt"
+      ],
+      "id": "duplication_clean_factory_02",
+      "split": "selection"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "duplication",
+      "expected_fire": true,
+      "family": "dup_pos_L8_0",
+      "files": [
+        "dup_pos_a_00.gd.txt",
+        "dup_pos_b_00.gd.txt"
+      ],
+      "id": "duplication_pos_00",
+      "split": "selection"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "duplication",
+      "expected_fire": true,
+      "family": "dup_pos_L8_0",
+      "files": [
+        "dup_pos_a_01.gd.txt",
+        "dup_pos_b_01.gd.txt"
+      ],
+      "id": "duplication_pos_01",
+      "split": "selection"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "duplication",
+      "expected_fire": true,
+      "family": "dup_pos_L8_0",
+      "files": [
+        "dup_pos_a_02.gd.txt",
+        "dup_pos_b_02.gd.txt"
+      ],
+      "id": "duplication_pos_02",
+      "split": "selection"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "duplication",
+      "expected_fire": true,
+      "family": "dup_pos_L8_1",
+      "files": [
+        "dup_pos_a_03.gd.txt",
+        "dup_pos_b_03.gd.txt"
+      ],
+      "id": "duplication_pos_03",
+      "split": "selection"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "duplication",
+      "expected_fire": true,
+      "family": "dup_pos_L8_1",
+      "files": [
+        "dup_pos_a_04.gd.txt",
+        "dup_pos_b_04.gd.txt"
+      ],
+      "id": "duplication_pos_04",
+      "split": "selection"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "duplication",
+      "expected_fire": true,
+      "family": "dup_pos_L8_1",
+      "files": [
+        "dup_pos_a_05.gd.txt",
+        "dup_pos_b_05.gd.txt"
+      ],
+      "id": "duplication_pos_05",
+      "split": "selection"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "duplication",
+      "expected_fire": true,
+      "family": "dup_pos_L8_2",
+      "files": [
+        "dup_pos_a_06.gd.txt",
+        "dup_pos_b_06.gd.txt"
+      ],
+      "id": "duplication_pos_06",
+      "split": "held_out"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "duplication",
+      "expected_fire": true,
+      "family": "dup_pos_L8_2",
+      "files": [
+        "dup_pos_a_07.gd.txt",
+        "dup_pos_b_07.gd.txt"
+      ],
+      "id": "duplication_pos_07",
+      "split": "held_out"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "duplication",
+      "expected_fire": true,
+      "family": "dup_pos_L8_2",
+      "files": [
+        "dup_pos_a_08.gd.txt",
+        "dup_pos_b_08.gd.txt"
+      ],
+      "id": "duplication_pos_08",
+      "split": "held_out"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "duplication",
+      "expected_fire": true,
+      "family": "dup_pos_L8_3",
+      "files": [
+        "dup_pos_a_09.gd.txt",
+        "dup_pos_b_09.gd.txt"
+      ],
+      "id": "duplication_pos_09",
+      "split": "held_out"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "duplication",
+      "expected_fire": true,
+      "family": "dup_pos_L12_3",
+      "files": [
+        "dup_pos_a_10.gd.txt",
+        "dup_pos_b_10.gd.txt"
+      ],
+      "id": "duplication_pos_10",
+      "split": "selection"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "duplication",
+      "expected_fire": true,
+      "family": "dup_pos_L12_3",
+      "files": [
+        "dup_pos_a_11.gd.txt",
+        "dup_pos_b_11.gd.txt"
+      ],
+      "id": "duplication_pos_11",
+      "split": "selection"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "duplication",
+      "expected_fire": true,
+      "family": "dup_pos_L12_4",
+      "files": [
+        "dup_pos_a_12.gd.txt",
+        "dup_pos_b_12.gd.txt"
+      ],
+      "id": "duplication_pos_12",
+      "split": "held_out"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "duplication",
+      "expected_fire": true,
+      "family": "dup_pos_L12_4",
+      "files": [
+        "dup_pos_a_13.gd.txt",
+        "dup_pos_b_13.gd.txt"
+      ],
+      "id": "duplication_pos_13",
+      "split": "held_out"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "duplication",
+      "expected_fire": true,
+      "family": "dup_pos_L12_4",
+      "files": [
+        "dup_pos_a_14.gd.txt",
+        "dup_pos_b_14.gd.txt"
+      ],
+      "id": "duplication_pos_14",
+      "split": "held_out"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "duplication",
+      "expected_fire": true,
+      "family": "dup_pos_L12_5",
+      "files": [
+        "dup_pos_a_15.gd.txt",
+        "dup_pos_b_15.gd.txt"
+      ],
+      "id": "duplication_pos_15",
+      "split": "selection"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "duplication",
+      "expected_fire": true,
+      "family": "dup_pos_L12_5",
+      "files": [
+        "dup_pos_a_16.gd.txt",
+        "dup_pos_b_16.gd.txt"
+      ],
+      "id": "duplication_pos_16",
+      "split": "selection"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "duplication",
+      "expected_fire": true,
+      "family": "dup_pos_L12_5",
+      "files": [
+        "dup_pos_a_17.gd.txt",
+        "dup_pos_b_17.gd.txt"
+      ],
+      "id": "duplication_pos_17",
+      "split": "selection"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "duplication",
+      "expected_fire": true,
+      "family": "dup_pos_L12_6",
+      "files": [
+        "dup_pos_a_18.gd.txt",
+        "dup_pos_b_18.gd.txt"
+      ],
+      "id": "duplication_pos_18",
+      "split": "held_out"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "duplication",
+      "expected_fire": true,
+      "family": "dup_pos_L12_6",
+      "files": [
+        "dup_pos_a_19.gd.txt",
+        "dup_pos_b_19.gd.txt"
+      ],
+      "id": "duplication_pos_19",
+      "split": "held_out"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "duplication",
+      "expected_fire": true,
+      "family": "dup_pos_L10var_6",
+      "files": [
+        "dup_pos_a_20.gd.txt",
+        "dup_pos_b_20.gd.txt"
+      ],
+      "id": "duplication_pos_20",
+      "split": "selection"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "duplication",
+      "expected_fire": true,
+      "family": "dup_pos_L10var_7",
+      "files": [
+        "dup_pos_a_21.gd.txt",
+        "dup_pos_b_21.gd.txt"
+      ],
+      "id": "duplication_pos_21",
+      "split": "selection"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "duplication",
+      "expected_fire": true,
+      "family": "dup_pos_L10var_7",
+      "files": [
+        "dup_pos_a_22.gd.txt",
+        "dup_pos_b_22.gd.txt"
+      ],
+      "id": "duplication_pos_22",
+      "split": "selection"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "duplication",
+      "expected_fire": true,
+      "family": "dup_pos_L10var_7",
+      "files": [
+        "dup_pos_a_23.gd.txt",
+        "dup_pos_b_23.gd.txt"
+      ],
+      "id": "duplication_pos_23",
+      "split": "selection"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "duplication",
+      "expected_fire": true,
+      "family": "dup_pos_L10var_8",
+      "files": [
+        "dup_pos_a_24.gd.txt",
+        "dup_pos_b_24.gd.txt"
+      ],
+      "id": "duplication_pos_24",
+      "split": "selection"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "duplication",
+      "expected_fire": true,
+      "family": "dup_pos_L10var_8",
+      "files": [
+        "dup_pos_a_25.gd.txt",
+        "dup_pos_b_25.gd.txt"
+      ],
+      "id": "duplication_pos_25",
+      "split": "selection"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "duplication",
+      "expected_fire": true,
+      "family": "dup_pos_L10var_8",
+      "files": [
+        "dup_pos_a_26.gd.txt",
+        "dup_pos_b_26.gd.txt"
+      ],
+      "id": "duplication_pos_26",
+      "split": "selection"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "duplication",
+      "expected_fire": true,
+      "family": "dup_pos_L10var_9",
+      "files": [
+        "dup_pos_a_27.gd.txt",
+        "dup_pos_b_27.gd.txt"
+      ],
+      "id": "duplication_pos_27",
+      "split": "held_out"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "duplication",
+      "expected_fire": true,
+      "family": "dup_pos_L9var_9",
+      "files": [
+        "dup_pos_a_28.gd.txt",
+        "dup_pos_b_28.gd.txt"
+      ],
+      "id": "duplication_pos_28",
+      "split": "held_out"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "duplication",
+      "expected_fire": true,
+      "family": "dup_pos_L9var_9",
+      "files": [
+        "dup_pos_a_29.gd.txt",
+        "dup_pos_b_29.gd.txt"
+      ],
+      "id": "duplication_pos_29",
+      "split": "held_out"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "duplication",
+      "expected_fire": true,
+      "family": "dup_pos_L9var_10",
+      "files": [
+        "dup_pos_a_30.gd.txt",
+        "dup_pos_b_30.gd.txt"
+      ],
+      "id": "duplication_pos_30",
+      "split": "held_out"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "duplication",
+      "expected_fire": true,
+      "family": "dup_pos_L9var_10",
+      "files": [
+        "dup_pos_a_31.gd.txt",
+        "dup_pos_b_31.gd.txt"
+      ],
+      "id": "duplication_pos_31",
+      "split": "held_out"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "duplication",
+      "expected_fire": true,
+      "family": "dup_pos_L9var_10",
+      "files": [
+        "dup_pos_a_32.gd.txt",
+        "dup_pos_b_32.gd.txt"
+      ],
+      "id": "duplication_pos_32",
+      "split": "held_out"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "duplication",
+      "expected_fire": true,
+      "family": "dup_pos_L9var_11",
+      "files": [
+        "dup_pos_a_33.gd.txt",
+        "dup_pos_b_33.gd.txt"
+      ],
+      "id": "duplication_pos_33",
+      "split": "held_out"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "duplication",
+      "expected_fire": true,
+      "family": "dup_pos_L9var_11",
+      "files": [
+        "dup_pos_a_34.gd.txt",
+        "dup_pos_b_34.gd.txt"
+      ],
+      "id": "duplication_pos_34",
+      "split": "held_out"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "duplication",
+      "expected_fire": true,
+      "family": "dup_pos_L9var_11",
+      "files": [
+        "dup_pos_a_35.gd.txt",
+        "dup_pos_b_35.gd.txt"
+      ],
+      "id": "duplication_pos_35",
+      "split": "held_out"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "duplication",
+      "expected_fire": true,
+      "family": "dup_pos_same_0",
+      "files": [
+        "dup_pos_same_00.gd.txt"
+      ],
+      "id": "duplication_pos_same_00",
+      "split": "held_out"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "duplication",
+      "expected_fire": true,
+      "family": "dup_pos_same_0",
+      "files": [
+        "dup_pos_same_01.gd.txt"
+      ],
+      "id": "duplication_pos_same_01",
+      "split": "held_out"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "duplication",
+      "expected_fire": true,
+      "family": "dup_pos_same_0",
+      "files": [
+        "dup_pos_same_02.gd.txt"
+      ],
+      "id": "duplication_pos_same_02",
+      "split": "held_out"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "duplication",
+      "expected_fire": true,
+      "family": "dup_pos_same_1",
+      "files": [
+        "dup_pos_same_03.gd.txt"
+      ],
+      "id": "duplication_pos_same_03",
+      "split": "held_out"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "duplication",
+      "expected_fire": true,
+      "family": "dup_pos_same_1",
+      "files": [
+        "dup_pos_same_04.gd.txt"
+      ],
+      "id": "duplication_pos_same_04",
+      "split": "held_out"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "duplication",
+      "expected_fire": true,
+      "family": "dup_pos_same_1",
+      "files": [
+        "dup_pos_same_05.gd.txt"
+      ],
+      "id": "duplication_pos_same_05",
+      "split": "held_out"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "duplication",
+      "expected_fire": true,
+      "family": "dup_pos_same_2",
+      "files": [
+        "dup_pos_same_06.gd.txt"
+      ],
+      "id": "duplication_pos_same_06",
+      "split": "selection"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "duplication",
+      "expected_fire": true,
+      "family": "dup_pos_same_2",
+      "files": [
+        "dup_pos_same_07.gd.txt"
+      ],
+      "id": "duplication_pos_same_07",
+      "split": "selection"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "duplication",
+      "expected_fire": true,
+      "family": "dup_pos_same_2",
+      "files": [
+        "dup_pos_same_08.gd.txt"
+      ],
+      "id": "duplication_pos_same_08",
+      "split": "selection"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "duplication",
+      "expected_fire": true,
+      "family": "dup_pos_same_3",
+      "files": [
+        "dup_pos_same_09.gd.txt"
+      ],
+      "id": "duplication_pos_same_09",
+      "split": "held_out"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "duplication",
+      "expected_fire": true,
+      "family": "dup_pos_same_3",
+      "files": [
+        "dup_pos_same_10.gd.txt"
+      ],
+      "id": "duplication_pos_same_10",
+      "split": "held_out"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "duplication",
+      "expected_fire": true,
+      "family": "dup_pos_same_3",
+      "files": [
+        "dup_pos_same_11.gd.txt"
+      ],
+      "id": "duplication_pos_same_11",
+      "split": "held_out"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "duplication",
+      "expected_fire": true,
+      "family": "dup_pos_same_4",
+      "files": [
+        "dup_pos_same_12.gd.txt"
+      ],
+      "id": "duplication_pos_same_12",
+      "split": "selection"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "duplication",
+      "expected_fire": true,
+      "family": "dup_pos_same_4",
+      "files": [
+        "dup_pos_same_13.gd.txt"
+      ],
+      "id": "duplication_pos_same_13",
+      "split": "selection"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "duplication",
+      "expected_fire": true,
+      "family": "dup_pos_same_4",
+      "files": [
+        "dup_pos_same_14.gd.txt"
+      ],
+      "id": "duplication_pos_same_14",
+      "split": "selection"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "duplication",
+      "expected_fire": true,
+      "family": "dup_pos_same_5",
+      "files": [
+        "dup_pos_same_15.gd.txt"
+      ],
+      "id": "duplication_pos_same_15",
+      "split": "selection"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "duplication",
+      "expected_fire": true,
+      "family": "dup_pos_same_5",
+      "files": [
+        "dup_pos_same_16.gd.txt"
+      ],
+      "id": "duplication_pos_same_16",
+      "split": "selection"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "duplication",
+      "expected_fire": true,
+      "family": "dup_pos_same_5",
+      "files": [
+        "dup_pos_same_17.gd.txt"
+      ],
+      "id": "duplication_pos_same_17",
+      "split": "selection"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "duplication",
+      "expected_fire": true,
+      "family": "dup_pos_same_6",
+      "files": [
+        "dup_pos_same_18.gd.txt"
+      ],
+      "id": "duplication_pos_same_18",
+      "split": "selection"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "duplication",
+      "expected_fire": true,
+      "family": "dup_pos_same_6",
+      "files": [
+        "dup_pos_same_19.gd.txt"
+      ],
+      "id": "duplication_pos_same_19",
+      "split": "selection"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "duplication",
+      "expected_fire": false,
+      "family": "dup_allow_clean",
+      "files": [
+        "clone_allow_fixture.gd.txt",
+        "clone_allow_other.gd.txt"
+      ],
+      "id": "duplication_allowlisted_clean",
+      "rels": {
+        "clone_allow_fixture.gd.txt": "clone_allow_fixture.gd",
+        "clone_allow_other.gd.txt": "clone_allow_other.gd"
+      },
+      "rules_overlay": {
+        "clone_allow_symbols": {
+          "clone_allow_fixture.gd": [
+            "allowlisted_clone_source"
+          ]
+        }
+      },
+      "split": "selection"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "duplication",
+      "expected_fire": true,
+      "family": "dup_allow_rogue",
+      "files": [
+        "clone_allow_fixture_rogue.gd.txt",
+        "clone_allow_other.gd.txt"
+      ],
+      "id": "duplication_allowlisted_rogue_pos",
+      "rels": {
+        "clone_allow_fixture_rogue.gd.txt": "clone_allow_fixture.gd",
+        "clone_allow_other.gd.txt": "clone_allow_other.gd"
+      },
+      "rules_overlay": {
+        "clone_allow_symbols": {
+          "clone_allow_fixture.gd": [
+            "allowlisted_clone_source"
+          ]
+        }
+      },
+      "split": "selection"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "duplication",
+      "expected_fire": false,
+      "family": "dup_clean_property_0",
+      "files": [
+        "dup_clean_property_a_00.gd.txt",
+        "dup_clean_property_b_00.gd.txt"
+      ],
+      "id": "duplication_clean_property_00",
+      "split": "selection"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "duplication",
+      "expected_fire": false,
+      "family": "dup_clean_property_1",
+      "files": [
+        "dup_clean_property_a_01.gd.txt",
+        "dup_clean_property_b_01.gd.txt"
+      ],
+      "id": "duplication_clean_property_01",
+      "split": "held_out"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "duplication",
+      "expected_fire": false,
+      "family": "dup_clean_signals_0",
+      "files": [
+        "dup_clean_signals_a_00.gd.txt",
+        "dup_clean_signals_b_00.gd.txt"
+      ],
+      "id": "duplication_clean_signals_00",
+      "split": "held_out"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "duplication",
+      "expected_fire": false,
+      "family": "dup_clean_signals_1",
+      "files": [
+        "dup_clean_signals_a_01.gd.txt",
+        "dup_clean_signals_b_01.gd.txt"
+      ],
+      "id": "duplication_clean_signals_01",
+      "split": "held_out"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "duplication",
+      "expected_fire": false,
+      "family": "dup_clean_forward_0",
+      "files": [
+        "dup_clean_forward_a_00.gd.txt",
+        "dup_clean_forward_b_00.gd.txt"
+      ],
+      "id": "duplication_clean_forward_00",
+      "split": "held_out"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "duplication",
+      "expected_fire": false,
+      "family": "dup_clean_forward_1",
+      "files": [
+        "dup_clean_forward_a_01.gd.txt",
+        "dup_clean_forward_b_01.gd.txt"
+      ],
+      "id": "duplication_clean_forward_01",
+      "split": "held_out"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "dynamic_access",
+      "expected_fire": false,
+      "family": "dyn_clean_0",
+      "files": [
+        "dyn_clean_typed_dict.gd.txt"
+      ],
+      "id": "dynamic_clean_00",
+      "split": "selection"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "dynamic_access",
+      "expected_fire": false,
+      "family": "dyn_clean_1",
+      "files": [
+        "dyn_clean_typed_callable.gd.txt"
+      ],
+      "id": "dynamic_clean_01",
+      "split": "held_out"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "dynamic_access",
+      "expected_fire": false,
+      "family": "dyn_clean_2",
+      "files": [
+        "dyn_clean_connect.gd.txt"
+      ],
+      "id": "dynamic_clean_02",
+      "split": "held_out"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "dynamic_access",
+      "expected_fire": false,
+      "family": "dyn_clean_3",
+      "files": [
+        "dyn_clean_const_dict.gd.txt"
+      ],
+      "id": "dynamic_clean_03",
+      "split": "held_out"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "dynamic_access",
+      "expected_fire": false,
+      "family": "dyn_clean_typed_0",
+      "files": [
+        "dyn_clean_typed_00.gd.txt"
+      ],
+      "id": "dynamic_clean_typed_00",
+      "split": "held_out"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "dynamic_access",
+      "expected_fire": false,
+      "family": "dyn_clean_typed_1",
+      "files": [
+        "dyn_clean_typed_01.gd.txt"
+      ],
+      "id": "dynamic_clean_typed_01",
+      "split": "held_out"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "dynamic_access",
+      "expected_fire": false,
+      "family": "dyn_clean_typed_2",
+      "files": [
+        "dyn_clean_typed_02.gd.txt"
+      ],
+      "id": "dynamic_clean_typed_02",
+      "split": "held_out"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "dynamic_access",
+      "expected_fire": false,
+      "family": "dyn_clean_typed_3",
+      "files": [
+        "dyn_clean_typed_03.gd.txt"
+      ],
+      "id": "dynamic_clean_typed_03",
+      "split": "held_out"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "dynamic_access",
+      "expected_fire": true,
+      "family": "dyn_pos_0",
+      "files": [
+        "dyn_pos_callv.gd.txt"
+      ],
+      "id": "dynamic_pos_00",
+      "split": "selection"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "dynamic_access",
+      "expected_fire": true,
+      "family": "dyn_pos_1",
+      "files": [
+        "dyn_pos_untyped_call.gd.txt"
+      ],
+      "id": "dynamic_pos_01",
+      "split": "selection"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "dynamic_access",
+      "expected_fire": true,
+      "family": "dyn_pos_2",
+      "files": [
+        "dyn_pos_untyped_set.gd.txt"
+      ],
+      "id": "dynamic_pos_02",
+      "split": "selection"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "dynamic_access",
+      "expected_fire": true,
+      "family": "dyn_pos_3",
+      "files": [
+        "dyn_pos_untyped_get.gd.txt"
+      ],
+      "id": "dynamic_pos_03",
+      "split": "selection"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "dynamic_access",
+      "expected_fire": true,
+      "family": "dyn_pos_4",
+      "files": [
+        "dyn_pos_dict_call.gd.txt"
+      ],
+      "id": "dynamic_pos_04",
+      "split": "selection"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "dynamic_access",
+      "expected_fire": true,
+      "family": "dyn_pos_5",
+      "files": [
+        "dyn_pos_node_get.gd.txt"
+      ],
+      "id": "dynamic_pos_05",
+      "split": "selection"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "dynamic_access",
+      "expected_fire": true,
+      "family": "dyn_pos_extra_0",
+      "files": [
+        "dyn_pos_extra_00.gd.txt"
+      ],
+      "id": "dynamic_pos_extra_00",
+      "split": "selection"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "dynamic_access",
+      "expected_fire": true,
+      "family": "dyn_pos_extra_1",
+      "files": [
+        "dyn_pos_extra_01.gd.txt"
+      ],
+      "id": "dynamic_pos_extra_01",
+      "split": "selection"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "dynamic_access",
+      "expected_fire": true,
+      "family": "dyn_pos_extra_2",
+      "files": [
+        "dyn_pos_extra_02.gd.txt"
+      ],
+      "id": "dynamic_pos_extra_02",
+      "split": "held_out"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "dynamic_access",
+      "expected_fire": true,
+      "family": "dyn_pos_extra_3",
+      "files": [
+        "dyn_pos_extra_03.gd.txt"
+      ],
+      "id": "dynamic_pos_extra_03",
+      "split": "held_out"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "architecture_untyped_board",
+      "expected_fire": false,
+      "family": "ub_clean_0",
+      "files": [
+        "ub_clean_typed_board.gd.txt"
+      ],
+      "id": "untyped_board_clean_00",
+      "split": "selection"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "architecture_untyped_board",
+      "expected_fire": false,
+      "family": "ub_clean_1",
+      "files": [
+        "ub_clean_typed_collab.gd.txt"
+      ],
+      "id": "untyped_board_clean_01",
+      "split": "selection"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "architecture_untyped_board",
+      "expected_fire": false,
+      "family": "ub_clean_2",
+      "files": [
+        "ub_clean_context.gd.txt"
+      ],
+      "id": "untyped_board_clean_02",
+      "split": "selection"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "architecture_untyped_board",
+      "expected_fire": true,
+      "family": "ub_pos_0",
+      "files": [
+        "ub_pos_null_board.gd.txt"
+      ],
+      "id": "untyped_board_pos_00",
+      "split": "held_out"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "architecture_untyped_board",
+      "expected_fire": true,
+      "family": "ub_pos_1",
+      "files": [
+        "ub_pos_inferred_board.gd.txt"
+      ],
+      "id": "untyped_board_pos_01",
+      "split": "held_out"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "architecture_untyped_board",
+      "expected_fire": true,
+      "family": "ub_pos_2",
+      "files": [
+        "ub_pos_variant_combat.gd.txt"
+      ],
+      "id": "untyped_board_pos_02",
+      "split": "held_out"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "architecture_untyped_board",
+      "expected_fire": true,
+      "family": "ub_pos_3",
+      "files": [
+        "ub_pos_variant_host.gd.txt"
+      ],
+      "id": "untyped_board_pos_03",
+      "split": "selection"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "from_tree_scope",
+      "expected_fire": false,
+      "family": "ft_clean_allowed",
+      "files": [
+        "from_tree_clean_ui_kit.gd.txt"
+      ],
+      "id": "from_tree_clean_allowed",
+      "rels": {
+        "from_tree_clean_ui_kit.gd.txt": "ui_kit.gd"
+      },
+      "split": "selection"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "from_tree_scope",
+      "expected_fire": false,
+      "family": "ft_clean_services",
+      "files": [
+        "from_tree_clean_services.gd.txt"
+      ],
+      "id": "from_tree_clean_get_services",
+      "rels": {
+        "from_tree_clean_services.gd.txt": "ui.gd"
+      },
+      "split": "held_out"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "from_tree_scope",
+      "expected_fire": true,
+      "family": "ft_pos_0",
+      "files": [
+        "from_tree_pos_other_func.gd.txt"
+      ],
+      "id": "from_tree_pos_00",
+      "rels": {
+        "from_tree_pos_other_func.gd.txt": "ui_kit.gd"
+      },
+      "split": "selection"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "from_tree_scope",
+      "expected_fire": true,
+      "family": "ft_pos_1",
+      "files": [
+        "from_tree_pos_leaf.gd.txt"
+      ],
+      "id": "from_tree_pos_01",
+      "rels": {
+        "from_tree_pos_leaf.gd.txt": "some_leaf.gd"
+      },
+      "split": "selection"
+    },
+    {
+      "axis": "PC-STATIC",
+      "check": "from_tree_scope",
+      "expected_fire": true,
+      "family": "ft_pos_2",
+      "files": [
+        "from_tree_pos_state.gd.txt"
+      ],
+      "id": "from_tree_pos_02",
+      "rels": {
+        "from_tree_pos_state.gd.txt": "some_state.gd"
+      },
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "architecture_autoloads",
+      "expected_fire": false,
+      "family": "al_clean_0",
+      "files": [
+        "autoload_clean_fake.gd.txt"
+      ],
+      "id": "autoload_clean_00",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "architecture_autoloads",
+      "expected_fire": false,
+      "family": "al_clean_1",
+      "files": [
+        "autoload_clean_string.gd.txt"
+      ],
+      "id": "autoload_clean_01",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "architecture_autoloads",
+      "expected_fire": false,
+      "family": "al_clean_2",
+      "files": [
+        "autoload_clean_comment.gd.txt"
+      ],
+      "id": "autoload_clean_02",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "architecture_autoloads",
+      "expected_fire": true,
+      "family": "al_pos_0",
+      "files": [
+        "autoload_pos_manager.gd.txt"
+      ],
+      "id": "autoload_pos_00",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "architecture_autoloads",
+      "expected_fire": true,
+      "family": "al_pos_1",
+      "files": [
+        "autoload_pos_sound.gd.txt"
+      ],
+      "id": "autoload_pos_01",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "architecture_autoloads",
+      "expected_fire": true,
+      "family": "al_pos_2",
+      "files": [
+        "autoload_pos_dlog.gd.txt"
+      ],
+      "id": "autoload_pos_02",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "game_config_references",
+      "expected_fire": false,
+      "family": "gc_clean_0",
+      "files": [
+        "gc_clean_persistence.gd.txt"
+      ],
+      "id": "gameconfig_clean_00",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "game_config_references",
+      "expected_fire": false,
+      "family": "gc_clean_1",
+      "files": [
+        "gc_clean_string.gd.txt"
+      ],
+      "id": "gameconfig_clean_01",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "game_config_references",
+      "expected_fire": false,
+      "family": "gc_clean_2",
+      "files": [
+        "gc_clean_comment.gd.txt"
+      ],
+      "id": "gameconfig_clean_02",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "game_config_references",
+      "expected_fire": true,
+      "family": "gc_pos_0",
+      "files": [
+        "gc_pos_ref.gd.txt"
+      ],
+      "id": "gameconfig_pos_00",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "game_config_references",
+      "expected_fire": true,
+      "family": "gc_pos_1",
+      "files": [
+        "gc_pos_var.gd.txt"
+      ],
+      "id": "gameconfig_pos_01",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "game_config_references",
+      "expected_fire": true,
+      "family": "gc_pos_2",
+      "files": [
+        "gc_pos_call.gd.txt"
+      ],
+      "id": "gameconfig_pos_02",
+      "split": "held_out"
+    }
+  ],
+  "schema_version": 1
+}

@@ -1,0 +1,6 @@
+extends RefCounted
+
+var value_2: int = 0
+
+func go_2(value_2: int) -> int:
+	return value_2

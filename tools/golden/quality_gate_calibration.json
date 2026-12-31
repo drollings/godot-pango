@@ -1,5 +1,5 @@
 {
-  "checker_sha256": "3622a073fbf4571f2825f4c8ec36307335bbe74f3932fd756869435e844cefb2",
+  "checker_sha256": "e64fbd05319f988cf0f03f1efdc5313a8a22166fd071c2e97cb4d9269aae2a52",
   "checks": {
     "architecture_autoloads": {
       "axis": "task_correctness",
@@ -12,8 +12,8 @@
       "known_bad_detected": true,
       "precision": 1.0,
       "recall": 1.0,
-      "tn": 2,
-      "tp": 1
+      "tn": 5,
+      "tp": 4
     },
     "architecture_missing_references": {
       "axis": "task_correctness",
@@ -54,8 +54,8 @@
       "known_bad_detected": true,
       "precision": 1.0,
       "recall": 1.0,
-      "tn": 1,
-      "tp": 1
+      "tn": 4,
+      "tp": 5
     },
     "boot_log": {
       "axis": "task_correctness",
@@ -82,8 +82,8 @@
       "known_bad_detected": true,
       "precision": 1.0,
       "recall": 1.0,
-      "tn": 2,
-      "tp": 1
+      "tn": 13,
+      "tp": 9
     },
     "config_safety": {
       "axis": "task_correctness",
@@ -110,8 +110,8 @@
       "known_bad_detected": true,
       "precision": 1.0,
       "recall": 1.0,
-      "tn": 2,
-      "tp": 1
+      "tn": 23,
+      "tp": 58
     },
     "dynamic_access": {
       "axis": "producer_confidence",
@@ -124,8 +124,8 @@
       "known_bad_detected": true,
       "precision": 1.0,
       "recall": 1.0,
-      "tn": 2,
-      "tp": 1
+      "tn": 10,
+      "tp": 11
     },
     "file_length": {
       "axis": "producer_confidence",
@@ -138,8 +138,22 @@
       "known_bad_detected": true,
       "precision": 1.0,
       "recall": 1.0,
+      "tn": 12,
+      "tp": 9
+    },
+    "from_tree_scope": {
+      "axis": "producer_confidence",
+      "blocking": true,
+      "calibrated_blocking_ok": true,
+      "controls_clean": true,
+      "false_positive_rate": 0.0,
+      "fn": 0,
+      "fp": 0,
+      "known_bad_detected": true,
+      "precision": 1.0,
+      "recall": 1.0,
       "tn": 2,
-      "tp": 1
+      "tp": 3
     },
     "function_length": {
       "axis": "producer_confidence",
@@ -152,8 +166,22 @@
       "known_bad_detected": true,
       "precision": 1.0,
       "recall": 1.0,
-      "tn": 2,
-      "tp": 1
+      "tn": 12,
+      "tp": 9
+    },
+    "game_config_references": {
+      "axis": "task_correctness",
+      "blocking": true,
+      "calibrated_blocking_ok": true,
+      "controls_clean": true,
+      "false_positive_rate": 0.0,
+      "fn": 0,
+      "fp": 0,
+      "known_bad_detected": true,
+      "precision": 1.0,
+      "recall": 1.0,
+      "tn": 3,
+      "tp": 3
     },
     "layout_safety": {
       "axis": "task_correctness",
@@ -296,12 +324,651 @@
       "expected_fire": false,
       "fired": false,
       "name": "control_fixture:valid_layout"
+    },
+    {
+      "check": "file_length",
+      "expected_fire": false,
+      "family": "file_len_clean_0",
+      "fired": false,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:file_length_clean_00",
+      "split": "held_out"
+    },
+    {
+      "check": "file_length",
+      "expected_fire": false,
+      "family": "file_len_clean_0",
+      "fired": false,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:file_length_clean_01",
+      "split": "held_out"
+    },
+    {
+      "check": "file_length",
+      "expected_fire": false,
+      "family": "file_len_clean_0",
+      "fired": false,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:file_length_clean_02",
+      "split": "held_out"
+    },
+    {
+      "check": "file_length",
+      "expected_fire": false,
+      "family": "file_len_clean_1",
+      "fired": false,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:file_length_clean_03",
+      "split": "held_out"
+    },
+    {
+      "check": "file_length",
+      "expected_fire": false,
+      "family": "file_len_clean_1",
+      "fired": false,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:file_length_clean_04",
+      "split": "held_out"
+    },
+    {
+      "check": "file_length",
+      "expected_fire": false,
+      "family": "file_len_clean_1",
+      "fired": false,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:file_length_clean_05",
+      "split": "held_out"
+    },
+    {
+      "check": "file_length",
+      "expected_fire": false,
+      "family": "file_len_clean_2",
+      "fired": false,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:file_length_clean_06",
+      "split": "selection"
+    },
+    {
+      "check": "file_length",
+      "expected_fire": false,
+      "family": "file_len_clean_2",
+      "fired": false,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:file_length_clean_07",
+      "split": "selection"
+    },
+    {
+      "check": "file_length",
+      "expected_fire": false,
+      "family": "file_len_clean_2",
+      "fired": false,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:file_length_clean_08",
+      "split": "selection"
+    },
+    {
+      "check": "file_length",
+      "expected_fire": false,
+      "family": "file_len_clean_3",
+      "fired": false,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:file_length_clean_09",
+      "split": "held_out"
+    },
+    {
+      "check": "function_length",
+      "expected_fire": false,
+      "family": "func_len_clean_0",
+      "fired": false,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:function_length_clean_00",
+      "split": "selection"
+    },
+    {
+      "check": "function_length",
+      "expected_fire": false,
+      "family": "func_len_clean_0",
+      "fired": false,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:function_length_clean_01",
+      "split": "selection"
+    },
+    {
+      "check": "function_length",
+      "expected_fire": false,
+      "family": "func_len_clean_0",
+      "fired": false,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:function_length_clean_02",
+      "split": "selection"
+    },
+    {
+      "check": "function_length",
+      "expected_fire": false,
+      "family": "func_len_clean_1",
+      "fired": false,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:function_length_clean_03",
+      "split": "selection"
+    },
+    {
+      "check": "function_length",
+      "expected_fire": false,
+      "family": "func_len_clean_1",
+      "fired": false,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:function_length_clean_04",
+      "split": "selection"
+    },
+    {
+      "check": "function_length",
+      "expected_fire": false,
+      "family": "func_len_clean_1",
+      "fired": false,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:function_length_clean_05",
+      "split": "selection"
+    },
+    {
+      "check": "function_length",
+      "expected_fire": false,
+      "family": "func_len_clean_2",
+      "fired": false,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:function_length_clean_06",
+      "split": "held_out"
+    },
+    {
+      "check": "function_length",
+      "expected_fire": false,
+      "family": "func_len_clean_2",
+      "fired": false,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:function_length_clean_07",
+      "split": "held_out"
+    },
+    {
+      "check": "function_length",
+      "expected_fire": false,
+      "family": "func_len_clean_2",
+      "fired": false,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:function_length_clean_08",
+      "split": "held_out"
+    },
+    {
+      "check": "function_length",
+      "expected_fire": false,
+      "family": "func_len_clean_3",
+      "fired": false,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:function_length_clean_09",
+      "split": "selection"
+    },
+    {
+      "check": "complexity",
+      "expected_fire": false,
+      "family": "cc_clean_0",
+      "fired": false,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:complexity_clean_00",
+      "split": "held_out"
+    },
+    {
+      "check": "complexity",
+      "expected_fire": false,
+      "family": "cc_clean_0",
+      "fired": false,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:complexity_clean_01",
+      "split": "held_out"
+    },
+    {
+      "check": "complexity",
+      "expected_fire": false,
+      "family": "cc_clean_0",
+      "fired": false,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:complexity_clean_02",
+      "split": "held_out"
+    },
+    {
+      "check": "complexity",
+      "expected_fire": false,
+      "family": "cc_clean_1",
+      "fired": false,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:complexity_clean_03",
+      "split": "selection"
+    },
+    {
+      "check": "complexity",
+      "expected_fire": false,
+      "family": "cc_clean_1",
+      "fired": false,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:complexity_clean_04",
+      "split": "selection"
+    },
+    {
+      "check": "complexity",
+      "expected_fire": false,
+      "family": "cc_clean_1",
+      "fired": false,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:complexity_clean_05",
+      "split": "selection"
+    },
+    {
+      "check": "complexity",
+      "expected_fire": false,
+      "family": "cc_clean_2",
+      "fired": false,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:complexity_clean_06",
+      "split": "held_out"
+    },
+    {
+      "check": "complexity",
+      "expected_fire": false,
+      "family": "cc_clean_2",
+      "fired": false,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:complexity_clean_07",
+      "split": "held_out"
+    },
+    {
+      "check": "complexity",
+      "expected_fire": false,
+      "family": "cc_clean_2",
+      "fired": false,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:complexity_clean_08",
+      "split": "held_out"
+    },
+    {
+      "check": "complexity",
+      "expected_fire": false,
+      "family": "cc_clean_3",
+      "fired": false,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:complexity_clean_09",
+      "split": "held_out"
+    },
+    {
+      "check": "complexity",
+      "expected_fire": false,
+      "family": "cc_clean_guards",
+      "fired": false,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:complexity_clean_guards",
+      "split": "selection"
+    },
+    {
+      "check": "duplication",
+      "expected_fire": false,
+      "family": "dup_clean_0",
+      "fired": false,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:duplication_clean_00",
+      "split": "held_out"
+    },
+    {
+      "check": "duplication",
+      "expected_fire": false,
+      "family": "dup_clean_0",
+      "fired": false,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:duplication_clean_01",
+      "split": "held_out"
+    },
+    {
+      "check": "duplication",
+      "expected_fire": false,
+      "family": "dup_clean_0",
+      "fired": false,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:duplication_clean_02",
+      "split": "held_out"
+    },
+    {
+      "check": "duplication",
+      "expected_fire": false,
+      "family": "dup_clean_1",
+      "fired": false,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:duplication_clean_03",
+      "split": "selection"
+    },
+    {
+      "check": "duplication",
+      "expected_fire": false,
+      "family": "dup_clean_1",
+      "fired": false,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:duplication_clean_04",
+      "split": "selection"
+    },
+    {
+      "check": "duplication",
+      "expected_fire": false,
+      "family": "dup_clean_1",
+      "fired": false,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:duplication_clean_05",
+      "split": "selection"
+    },
+    {
+      "check": "duplication",
+      "expected_fire": false,
+      "family": "dup_clean_2",
+      "fired": false,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:duplication_clean_06",
+      "split": "held_out"
+    },
+    {
+      "check": "duplication",
+      "expected_fire": false,
+      "family": "dup_clean_2",
+      "fired": false,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:duplication_clean_07",
+      "split": "held_out"
+    },
+    {
+      "check": "duplication",
+      "expected_fire": false,
+      "family": "dup_clean_self_0",
+      "fired": false,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:duplication_clean_self_00",
+      "split": "selection"
+    },
+    {
+      "check": "duplication",
+      "expected_fire": false,
+      "family": "dup_clean_self_1",
+      "fired": false,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:duplication_clean_self_01",
+      "split": "selection"
+    },
+    {
+      "check": "duplication",
+      "expected_fire": false,
+      "family": "dup_clean_self_2",
+      "fired": false,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:duplication_clean_self_02",
+      "split": "held_out"
+    },
+    {
+      "check": "duplication",
+      "expected_fire": false,
+      "family": "dup_clean_factory_0",
+      "fired": false,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:duplication_clean_factory_00",
+      "split": "selection"
+    },
+    {
+      "check": "duplication",
+      "expected_fire": false,
+      "family": "dup_clean_factory_1",
+      "fired": false,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:duplication_clean_factory_01",
+      "split": "held_out"
+    },
+    {
+      "check": "duplication",
+      "expected_fire": false,
+      "family": "dup_clean_factory_2",
+      "fired": false,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:duplication_clean_factory_02",
+      "split": "selection"
+    },
+    {
+      "check": "duplication",
+      "expected_fire": false,
+      "family": "dup_allow_clean",
+      "fired": false,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:duplication_allowlisted_clean",
+      "split": "selection"
+    },
+    {
+      "check": "duplication",
+      "expected_fire": false,
+      "family": "dup_clean_property_0",
+      "fired": false,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:duplication_clean_property_00",
+      "split": "selection"
+    },
+    {
+      "check": "duplication",
+      "expected_fire": false,
+      "family": "dup_clean_property_1",
+      "fired": false,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:duplication_clean_property_01",
+      "split": "held_out"
+    },
+    {
+      "check": "duplication",
+      "expected_fire": false,
+      "family": "dup_clean_signals_0",
+      "fired": false,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:duplication_clean_signals_00",
+      "split": "held_out"
+    },
+    {
+      "check": "duplication",
+      "expected_fire": false,
+      "family": "dup_clean_signals_1",
+      "fired": false,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:duplication_clean_signals_01",
+      "split": "held_out"
+    },
+    {
+      "check": "duplication",
+      "expected_fire": false,
+      "family": "dup_clean_forward_0",
+      "fired": false,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:duplication_clean_forward_00",
+      "split": "held_out"
+    },
+    {
+      "check": "duplication",
+      "expected_fire": false,
+      "family": "dup_clean_forward_1",
+      "fired": false,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:duplication_clean_forward_01",
+      "split": "held_out"
+    },
+    {
+      "check": "dynamic_access",
+      "expected_fire": false,
+      "family": "dyn_clean_0",
+      "fired": false,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:dynamic_clean_00",
+      "split": "selection"
+    },
+    {
+      "check": "dynamic_access",
+      "expected_fire": false,
+      "family": "dyn_clean_1",
+      "fired": false,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:dynamic_clean_01",
+      "split": "held_out"
+    },
+    {
+      "check": "dynamic_access",
+      "expected_fire": false,
+      "family": "dyn_clean_2",
+      "fired": false,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:dynamic_clean_02",
+      "split": "held_out"
+    },
+    {
+      "check": "dynamic_access",
+      "expected_fire": false,
+      "family": "dyn_clean_3",
+      "fired": false,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:dynamic_clean_03",
+      "split": "held_out"
+    },
+    {
+      "check": "dynamic_access",
+      "expected_fire": false,
+      "family": "dyn_clean_typed_0",
+      "fired": false,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:dynamic_clean_typed_00",
+      "split": "held_out"
+    },
+    {
+      "check": "dynamic_access",
+      "expected_fire": false,
+      "family": "dyn_clean_typed_1",
+      "fired": false,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:dynamic_clean_typed_01",
+      "split": "held_out"
+    },
+    {
+      "check": "dynamic_access",
+      "expected_fire": false,
+      "family": "dyn_clean_typed_2",
+      "fired": false,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:dynamic_clean_typed_02",
+      "split": "held_out"
+    },
+    {
+      "check": "dynamic_access",
+      "expected_fire": false,
+      "family": "dyn_clean_typed_3",
+      "fired": false,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:dynamic_clean_typed_03",
+      "split": "held_out"
+    },
+    {
+      "check": "architecture_untyped_board",
+      "expected_fire": false,
+      "family": "ub_clean_0",
+      "fired": false,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:untyped_board_clean_00",
+      "split": "selection"
+    },
+    {
+      "check": "architecture_untyped_board",
+      "expected_fire": false,
+      "family": "ub_clean_1",
+      "fired": false,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:untyped_board_clean_01",
+      "split": "selection"
+    },
+    {
+      "check": "architecture_untyped_board",
+      "expected_fire": false,
+      "family": "ub_clean_2",
+      "fired": false,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:untyped_board_clean_02",
+      "split": "selection"
+    },
+    {
+      "check": "from_tree_scope",
+      "expected_fire": false,
+      "family": "ft_clean_allowed",
+      "fired": false,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:from_tree_clean_allowed",
+      "split": "selection"
+    },
+    {
+      "check": "from_tree_scope",
+      "expected_fire": false,
+      "family": "ft_clean_services",
+      "fired": false,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:from_tree_clean_get_services",
+      "split": "held_out"
+    },
+    {
+      "check": "architecture_autoloads",
+      "expected_fire": false,
+      "family": "al_clean_0",
+      "fired": false,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:autoload_clean_00",
+      "split": "selection"
+    },
+    {
+      "check": "architecture_autoloads",
+      "expected_fire": false,
+      "family": "al_clean_1",
+      "fired": false,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:autoload_clean_01",
+      "split": "held_out"
+    },
+    {
+      "check": "architecture_autoloads",
+      "expected_fire": false,
+      "family": "al_clean_2",
+      "fired": false,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:autoload_clean_02",
+      "split": "selection"
+    },
+    {
+      "check": "game_config_references",
+      "expected_fire": false,
+      "family": "gc_clean_0",
+      "fired": false,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:gameconfig_clean_00",
+      "split": "selection"
+    },
+    {
+      "check": "game_config_references",
+      "expected_fire": false,
+      "family": "gc_clean_1",
+      "fired": false,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:gameconfig_clean_01",
+      "split": "selection"
+    },
+    {
+      "check": "game_config_references",
+      "expected_fire": false,
+      "family": "gc_clean_2",
+      "fired": false,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:gameconfig_clean_02",
+      "split": "held_out"
     }
   ],
   "corpus": {
-    "controls": 21,
+    "controls": 92,
     "controls_all_clean": true,
-    "known_bad": 12,
+    "known_bad": 116,
     "known_bad_all_detected": true
   },
   "gameplay_calibration": {
@@ -309,9 +976,130 @@
     "chew_recall": 1.0,
     "control_group_ok": true,
     "exists": true,
+    "gameplay_input_hashes_ok": true,
+    "gameplay_verify_subprocess_ok": true,
     "must_not_fire_control_ok": true,
     "ok": true,
     "path": "tools/golden/calibration_report.json"
+  },
+  "heldout_metrics": {
+    "architecture_autoloads": {
+      "axis": "TC-EXACT-CONTRACT",
+      "blocking": false,
+      "controls_clean": true,
+      "false_positive_rate": 0.0,
+      "fn": 0,
+      "fp": 0,
+      "known_bad_detected": true,
+      "precision": 1.0,
+      "recall": 1.0,
+      "tn": 1,
+      "tp": 2
+    },
+    "architecture_untyped_board": {
+      "axis": "PC-STATIC",
+      "blocking": false,
+      "controls_clean": true,
+      "false_positive_rate": 0.0,
+      "fn": 0,
+      "fp": 0,
+      "known_bad_detected": true,
+      "precision": 1.0,
+      "recall": 1.0,
+      "tn": 0,
+      "tp": 3
+    },
+    "complexity": {
+      "axis": "PC-STATIC",
+      "blocking": false,
+      "controls_clean": true,
+      "false_positive_rate": 0.0,
+      "fn": 0,
+      "fp": 0,
+      "known_bad_detected": true,
+      "precision": 1.0,
+      "recall": 1.0,
+      "tn": 7,
+      "tp": 2
+    },
+    "duplication": {
+      "axis": "PC-STATIC",
+      "blocking": false,
+      "controls_clean": true,
+      "false_positive_rate": 0.0,
+      "fn": 0,
+      "fp": 0,
+      "known_bad_detected": true,
+      "precision": 1.0,
+      "recall": 1.0,
+      "tn": 12,
+      "tp": 27
+    },
+    "dynamic_access": {
+      "axis": "PC-STATIC",
+      "blocking": false,
+      "controls_clean": true,
+      "false_positive_rate": 0.0,
+      "fn": 0,
+      "fp": 0,
+      "known_bad_detected": true,
+      "precision": 1.0,
+      "recall": 1.0,
+      "tn": 7,
+      "tp": 2
+    },
+    "file_length": {
+      "axis": "PC-STATIC",
+      "blocking": false,
+      "controls_clean": true,
+      "false_positive_rate": 0.0,
+      "fn": 0,
+      "fp": 0,
+      "known_bad_detected": true,
+      "precision": 1.0,
+      "recall": 1.0,
+      "tn": 7,
+      "tp": 3
+    },
+    "from_tree_scope": {
+      "axis": "PC-STATIC",
+      "blocking": false,
+      "controls_clean": true,
+      "false_positive_rate": 0.0,
+      "fn": 0,
+      "fp": 0,
+      "known_bad_detected": true,
+      "precision": 1.0,
+      "recall": 1.0,
+      "tn": 1,
+      "tp": 1
+    },
+    "function_length": {
+      "axis": "PC-STATIC",
+      "blocking": false,
+      "controls_clean": true,
+      "false_positive_rate": 0.0,
+      "fn": 0,
+      "fp": 0,
+      "known_bad_detected": true,
+      "precision": 1.0,
+      "recall": 1.0,
+      "tn": 3,
+      "tp": 6
+    },
+    "game_config_references": {
+      "axis": "TC-EXACT-CONTRACT",
+      "blocking": false,
+      "controls_clean": true,
+      "false_positive_rate": 0.0,
+      "fn": 0,
+      "fp": 0,
+      "known_bad_detected": true,
+      "precision": 1.0,
+      "recall": 1.0,
+      "tn": 1,
+      "tp": 2
+    }
   },
   "known_bad_cases": [
     {
@@ -397,19 +1185,955 @@
       "fired": true,
       "fixture": "generated:missing_uid.gd",
       "name": "known_bad:missing_uid_sidecar"
+    },
+    {
+      "check": "file_length",
+      "expected_fire": true,
+      "family": "file_len_pos_0",
+      "fired": true,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:file_length_pos_00",
+      "split": "selection"
+    },
+    {
+      "check": "file_length",
+      "expected_fire": true,
+      "family": "file_len_pos_0",
+      "fired": true,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:file_length_pos_01",
+      "split": "selection"
+    },
+    {
+      "check": "file_length",
+      "expected_fire": true,
+      "family": "file_len_pos_0",
+      "fired": true,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:file_length_pos_02",
+      "split": "selection"
+    },
+    {
+      "check": "file_length",
+      "expected_fire": true,
+      "family": "file_len_pos_1",
+      "fired": true,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:file_length_pos_03",
+      "split": "held_out"
+    },
+    {
+      "check": "file_length",
+      "expected_fire": true,
+      "family": "file_len_pos_1",
+      "fired": true,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:file_length_pos_04",
+      "split": "held_out"
+    },
+    {
+      "check": "file_length",
+      "expected_fire": true,
+      "family": "file_len_pos_1",
+      "fired": true,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:file_length_pos_05",
+      "split": "held_out"
+    },
+    {
+      "check": "file_length",
+      "expected_fire": true,
+      "family": "file_len_pos_2",
+      "fired": true,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:file_length_pos_06",
+      "split": "selection"
+    },
+    {
+      "check": "file_length",
+      "expected_fire": true,
+      "family": "file_len_pos_2",
+      "fired": true,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:file_length_pos_07",
+      "split": "selection"
+    },
+    {
+      "check": "function_length",
+      "expected_fire": true,
+      "family": "func_len_pos_0",
+      "fired": true,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:function_length_pos_00",
+      "split": "held_out"
+    },
+    {
+      "check": "function_length",
+      "expected_fire": true,
+      "family": "func_len_pos_0",
+      "fired": true,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:function_length_pos_01",
+      "split": "held_out"
+    },
+    {
+      "check": "function_length",
+      "expected_fire": true,
+      "family": "func_len_pos_0",
+      "fired": true,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:function_length_pos_02",
+      "split": "held_out"
+    },
+    {
+      "check": "function_length",
+      "expected_fire": true,
+      "family": "func_len_pos_1",
+      "fired": true,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:function_length_pos_03",
+      "split": "held_out"
+    },
+    {
+      "check": "function_length",
+      "expected_fire": true,
+      "family": "func_len_pos_1",
+      "fired": true,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:function_length_pos_04",
+      "split": "held_out"
+    },
+    {
+      "check": "function_length",
+      "expected_fire": true,
+      "family": "func_len_pos_1",
+      "fired": true,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:function_length_pos_05",
+      "split": "held_out"
+    },
+    {
+      "check": "function_length",
+      "expected_fire": true,
+      "family": "func_len_pos_2",
+      "fired": true,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:function_length_pos_06",
+      "split": "selection"
+    },
+    {
+      "check": "function_length",
+      "expected_fire": true,
+      "family": "func_len_pos_2",
+      "fired": true,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:function_length_pos_07",
+      "split": "selection"
+    },
+    {
+      "check": "complexity",
+      "expected_fire": true,
+      "family": "cc_pos_0",
+      "fired": true,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:complexity_pos_00",
+      "split": "selection"
+    },
+    {
+      "check": "complexity",
+      "expected_fire": true,
+      "family": "cc_pos_0",
+      "fired": true,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:complexity_pos_01",
+      "split": "selection"
+    },
+    {
+      "check": "complexity",
+      "expected_fire": true,
+      "family": "cc_pos_0",
+      "fired": true,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:complexity_pos_02",
+      "split": "selection"
+    },
+    {
+      "check": "complexity",
+      "expected_fire": true,
+      "family": "cc_pos_1",
+      "fired": true,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:complexity_pos_03",
+      "split": "selection"
+    },
+    {
+      "check": "complexity",
+      "expected_fire": true,
+      "family": "cc_pos_1",
+      "fired": true,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:complexity_pos_04",
+      "split": "selection"
+    },
+    {
+      "check": "complexity",
+      "expected_fire": true,
+      "family": "cc_pos_1",
+      "fired": true,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:complexity_pos_05",
+      "split": "selection"
+    },
+    {
+      "check": "complexity",
+      "expected_fire": true,
+      "family": "cc_pos_2",
+      "fired": true,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:complexity_pos_06",
+      "split": "held_out"
+    },
+    {
+      "check": "complexity",
+      "expected_fire": true,
+      "family": "cc_pos_2",
+      "fired": true,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:complexity_pos_07",
+      "split": "held_out"
+    },
+    {
+      "check": "duplication",
+      "expected_fire": true,
+      "family": "dup_pos_L8_0",
+      "fired": true,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:duplication_pos_00",
+      "split": "selection"
+    },
+    {
+      "check": "duplication",
+      "expected_fire": true,
+      "family": "dup_pos_L8_0",
+      "fired": true,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:duplication_pos_01",
+      "split": "selection"
+    },
+    {
+      "check": "duplication",
+      "expected_fire": true,
+      "family": "dup_pos_L8_0",
+      "fired": true,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:duplication_pos_02",
+      "split": "selection"
+    },
+    {
+      "check": "duplication",
+      "expected_fire": true,
+      "family": "dup_pos_L8_1",
+      "fired": true,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:duplication_pos_03",
+      "split": "selection"
+    },
+    {
+      "check": "duplication",
+      "expected_fire": true,
+      "family": "dup_pos_L8_1",
+      "fired": true,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:duplication_pos_04",
+      "split": "selection"
+    },
+    {
+      "check": "duplication",
+      "expected_fire": true,
+      "family": "dup_pos_L8_1",
+      "fired": true,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:duplication_pos_05",
+      "split": "selection"
+    },
+    {
+      "check": "duplication",
+      "expected_fire": true,
+      "family": "dup_pos_L8_2",
+      "fired": true,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:duplication_pos_06",
+      "split": "held_out"
+    },
+    {
+      "check": "duplication",
+      "expected_fire": true,
+      "family": "dup_pos_L8_2",
+      "fired": true,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:duplication_pos_07",
+      "split": "held_out"
+    },
+    {
+      "check": "duplication",
+      "expected_fire": true,
+      "family": "dup_pos_L8_2",
+      "fired": true,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:duplication_pos_08",
+      "split": "held_out"
+    },
+    {
+      "check": "duplication",
+      "expected_fire": true,
+      "family": "dup_pos_L8_3",
+      "fired": true,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:duplication_pos_09",
+      "split": "held_out"
+    },
+    {
+      "check": "duplication",
+      "expected_fire": true,
+      "family": "dup_pos_L12_3",
+      "fired": true,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:duplication_pos_10",
+      "split": "selection"
+    },
+    {
+      "check": "duplication",
+      "expected_fire": true,
+      "family": "dup_pos_L12_3",
+      "fired": true,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:duplication_pos_11",
+      "split": "selection"
+    },
+    {
+      "check": "duplication",
+      "expected_fire": true,
+      "family": "dup_pos_L12_4",
+      "fired": true,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:duplication_pos_12",
+      "split": "held_out"
+    },
+    {
+      "check": "duplication",
+      "expected_fire": true,
+      "family": "dup_pos_L12_4",
+      "fired": true,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:duplication_pos_13",
+      "split": "held_out"
+    },
+    {
+      "check": "duplication",
+      "expected_fire": true,
+      "family": "dup_pos_L12_4",
+      "fired": true,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:duplication_pos_14",
+      "split": "held_out"
+    },
+    {
+      "check": "duplication",
+      "expected_fire": true,
+      "family": "dup_pos_L12_5",
+      "fired": true,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:duplication_pos_15",
+      "split": "selection"
+    },
+    {
+      "check": "duplication",
+      "expected_fire": true,
+      "family": "dup_pos_L12_5",
+      "fired": true,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:duplication_pos_16",
+      "split": "selection"
+    },
+    {
+      "check": "duplication",
+      "expected_fire": true,
+      "family": "dup_pos_L12_5",
+      "fired": true,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:duplication_pos_17",
+      "split": "selection"
+    },
+    {
+      "check": "duplication",
+      "expected_fire": true,
+      "family": "dup_pos_L12_6",
+      "fired": true,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:duplication_pos_18",
+      "split": "held_out"
+    },
+    {
+      "check": "duplication",
+      "expected_fire": true,
+      "family": "dup_pos_L12_6",
+      "fired": true,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:duplication_pos_19",
+      "split": "held_out"
+    },
+    {
+      "check": "duplication",
+      "expected_fire": true,
+      "family": "dup_pos_L10var_6",
+      "fired": true,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:duplication_pos_20",
+      "split": "selection"
+    },
+    {
+      "check": "duplication",
+      "expected_fire": true,
+      "family": "dup_pos_L10var_7",
+      "fired": true,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:duplication_pos_21",
+      "split": "selection"
+    },
+    {
+      "check": "duplication",
+      "expected_fire": true,
+      "family": "dup_pos_L10var_7",
+      "fired": true,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:duplication_pos_22",
+      "split": "selection"
+    },
+    {
+      "check": "duplication",
+      "expected_fire": true,
+      "family": "dup_pos_L10var_7",
+      "fired": true,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:duplication_pos_23",
+      "split": "selection"
+    },
+    {
+      "check": "duplication",
+      "expected_fire": true,
+      "family": "dup_pos_L10var_8",
+      "fired": true,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:duplication_pos_24",
+      "split": "selection"
+    },
+    {
+      "check": "duplication",
+      "expected_fire": true,
+      "family": "dup_pos_L10var_8",
+      "fired": true,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:duplication_pos_25",
+      "split": "selection"
+    },
+    {
+      "check": "duplication",
+      "expected_fire": true,
+      "family": "dup_pos_L10var_8",
+      "fired": true,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:duplication_pos_26",
+      "split": "selection"
+    },
+    {
+      "check": "duplication",
+      "expected_fire": true,
+      "family": "dup_pos_L10var_9",
+      "fired": true,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:duplication_pos_27",
+      "split": "held_out"
+    },
+    {
+      "check": "duplication",
+      "expected_fire": true,
+      "family": "dup_pos_L9var_9",
+      "fired": true,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:duplication_pos_28",
+      "split": "held_out"
+    },
+    {
+      "check": "duplication",
+      "expected_fire": true,
+      "family": "dup_pos_L9var_9",
+      "fired": true,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:duplication_pos_29",
+      "split": "held_out"
+    },
+    {
+      "check": "duplication",
+      "expected_fire": true,
+      "family": "dup_pos_L9var_10",
+      "fired": true,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:duplication_pos_30",
+      "split": "held_out"
+    },
+    {
+      "check": "duplication",
+      "expected_fire": true,
+      "family": "dup_pos_L9var_10",
+      "fired": true,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:duplication_pos_31",
+      "split": "held_out"
+    },
+    {
+      "check": "duplication",
+      "expected_fire": true,
+      "family": "dup_pos_L9var_10",
+      "fired": true,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:duplication_pos_32",
+      "split": "held_out"
+    },
+    {
+      "check": "duplication",
+      "expected_fire": true,
+      "family": "dup_pos_L9var_11",
+      "fired": true,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:duplication_pos_33",
+      "split": "held_out"
+    },
+    {
+      "check": "duplication",
+      "expected_fire": true,
+      "family": "dup_pos_L9var_11",
+      "fired": true,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:duplication_pos_34",
+      "split": "held_out"
+    },
+    {
+      "check": "duplication",
+      "expected_fire": true,
+      "family": "dup_pos_L9var_11",
+      "fired": true,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:duplication_pos_35",
+      "split": "held_out"
+    },
+    {
+      "check": "duplication",
+      "expected_fire": true,
+      "family": "dup_pos_same_0",
+      "fired": true,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:duplication_pos_same_00",
+      "split": "held_out"
+    },
+    {
+      "check": "duplication",
+      "expected_fire": true,
+      "family": "dup_pos_same_0",
+      "fired": true,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:duplication_pos_same_01",
+      "split": "held_out"
+    },
+    {
+      "check": "duplication",
+      "expected_fire": true,
+      "family": "dup_pos_same_0",
+      "fired": true,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:duplication_pos_same_02",
+      "split": "held_out"
+    },
+    {
+      "check": "duplication",
+      "expected_fire": true,
+      "family": "dup_pos_same_1",
+      "fired": true,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:duplication_pos_same_03",
+      "split": "held_out"
+    },
+    {
+      "check": "duplication",
+      "expected_fire": true,
+      "family": "dup_pos_same_1",
+      "fired": true,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:duplication_pos_same_04",
+      "split": "held_out"
+    },
+    {
+      "check": "duplication",
+      "expected_fire": true,
+      "family": "dup_pos_same_1",
+      "fired": true,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:duplication_pos_same_05",
+      "split": "held_out"
+    },
+    {
+      "check": "duplication",
+      "expected_fire": true,
+      "family": "dup_pos_same_2",
+      "fired": true,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:duplication_pos_same_06",
+      "split": "selection"
+    },
+    {
+      "check": "duplication",
+      "expected_fire": true,
+      "family": "dup_pos_same_2",
+      "fired": true,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:duplication_pos_same_07",
+      "split": "selection"
+    },
+    {
+      "check": "duplication",
+      "expected_fire": true,
+      "family": "dup_pos_same_2",
+      "fired": true,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:duplication_pos_same_08",
+      "split": "selection"
+    },
+    {
+      "check": "duplication",
+      "expected_fire": true,
+      "family": "dup_pos_same_3",
+      "fired": true,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:duplication_pos_same_09",
+      "split": "held_out"
+    },
+    {
+      "check": "duplication",
+      "expected_fire": true,
+      "family": "dup_pos_same_3",
+      "fired": true,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:duplication_pos_same_10",
+      "split": "held_out"
+    },
+    {
+      "check": "duplication",
+      "expected_fire": true,
+      "family": "dup_pos_same_3",
+      "fired": true,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:duplication_pos_same_11",
+      "split": "held_out"
+    },
+    {
+      "check": "duplication",
+      "expected_fire": true,
+      "family": "dup_pos_same_4",
+      "fired": true,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:duplication_pos_same_12",
+      "split": "selection"
+    },
+    {
+      "check": "duplication",
+      "expected_fire": true,
+      "family": "dup_pos_same_4",
+      "fired": true,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:duplication_pos_same_13",
+      "split": "selection"
+    },
+    {
+      "check": "duplication",
+      "expected_fire": true,
+      "family": "dup_pos_same_4",
+      "fired": true,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:duplication_pos_same_14",
+      "split": "selection"
+    },
+    {
+      "check": "duplication",
+      "expected_fire": true,
+      "family": "dup_pos_same_5",
+      "fired": true,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:duplication_pos_same_15",
+      "split": "selection"
+    },
+    {
+      "check": "duplication",
+      "expected_fire": true,
+      "family": "dup_pos_same_5",
+      "fired": true,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:duplication_pos_same_16",
+      "split": "selection"
+    },
+    {
+      "check": "duplication",
+      "expected_fire": true,
+      "family": "dup_pos_same_5",
+      "fired": true,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:duplication_pos_same_17",
+      "split": "selection"
+    },
+    {
+      "check": "duplication",
+      "expected_fire": true,
+      "family": "dup_pos_same_6",
+      "fired": true,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:duplication_pos_same_18",
+      "split": "selection"
+    },
+    {
+      "check": "duplication",
+      "expected_fire": true,
+      "family": "dup_pos_same_6",
+      "fired": true,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:duplication_pos_same_19",
+      "split": "selection"
+    },
+    {
+      "check": "duplication",
+      "expected_fire": true,
+      "family": "dup_allow_rogue",
+      "fired": true,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:duplication_allowlisted_rogue_pos",
+      "split": "selection"
+    },
+    {
+      "check": "dynamic_access",
+      "expected_fire": true,
+      "family": "dyn_pos_0",
+      "fired": true,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:dynamic_pos_00",
+      "split": "selection"
+    },
+    {
+      "check": "dynamic_access",
+      "expected_fire": true,
+      "family": "dyn_pos_1",
+      "fired": true,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:dynamic_pos_01",
+      "split": "selection"
+    },
+    {
+      "check": "dynamic_access",
+      "expected_fire": true,
+      "family": "dyn_pos_2",
+      "fired": true,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:dynamic_pos_02",
+      "split": "selection"
+    },
+    {
+      "check": "dynamic_access",
+      "expected_fire": true,
+      "family": "dyn_pos_3",
+      "fired": true,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:dynamic_pos_03",
+      "split": "selection"
+    },
+    {
+      "check": "dynamic_access",
+      "expected_fire": true,
+      "family": "dyn_pos_4",
+      "fired": true,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:dynamic_pos_04",
+      "split": "selection"
+    },
+    {
+      "check": "dynamic_access",
+      "expected_fire": true,
+      "family": "dyn_pos_5",
+      "fired": true,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:dynamic_pos_05",
+      "split": "selection"
+    },
+    {
+      "check": "dynamic_access",
+      "expected_fire": true,
+      "family": "dyn_pos_extra_0",
+      "fired": true,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:dynamic_pos_extra_00",
+      "split": "selection"
+    },
+    {
+      "check": "dynamic_access",
+      "expected_fire": true,
+      "family": "dyn_pos_extra_1",
+      "fired": true,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:dynamic_pos_extra_01",
+      "split": "selection"
+    },
+    {
+      "check": "dynamic_access",
+      "expected_fire": true,
+      "family": "dyn_pos_extra_2",
+      "fired": true,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:dynamic_pos_extra_02",
+      "split": "held_out"
+    },
+    {
+      "check": "dynamic_access",
+      "expected_fire": true,
+      "family": "dyn_pos_extra_3",
+      "fired": true,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:dynamic_pos_extra_03",
+      "split": "held_out"
+    },
+    {
+      "check": "architecture_untyped_board",
+      "expected_fire": true,
+      "family": "ub_pos_0",
+      "fired": true,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:untyped_board_pos_00",
+      "split": "held_out"
+    },
+    {
+      "check": "architecture_untyped_board",
+      "expected_fire": true,
+      "family": "ub_pos_1",
+      "fired": true,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:untyped_board_pos_01",
+      "split": "held_out"
+    },
+    {
+      "check": "architecture_untyped_board",
+      "expected_fire": true,
+      "family": "ub_pos_2",
+      "fired": true,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:untyped_board_pos_02",
+      "split": "held_out"
+    },
+    {
+      "check": "architecture_untyped_board",
+      "expected_fire": true,
+      "family": "ub_pos_3",
+      "fired": true,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:untyped_board_pos_03",
+      "split": "selection"
+    },
+    {
+      "check": "from_tree_scope",
+      "expected_fire": true,
+      "family": "ft_pos_0",
+      "fired": true,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:from_tree_pos_00",
+      "split": "selection"
+    },
+    {
+      "check": "from_tree_scope",
+      "expected_fire": true,
+      "family": "ft_pos_1",
+      "fired": true,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:from_tree_pos_01",
+      "split": "selection"
+    },
+    {
+      "check": "from_tree_scope",
+      "expected_fire": true,
+      "family": "ft_pos_2",
+      "fired": true,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:from_tree_pos_02",
+      "split": "held_out"
+    },
+    {
+      "check": "architecture_autoloads",
+      "expected_fire": true,
+      "family": "al_pos_0",
+      "fired": true,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:autoload_pos_00",
+      "split": "held_out"
+    },
+    {
+      "check": "architecture_autoloads",
+      "expected_fire": true,
+      "family": "al_pos_1",
+      "fired": true,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:autoload_pos_01",
+      "split": "held_out"
+    },
+    {
+      "check": "architecture_autoloads",
+      "expected_fire": true,
+      "family": "al_pos_2",
+      "fired": true,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:autoload_pos_02",
+      "split": "selection"
+    },
+    {
+      "check": "game_config_references",
+      "expected_fire": true,
+      "family": "gc_pos_0",
+      "fired": true,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:gameconfig_pos_00",
+      "split": "held_out"
+    },
+    {
+      "check": "game_config_references",
+      "expected_fire": true,
+      "family": "gc_pos_1",
+      "fired": true,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:gameconfig_pos_01",
+      "split": "selection"
+    },
+    {
+      "check": "game_config_references",
+      "expected_fire": true,
+      "family": "gc_pos_2",
+      "fired": true,
+      "fixture": "tools/quality_fixtures/v2/manifest.json",
+      "name": "v2:gameconfig_pos_02",
+      "split": "held_out"
     }
   ],
   "performance": {
     "advisory_reason": "Wall-clock measurements vary with host load; kept advisory/report-only after calibration.",
-    "baseline_max_us_per_tick": 186.3,
-    "baseline_median_us_per_tick": 164.4,
-    "baseline_p95_us_per_tick": 186.3,
+    "baseline_max_us_per_tick": 584.1,
+    "baseline_median_us_per_tick": 272.7,
+    "baseline_p95_us_per_tick": 584.1,
     "baseline_runs_us_per_tick": [
-      161.0,
-      168.1,
-      164.4,
-      186.3,
-      163.5
+      272.7,
+      584.1,
+      261.9,
+      270.6,
+      320.1
     ],
     "blocking": false,
     "calibrated_ok": true,
@@ -432,8 +2156,8 @@
           "resolution_scans": 0,
           "ticks": 120,
           "timing_samples": 120,
-          "total_us": 5458,
-          "us_per_tick": 45.5
+          "total_us": 6922,
+          "us_per_tick": 57.7
         },
         "noop_idle": {
           "active_blocks": 0,
@@ -445,8 +2169,8 @@
           "resolution_scans": 0,
           "ticks": 30,
           "timing_samples": 30,
-          "total_us": 513,
-          "us_per_tick": 17.1
+          "total_us": 1129,
+          "us_per_tick": 37.6
         },
         "round14_crowded": {
           "active_blocks": 0,
@@ -458,8 +2182,8 @@
           "resolution_scans": 0,
           "ticks": 600,
           "timing_samples": 600,
-          "total_us": 146636,
-          "us_per_tick": 244.4
+          "total_us": 237056,
+          "us_per_tick": 395.1
         },
         "round1_effects": {
           "active_blocks": 0,
@@ -471,8 +2195,8 @@
           "resolution_scans": 0,
           "ticks": 600,
           "timing_samples": 600,
-          "total_us": 88110,
-          "us_per_tick": 146.8
+          "total_us": 152256,
+          "us_per_tick": 253.8
         },
         "round1_idle": {
           "active_blocks": 0,
@@ -484,8 +2208,8 @@
           "resolution_scans": 0,
           "ticks": 600,
           "timing_samples": 600,
-          "total_us": 112007,
-          "us_per_tick": 186.7
+          "total_us": 173791,
+          "us_per_tick": 289.7
         },
         "round6_angry": {
           "active_blocks": 0,
@@ -497,52 +2221,668 @@
           "resolution_scans": 0,
           "ticks": 600,
           "timing_samples": 600,
-          "total_us": 105525,
-          "us_per_tick": 175.9
+          "total_us": 169904,
+          "us_per_tick": 283.2
         }
       }
     },
     "errors": [],
     "regression_detection_rate": 1.0,
     "regression_fixture_runs_us_per_tick": [
-      1406.1,
-      1357.5,
-      1301.1
+      1511.8,
+      1528.3,
+      1436.9
     ],
-    "threshold_us_per_tick": 372.6
+    "threshold_us_per_tick": 1168.2
   },
+  "policy_calibrated": true,
+  "policy_rules_sha256": "82002fa1e972894332573d5a94a8ddfd76537e36837b24a2c5ce5aa591e1c009",
   "rules": {
     "baseline_profile_runs": 5,
-    "complexity_threshold": 120,
-    "duplication_exclusions": {
-      "entities/enemy.gd": "shared GridMover/view/service public property forwarding wrappers",
-      "entities/player.gd": "shared GridMover/view/service public property forwarding wrappers",
-      "game_config.gd": "compatibility facade forwarding tuning/palette/drawing aliases and delegates",
-      "grid/board_event_bus.gd": "board event signal declarations mirror GridBoard compatibility signals",
-      "grid/game_system_base.gd": "shared typed state forwarding properties and system wrappers",
-      "grid_board.gd": "grid lifecycle facade forwarding public board/system APIs"
-    },
-    "duplication_max_windows": 3,
-    "duplication_window": 10,
-    "dynamic_access_allowlist": [
-      "game_config.gd",
-      "game_config_persistence.gd",
-      "game_drawing.gd",
-      "game_manager.gd",
-      "game_services.gd",
-      "grid_board.gd",
-      "level_complete.gd",
-      "main.gd",
-      "pause_menu.gd",
-      "sound_manager.gd",
-      "title_screen.gd",
-      "ui.gd",
-      "ui_kit.gd",
-      "utils.gd"
+    "clone_allow_symbols": {},
+    "complexity_formula": "control_flow_v2",
+    "complexity_threshold": 35,
+    "duplication_exclusions": {},
+    "duplication_max_blocks": 0,
+    "duplication_max_windows": 0,
+    "duplication_min_block_lines": 8,
+    "duplication_window": 8,
+    "dynamic_access_allowlist": [],
+    "dynamic_allowlist_symbols": {},
+    "enforced_warning_categories": [
+      "inference_on_variant",
+      "int_as_enum_without_cast",
+      "integer_division",
+      "narrowing_conversion",
+      "return_value_discarded",
+      "shadowed_global_identifier",
+      "shadowed_variable",
+      "shadowed_variable_base_class",
+      "unused_local_constant",
+      "unused_parameter",
+      "unused_private_class_variable",
+      "unused_variable"
     ],
-    "file_length_threshold": 900,
-    "function_length_threshold": 260,
+    "file_length_threshold": 600,
+    "from_tree_allowed_symbols": {
+      "game_manager.gd": [
+        "_init_game_fsm"
+      ],
+      "game_overlay.gd": [
+        "_get_services"
+      ],
+      "grid_board.gd": [
+        "_ready"
+      ],
+      "settings_controller.gd": [
+        "_resolve_settings",
+        "_get_services"
+      ],
+      "ui.gd": [
+        "_get_services"
+      ],
+      "ui_kit.gd": [
+        "make_button_with_audio"
+      ]
+    },
+    "function_length_threshold": 100,
     "regression_profile_runs": 3
   },
-  "schema_version": 1
+  "schema_version": 1,
+  "v2_policy": {
+    "axis_labels": {
+      "pc": "PC-STATIC",
+      "tc": "TC-EXACT-CONTRACT"
+    },
+    "held_out_metrics": {
+      "architecture_autoloads": {
+        "axis": "TC-EXACT-CONTRACT",
+        "blocking": false,
+        "controls_clean": true,
+        "false_positive_rate": 0.0,
+        "fn": 0,
+        "fp": 0,
+        "known_bad_detected": true,
+        "precision": 1.0,
+        "recall": 1.0,
+        "tn": 1,
+        "tp": 2
+      },
+      "architecture_untyped_board": {
+        "axis": "PC-STATIC",
+        "blocking": false,
+        "controls_clean": true,
+        "false_positive_rate": 0.0,
+        "fn": 0,
+        "fp": 0,
+        "known_bad_detected": true,
+        "precision": 1.0,
+        "recall": 1.0,
+        "tn": 0,
+        "tp": 3
+      },
+      "complexity": {
+        "axis": "PC-STATIC",
+        "blocking": false,
+        "controls_clean": true,
+        "false_positive_rate": 0.0,
+        "fn": 0,
+        "fp": 0,
+        "known_bad_detected": true,
+        "precision": 1.0,
+        "recall": 1.0,
+        "tn": 7,
+        "tp": 2
+      },
+      "duplication": {
+        "axis": "PC-STATIC",
+        "blocking": false,
+        "controls_clean": true,
+        "false_positive_rate": 0.0,
+        "fn": 0,
+        "fp": 0,
+        "known_bad_detected": true,
+        "precision": 1.0,
+        "recall": 1.0,
+        "tn": 12,
+        "tp": 27
+      },
+      "dynamic_access": {
+        "axis": "PC-STATIC",
+        "blocking": false,
+        "controls_clean": true,
+        "false_positive_rate": 0.0,
+        "fn": 0,
+        "fp": 0,
+        "known_bad_detected": true,
+        "precision": 1.0,
+        "recall": 1.0,
+        "tn": 7,
+        "tp": 2
+      },
+      "file_length": {
+        "axis": "PC-STATIC",
+        "blocking": false,
+        "controls_clean": true,
+        "false_positive_rate": 0.0,
+        "fn": 0,
+        "fp": 0,
+        "known_bad_detected": true,
+        "precision": 1.0,
+        "recall": 1.0,
+        "tn": 7,
+        "tp": 3
+      },
+      "from_tree_scope": {
+        "axis": "PC-STATIC",
+        "blocking": false,
+        "controls_clean": true,
+        "false_positive_rate": 0.0,
+        "fn": 0,
+        "fp": 0,
+        "known_bad_detected": true,
+        "precision": 1.0,
+        "recall": 1.0,
+        "tn": 1,
+        "tp": 1
+      },
+      "function_length": {
+        "axis": "PC-STATIC",
+        "blocking": false,
+        "controls_clean": true,
+        "false_positive_rate": 0.0,
+        "fn": 0,
+        "fp": 0,
+        "known_bad_detected": true,
+        "precision": 1.0,
+        "recall": 1.0,
+        "tn": 3,
+        "tp": 6
+      },
+      "game_config_references": {
+        "axis": "TC-EXACT-CONTRACT",
+        "blocking": false,
+        "controls_clean": true,
+        "false_positive_rate": 0.0,
+        "fn": 0,
+        "fp": 0,
+        "known_bad_detected": true,
+        "precision": 1.0,
+        "recall": 1.0,
+        "tn": 1,
+        "tp": 2
+      }
+    },
+    "policy_enabled": true,
+    "production_pc_findings": 0,
+    "rules_sha256": "82002fa1e972894332573d5a94a8ddfd76537e36837b24a2c5ce5aa591e1c009"
+  },
+  "warning_policy": {
+    "blind_spots": {
+      "unsafe_call_argument": {
+        "detected_by": "lexical"
+      },
+      "unsafe_cast": {
+        "detected_by": "lexical"
+      },
+      "unsafe_method_access": {
+        "detected_by": "lexical"
+      },
+      "unsafe_property_access": {
+        "detected_by": "lexical"
+      },
+      "untyped_declaration": {
+        "detected_by": "lexical"
+      }
+    },
+    "categories": {
+      "empty_file": {
+        "advisory": true,
+        "detected_by": "compiler",
+        "enforced": false,
+        "held_out": {
+          "fn": 0,
+          "fp": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "tn": 48,
+          "tp": 0
+        },
+        "precision": 1.0,
+        "recall": 1.0,
+        "split_metrics": {
+          "held_out": {
+            "fn": 0,
+            "fp": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "tn": 48,
+            "tp": 0
+          },
+          "selection": {
+            "fn": 0,
+            "fp": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "tn": 35,
+            "tp": 2
+          }
+        }
+      },
+      "inference_on_variant": {
+        "advisory": false,
+        "detected_by": "compiler",
+        "enforced": true,
+        "held_out": {
+          "fn": 0,
+          "fp": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "tn": 46,
+          "tp": 2
+        },
+        "precision": 1.0,
+        "recall": 1.0,
+        "split_metrics": {
+          "held_out": {
+            "fn": 0,
+            "fp": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "tn": 46,
+            "tp": 2
+          },
+          "selection": {
+            "fn": 0,
+            "fp": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "tn": 35,
+            "tp": 2
+          }
+        }
+      },
+      "int_as_enum_without_cast": {
+        "advisory": false,
+        "detected_by": "compiler",
+        "enforced": true,
+        "held_out": {
+          "fn": 0,
+          "fp": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "tn": 43,
+          "tp": 5
+        },
+        "precision": 1.0,
+        "recall": 1.0,
+        "split_metrics": {
+          "held_out": {
+            "fn": 0,
+            "fp": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "tn": 43,
+            "tp": 5
+          },
+          "selection": {
+            "fn": 0,
+            "fp": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "tn": 36,
+            "tp": 1
+          }
+        }
+      },
+      "integer_division": {
+        "advisory": false,
+        "detected_by": "compiler",
+        "enforced": true,
+        "held_out": {
+          "fn": 0,
+          "fp": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "tn": 42,
+          "tp": 6
+        },
+        "precision": 1.0,
+        "recall": 1.0,
+        "split_metrics": {
+          "held_out": {
+            "fn": 0,
+            "fp": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "tn": 42,
+            "tp": 6
+          },
+          "selection": {
+            "fn": 0,
+            "fp": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "tn": 37,
+            "tp": 0
+          }
+        }
+      },
+      "narrowing_conversion": {
+        "advisory": false,
+        "detected_by": "compiler",
+        "enforced": true,
+        "held_out": {
+          "fn": 0,
+          "fp": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "tn": 46,
+          "tp": 2
+        },
+        "precision": 1.0,
+        "recall": 1.0,
+        "split_metrics": {
+          "held_out": {
+            "fn": 0,
+            "fp": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "tn": 46,
+            "tp": 2
+          },
+          "selection": {
+            "fn": 0,
+            "fp": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "tn": 34,
+            "tp": 3
+          }
+        }
+      },
+      "return_value_discarded": {
+        "advisory": false,
+        "detected_by": "compiler",
+        "enforced": true,
+        "held_out": {
+          "fn": 0,
+          "fp": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "tn": 48,
+          "tp": 0
+        },
+        "precision": 1.0,
+        "recall": 1.0,
+        "split_metrics": {
+          "held_out": {
+            "fn": 0,
+            "fp": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "tn": 48,
+            "tp": 0
+          },
+          "selection": {
+            "fn": 0,
+            "fp": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "tn": 33,
+            "tp": 4
+          }
+        }
+      },
+      "shadowed_global_identifier": {
+        "advisory": false,
+        "detected_by": "compiler",
+        "enforced": true,
+        "held_out": {
+          "fn": 0,
+          "fp": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "tn": 44,
+          "tp": 4
+        },
+        "precision": 1.0,
+        "recall": 1.0,
+        "split_metrics": {
+          "held_out": {
+            "fn": 0,
+            "fp": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "tn": 44,
+            "tp": 4
+          },
+          "selection": {
+            "fn": 0,
+            "fp": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "tn": 37,
+            "tp": 0
+          }
+        }
+      },
+      "shadowed_variable": {
+        "advisory": false,
+        "detected_by": "compiler",
+        "enforced": true,
+        "held_out": {
+          "fn": 0,
+          "fp": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "tn": 45,
+          "tp": 3
+        },
+        "precision": 1.0,
+        "recall": 1.0,
+        "split_metrics": {
+          "held_out": {
+            "fn": 0,
+            "fp": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "tn": 45,
+            "tp": 3
+          },
+          "selection": {
+            "fn": 0,
+            "fp": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "tn": 35,
+            "tp": 2
+          }
+        }
+      },
+      "shadowed_variable_base_class": {
+        "advisory": false,
+        "detected_by": "compiler",
+        "enforced": true,
+        "held_out": {
+          "fn": 0,
+          "fp": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "tn": 44,
+          "tp": 4
+        },
+        "precision": 1.0,
+        "recall": 1.0,
+        "split_metrics": {
+          "held_out": {
+            "fn": 0,
+            "fp": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "tn": 44,
+            "tp": 4
+          },
+          "selection": {
+            "fn": 0,
+            "fp": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "tn": 37,
+            "tp": 0
+          }
+        }
+      },
+      "unused_local_constant": {
+        "advisory": false,
+        "detected_by": "compiler",
+        "enforced": true,
+        "held_out": {
+          "fn": 0,
+          "fp": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "tn": 48,
+          "tp": 0
+        },
+        "precision": 1.0,
+        "recall": 1.0,
+        "split_metrics": {
+          "held_out": {
+            "fn": 0,
+            "fp": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "tn": 48,
+            "tp": 0
+          },
+          "selection": {
+            "fn": 0,
+            "fp": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "tn": 34,
+            "tp": 3
+          }
+        }
+      },
+      "unused_parameter": {
+        "advisory": false,
+        "detected_by": "compiler",
+        "enforced": true,
+        "held_out": {
+          "fn": 0,
+          "fp": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "tn": 46,
+          "tp": 2
+        },
+        "precision": 1.0,
+        "recall": 1.0,
+        "split_metrics": {
+          "held_out": {
+            "fn": 0,
+            "fp": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "tn": 46,
+            "tp": 2
+          },
+          "selection": {
+            "fn": 0,
+            "fp": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "tn": 35,
+            "tp": 2
+          }
+        }
+      },
+      "unused_private_class_variable": {
+        "advisory": false,
+        "detected_by": "compiler",
+        "enforced": true,
+        "held_out": {
+          "fn": 0,
+          "fp": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "tn": 44,
+          "tp": 4
+        },
+        "precision": 1.0,
+        "recall": 1.0,
+        "split_metrics": {
+          "held_out": {
+            "fn": 0,
+            "fp": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "tn": 44,
+            "tp": 4
+          },
+          "selection": {
+            "fn": 0,
+            "fp": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "tn": 37,
+            "tp": 0
+          }
+        }
+      },
+      "unused_variable": {
+        "advisory": false,
+        "detected_by": "compiler",
+        "enforced": true,
+        "held_out": {
+          "fn": 0,
+          "fp": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "tn": 48,
+          "tp": 0
+        },
+        "precision": 1.0,
+        "recall": 1.0,
+        "split_metrics": {
+          "held_out": {
+            "fn": 0,
+            "fp": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "tn": 48,
+            "tp": 0
+          },
+          "selection": {
+            "fn": 0,
+            "fp": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "tn": 33,
+            "tp": 4
+          }
+        }
+      }
+    },
+    "enforced_categories": [
+      "inference_on_variant",
+      "int_as_enum_without_cast",
+      "integer_division",
+      "narrowing_conversion",
+      "return_value_discarded",
+      "shadowed_global_identifier",
+      "shadowed_variable",
+      "shadowed_variable_base_class",
+      "unused_local_constant",
+      "unused_parameter",
+      "unused_private_class_variable",
+      "unused_variable"
+    ],
+    "held_out_enforced_precision_min": 1.0,
+    "held_out_enforced_recall_min": 1.0,
+    "parser_path_attribution_accuracy": 1.0,
+    "status": "calibrated"
+  }
 }

@@ -1,0 +1,4 @@
+extends RefCounted
+
+func go(data) -> Variant:
+	return data.get("key", null)

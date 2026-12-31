@@ -13,5 +13,6 @@ var status: Status = Status.OK
 var layout: ParsedLayout = null
 var error: String = ""
 
+
 func is_ok() -> bool:
 	return status == Status.OK and layout != null

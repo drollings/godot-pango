@@ -1,8 +1,11 @@
 extends State
 
+
 func enter() -> void:
-	var svc := get_services()
-	if svc.current_track().ends_with("gameplay.wav") and svc.has_active_music_player():
-		svc.resume_music(0.2)
+	var a := audio_port()
+	if a == null:
+		return
+	if a.current_track().ends_with("gameplay.wav") and a.has_active_music_player():
+		a.resume_music(0.2)
 	else:
-		svc.play_music("gameplay", 0.3)
+		a.play_music("gameplay", 0.3)

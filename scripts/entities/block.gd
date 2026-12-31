@@ -9,23 +9,38 @@ enum BlockState { STATIONARY, SLIDING, SHATTERED, PUSHING }
 ## Numeric values match GridBoard.TileType (BLOCK = 2, DIAMOND_BLOCK = 3).
 enum Kind { BLOCK = 2, DIAMOND = 3 }
 
-var board = null
+var legacy_board_node: Node = null
+
+var board: Node:
+	get:
+		return legacy_board_node if legacy_board_node != null else (context.common.host_node() if context != null and context.common != null else null)
+	set(value):
+		legacy_board_node = value
+		context = BoardEntityContext.coerce(value) if value != null else null
+var context: BoardEntityContext = null
 var kind: int = Kind.BLOCK
+var spec: BlockSpec = null
 var state: int = BlockState.STATIONARY
 
 var cell: Vector2i = Vector2i.ZERO
 var pos: Vector2 = Vector2.ZERO
 var slide_dir: Vector2i = Vector2i.ZERO
 var push_dir: Vector2i = Vector2i.ZERO  ## Direction of active slow push (PUSHING state)
-var slide_speed: float = GameConfig.SLIDE_SPEED_CELLS
+var slide_speed: float = GameTuning.SLIDE_SPEED_CELLS
 var frac: float = 0.0
 
 var crush_chain: int = 0
 ## Normalized damage taken: 0.0 undamaged, >= 1.0 destroyed. Raw incoming damage is
 ## divided by max_damage (block durability), so durability 2 blocks tolerate 2.0 raw.
 const CRACK_CATEGORY_SIZE := 0.2  ## Each 0.2 damage band is one crack drawing category (levels 1-5).
-var damage: float = 0.0
-var max_damage: float = 1.0
+var damage: float = 0.0  ## Normalized damage fraction (0.0-1.0 destroyed).
+var durability: float = 1.0  ## Raw damage tolerated before destruction.
+
+var max_damage: float:
+	get:
+		return durability
+	set(value):
+		durability = value
 var crack_level: int = 0
 
 var is_hatch_spawn: bool = false
@@ -40,18 +55,29 @@ var anim_clock: float = 0.0
 
 var _crack_segs: Array = []
 
-func setup(p_board, cell_pos: Vector2i, p_kind: int, durability: int, hatch_spawn: bool) -> void:
-	board = p_board
+
+func setup(p_board, cell_pos: Vector2i, p_kind: int, durability_value: int, hatch_spawn: bool) -> void:
+	setup_context(BoardEntityContext.coerce(p_board), cell_pos, p_kind, durability_value, hatch_spawn)
+
+
+func setup_context(p_context: BoardEntityContext, cell_pos: Vector2i, p_kind: int, durability_value: int, hatch_spawn: bool) -> void:
+	context = p_context
+	legacy_board_node = p_context.legacy_board() if p_context != null else null
 	cell = cell_pos
 	pos = Vector2(cell_pos)
 	kind = p_kind
 	state = BlockState.STATIONARY
 	slide_dir = Vector2i.ZERO
 	push_dir = Vector2i.ZERO
-	slide_speed = GameConfig.SLIDE_SPEED_CELLS
+	slide_speed = GameTuning.SLIDE_SPEED_CELLS
 	frac = 0.0
 	crush_chain = 0
-	max_damage = float(maxi(1, durability)) if p_kind == Kind.BLOCK else 1.0  ## Raw damage tolerated (durability 1 = 1.0).
+	var catalog: BlockCatalog = context.state.effective_block_catalog() if context != null and context.state != null else BlockCatalog.shared()
+	spec = catalog.spec_for_kind(p_kind)
+	if spec == null:
+		push_error("Block.setup_context: unknown kind %d, falling back to BLOCK spec" % p_kind)
+		spec = catalog.spec_for_kind(Kind.BLOCK)
+	self.durability = GameTuning.block_durability_value(durability_value, spec.scales_durability if spec != null else p_kind == Kind.BLOCK)
 	damage = 0.0
 	crack_level = 0
 	is_hatch_spawn = hatch_spawn
@@ -64,15 +90,18 @@ func setup(p_board, cell_pos: Vector2i, p_kind: int, durability: int, hatch_spaw
 	anim_clock = 0.0
 	_build_crack_pattern()
 
+
 func mark_visual_active() -> void:
-	if board is GridBoard:
-		(board as GridBoard).mark_block_visual_active(self)
+	if context != null and context.state != null:
+		context.state.mark_visual_active(self)
+
 
 func mark_visual_dirty() -> void:
-	if board is GridBoard:
-		(board as GridBoard).mark_visual_dirty(self)
+	if context != null and context.common != null:
+		context.common.request_visual_dirty(self)
 	else:
 		queue_redraw()
+
 
 func pulse_dig_flash(value: float) -> void:
 	if value > dig_flash:
@@ -80,8 +109,10 @@ func pulse_dig_flash(value: float) -> void:
 		mark_visual_active()
 		mark_visual_dirty()
 
+
 func needs_visual_tick() -> bool:
 	return not destroyed and (recoil_timer > 0.0 or dig_flash > 0.0 or hatch_locked)
+
 
 func _build_crack_pattern() -> void:
 	# Deterministic jagged crack polylines (in local unit [-1, 1] coordinates).
@@ -94,28 +125,27 @@ func _build_crack_pattern() -> void:
 		[Vector2(-0.42, 0.12), Vector2(-0.55, -0.15), Vector2(-0.78, -0.05)],
 	]
 
+
 func start_slide(dir: Vector2i, speed: float) -> void:
 	state = BlockState.SLIDING
 	slide_dir = dir
 	slide_speed = speed
 	frac = 0.0
 	pos = Vector2(cell)
-	crusher_reset()
+	crush_chain = 0
 	recoil_timer = 0.0
 	hatch_locked = false
 	mark_visual_dirty()
 
-func crusher_reset() -> void:
-	crush_chain = 0
 
 func apply_crack_damage(amount: float = CRACK_CATEGORY_SIZE) -> bool:
 	## Deals raw normalized damage (0.7 = 70% of a durability-1 block); returns true
 	## if this destroys the block (damage >= 1.0, scaled by durability).
-	if state == BlockState.SHATTERED or kind != Kind.BLOCK:
+	if state == BlockState.SHATTERED or not (spec.crackable if spec != null else kind == Kind.BLOCK):
 		return false
 	var before := damage
 	if amount > 0.0:
-		damage += amount / maxf(max_damage, 0.0001)
+		damage += amount / maxf(durability, 0.0001)
 	if damage <= 0.0:
 		crack_level = 0
 	else:
@@ -124,11 +154,13 @@ func apply_crack_damage(amount: float = CRACK_CATEGORY_SIZE) -> bool:
 		mark_visual_dirty()
 	return damage >= 1.0
 
+
 func trigger_recoil(dir: Vector2) -> void:
 	recoil_timer = 0.18
 	recoil_dir = dir
 	mark_visual_active()
 	mark_visual_dirty()
+
 
 func tick_visual(dt: float) -> bool:
 	if not needs_visual_tick():
@@ -141,15 +173,16 @@ func tick_visual(dt: float) -> bool:
 	mark_visual_dirty()
 	return needs_visual_tick()
 
+
 func _draw() -> void:
-	if destroyed or state == BlockState.SHATTERED or board == null:
+	if destroyed or state == BlockState.SHATTERED or context == null:
 		return
-	var cell_px: float = float(board.cell_size)
+	var cell_px: float = float(context.state.cell_size)
 	var draw_offset := Vector2.ZERO
 	if recoil_timer > 0.0:
 		draw_offset = -recoil_dir * sin(recoil_timer * 55.0) * recoil_timer * 28.0
 	elif dig_flash > 0.0:
-		draw_offset = Vector2(sin(anim_clock * 95.0), cos(anim_clock * 83.0)) * 3.2 * clampf(dig_flash * 5.0, 0.2, 1.0)
+		draw_offset = (Vector2(sin(anim_clock * 95.0), cos(anim_clock * 83.0)) * 3.2 * clampf(dig_flash * 5.0, 0.2, 1.0))
 	elif hatch_locked:
 		var shake_amp := 1.5 + hatch_progress * 4.5
 		draw_offset = Vector2(sin(anim_clock * 72.0), cos(anim_clock * 61.0)) * shake_amp
@@ -159,7 +192,7 @@ func _draw() -> void:
 		_draw_slide_streaks(cell_px)
 
 	# Block body via SVG texture.
-	var sprite_name := "diamond_block" if kind == Kind.DIAMOND else "block"
+	var sprite_name: String = spec.sprite_name if spec != null and not spec.sprite_name.is_empty() else ("diamond_block" if kind == Kind.DIAMOND else "block")
 	var box_px := cell_px * 0.94
 	var squash := Vector2.ONE
 	if state == BlockState.SLIDING:
@@ -167,10 +200,10 @@ func _draw() -> void:
 			squash = Vector2(1.05, 0.93)
 		else:
 			squash = Vector2(0.93, 1.05)
-	GameConfig.draw_svg_centered(self, sprite_name, base_pos, Vector2(box_px, box_px) * squash)
+	GameDrawing.draw_svg_centered(self, sprite_name, base_pos, Vector2(box_px, box_px) * squash)
 
 	# Hatch spawn markings: pulsing amber halo ring around center + amber corner brackets.
-	if is_hatch_spawn and kind == Kind.BLOCK and state == BlockState.STATIONARY:
+	if is_hatch_spawn and (spec.hatch_capable if spec != null else kind == Kind.BLOCK) and state == BlockState.STATIONARY:
 		var pulse := 0.55 + 0.45 * sin(anim_clock * (5.0 if not hatch_locked else 16.0))
 		var hc := Color(1.0, 0.74, 0.22, 0.42 + 0.45 * pulse)
 		if hatch_locked:
@@ -206,6 +239,7 @@ func _draw() -> void:
 				pts.append(base_pos + (pt as Vector2) * half_ext)
 			draw_polyline(pts, Color(0.32, 0.05, 0.08, 0.9), line_w + 1.8, true)
 			draw_polyline(pts, Color("fff09d"), line_w, true)
+
 
 func _draw_slide_streaks(cell_px: float) -> void:
 	var d := Vector2(slide_dir)

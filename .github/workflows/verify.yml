@@ -1,0 +1,112 @@
+name: verify
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  GODOT_VERSION: "4.7.2"
+
+jobs:
+  verify:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d275973170737c93
+
+      - name: Install Godot 4.7.2 and export templates (checksum-verified)
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/.local/bin" "$HOME/.cache/godot-export-templates"
+          cd "$RUNNER_TEMP"
+          base="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable"
+          curl -fsSL -o sums.txt "$base/SHA256-SUMS.txt"
+          grep "Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip" sums.txt | sha256sum -c -
+          grep "Godot_v${GODOT_VERSION}-stable_export_templates.tpz" sums.txt | sha256sum -c -
+          curl -fsSL -O "$base/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          curl -fsSL -O "$base/Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
+          unzip -q "Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          install -m 0755 "Godot_v${GODOT_VERSION}-stable_linux.x86_64" "$HOME/.local/bin/godot"
+          unzip -q "Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
+          mkdir -p "$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable"
+          cp -r templates/* "$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable/"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          godot --version
+
+      - name: Install pinned Python dev tools
+        run: pip install -r requirements-dev.txt
+
+      - name: Import, repo strictness, format and style gates
+        run: |
+          make init
+          python3 tools/check_repo_files.py --strict
+          make format-check
+          make gd-lint
+
+      - name: Smoke and boot-log controls
+        run: |
+          make smoke
+          make boot-log-test
+
+      - name: Full verification suites
+        run: |
+          python3 tools/run_verification.py
+          make post-test-clean-check
+
+      - name: Lint (exact TC + live calibration + active v2 PC + warnings)
+        run: make lint
+
+      - name: Performance gate
+        run: make perf-verify
+
+      - name: Visual smoke under Xvfb
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq && sudo apt-get install -y -qq xvfb > /dev/null
+          timeout -k 5 60 xvfb-run -a godot --path . --audio-driver Dummy --rendering-driver opengl3 --resolution 1280x960 --script res://tools/capture_screenshots.gd
+
+      - name: Clean-clone check
+        run: make clean-clone-check
+
+      - name: Export release smoke
+        shell: bash
+        run: |
+          set -euo pipefail
+          build_dir="$(mktemp -d)"
+          godot --headless --path . --export-release "Linux" "$build_dir/pango.x86_64"
+          test -x "$build_dir/pango.x86_64"
+          isolated="$(mktemp -d)"
+          HOME="$isolated/home" XDG_CONFIG_HOME="$isolated/config" XDG_DATA_HOME="$isolated/data" \
+            "$build_dir/pango.x86_64" --headless --quit-after 120 > "$isolated/boot.log" 2>&1 || true
+          cat "$isolated/boot.log"
+          python3 tools/check_boot_log.py "$isolated/boot.log"
+
+  engine-canary:
+    # Compatibility signal only: failure here never blocks the pinned job.
+    continue-on-error: true
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d275973170737c93
+      - name: Try latest stable Godot 4.x
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          tag="$(gh release view --repo godotengine/godot --json tagName --jq .tagName)"
+          version="${tag%-stable}"
+          echo "Canary Godot version: $version"
+          mkdir -p "$HOME/.local/bin"
+          cd "$RUNNER_TEMP"
+          base="https://github.com/godotengine/godot/releases/download/${tag}"
+          curl -fsSL -o sums.txt "$base/SHA256-SUMS.txt"
+          grep "Godot_v${version}-stable_linux.x86_64.zip" sums.txt | sha256sum -c -
+          curl -fsSL -O "$base/Godot_v${version}-stable_linux.x86_64.zip"
+          unzip -q "Godot_v${version}-stable_linux.x86_64.zip"
+          install -m 0755 "Godot_v${version}-stable_linux.x86_64" "$HOME/.local/bin/godot"
+          make -C "$GITHUB_WORKSPACE" init
+          make -C "$GITHUB_WORKSPACE" smoke

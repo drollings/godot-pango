@@ -1,0 +1,18 @@
+extends RefCounted
+
+func pos_beta_12(base_p12: int) -> int:
+	var shared_p12_0 := base_p12 + 0
+	shared_p12_0 *= 3
+	if shared_p12_0 > 12:
+		shared_p12_0 -= 6
+	var shared_p12_4 := base_p12 + 4
+	shared_p12_4 *= 7
+	if shared_p12_4 > 16:
+		shared_p12_4 -= 10
+	var shared_p12_8 := base_p12 + 8
+	shared_p12_8 *= 11
+	if shared_p12_8 > 20:
+		shared_p12_8 -= 14
+	var tail_pos_beta_12 := 47
+	return shared_p12_0 + tail_pos_beta_12
+

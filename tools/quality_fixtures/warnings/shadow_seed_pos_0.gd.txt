@@ -1,0 +1,5 @@
+extends RefCounted
+
+func go_0() -> int:
+	var seed := 3
+	return seed

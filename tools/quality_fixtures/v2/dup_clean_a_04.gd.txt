@@ -1,0 +1,8 @@
+extends RefCounted
+
+func clean_alpha_4(base_c4: int) -> int:
+	var shared_c4_0 := base_c4 + 0
+	shared_c4_0 *= 3
+	var tail_clean_alpha_4 := 11
+	return shared_c4_0 + tail_clean_alpha_4
+

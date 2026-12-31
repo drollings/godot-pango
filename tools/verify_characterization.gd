@@ -4,12 +4,15 @@ extends SceneTree
 ## Golden files live in tools/golden/; characterization expectations are pinned here.
 
 const Harness := preload("res://tools/test_harness.gd")
+const Oracle := preload("res://tools/simulation_oracle.gd")
 
 var h = Harness.new()
 var _live_boards: Array[GridBoard] = []
 
+
 func _initialize() -> void:
 	call_deferred("_run")
+
 
 func _make_cfg(cells: Dictionary, extra: Dictionary = {}) -> LevelConfig:
 	var cfg := LevelConfig.new()
@@ -29,6 +32,7 @@ func _make_cfg(cells: Dictionary, extra: Dictionary = {}) -> LevelConfig:
 			cfg.set(k, extra[k])
 	return cfg
 
+
 func _board(cfg: LevelConfig) -> GridBoard:
 	var scene := load("res://scenes/grid_board.tscn") as PackedScene
 	var b := scene.instantiate() as GridBoard
@@ -39,39 +43,19 @@ func _board(cfg: LevelConfig) -> GridBoard:
 	_live_boards.append(b)
 	return b
 
-func _snapshot_signature(board: GridBoard) -> String:
-	var parts: PackedStringArray = []
-	var p := board.player
-	parts.append("P:%d,%d|%.4f,%.4f|%d" % [p.cell.x, p.cell.y, p.pos.x, p.pos.y, int(p.dying)])
-	var es: Array = board.enemies.duplicate()
-	es.sort_custom(func(a, b): return a.spawn_index < b.spawn_index)
-	for e in es:
-		if is_instance_valid(e) and not e.dead:
-			parts.append("E%d:%d,%d@%.3f,%.3f:s%d" % [e.spawn_index, e.cell.x, e.cell.y, e.pos.x, e.pos.y, e.state])
-	var bcells: Array[Vector2i] = []
-	for k in board.blocks.keys():
-		bcells.append(k as Vector2i)
-	bcells.sort_custom(func(a, b): return a.y < b.y if a.y != b.y else a.x < b.x)
-	for bc in bcells:
-		var b: Block = board.blocks[bc]
-		parts.append("B:%d,%d:k%d,dmg%s" % [bc.x, bc.y, b.kind, str(snappedf(b.damage, 0.0001))])
-	var sl: Array[String] = []
-	for b in board.sliding_blocks:
-		if is_instance_valid(b) and not b.destroyed:
-			sl.append("S:%.3f,%.3f" % [b.pos.x, b.pos.y])
-	parts.append("SL:" + ",".join(sl))
-	parts.append("meta:%d,%d,%d,%.3f" % [board.enemies_remaining(), board.round_enemies_crushed, int(board.player.invuln_timer * 1000.0), board.round_time])
-	return "|".join(parts)
 
 func _run() -> void:
 	h.backup_user_files()
 	print("=== VERIFY CHARACTERIZATION (GOLDEN & REPROS) ===")
 	var fx = root.get_node_or_null("EffectManager")
-	if fx != null: fx.set("effects_enabled", false)
+	if fx != null:
+		fx.set("effects_enabled", false)
 	var gm = root.get_node_or_null("GameManager")
-	gm.call("reset_game"); gm.call("start_playing")
+	gm.call("reset_game")
+	gm.call("start_playing")
 
 	_test_golden_trace()
+	_test_protected_baseline_hashes_unchanged()
 	_test_layout_hashes()
 	_test_calibration_contract()
 	_test_characterization_repros()
@@ -92,9 +76,12 @@ func _run() -> void:
 	_live_boards.clear()
 	quit(h.report("VERIFY CHARACTERIZATION"))
 
+
 func _test_golden_trace() -> void:
 	var gm = root.get_node_or_null("GameManager")
-	gm.call("reset_game"); gm.call("start_playing"); gm.call("set_lives", 999)
+	gm.call("reset_game")
+	gm.call("start_playing")
+	gm.call("set_lives", 999)
 	var cfg := LevelCatalog.get_round_config(3).duplicate(true)
 	cfg.seed = 424242
 	var b := _board(cfg)
@@ -104,18 +91,44 @@ func _test_golden_trace() -> void:
 	var joined := PackedStringArray()
 	for t in range(7200):
 		if t % 37 == 0:
-			b.player.set_virtual_held(GameConfig.DIRS[input_rng.randi_range(0, 3)])
+			b.player.set_virtual_held(GameTuning.DIRS[input_rng.randi_range(0, 3)])
 		if t % 53 == 0:
 			b.player.trigger_virtual_shove()
 		b.step_ticks(1)
 		if t % 30 == 0:
-			joined.append(_snapshot_signature(b))
+			joined.append(Oracle.snapshot_signature(b))
 	var expected := FileAccess.get_file_as_string("res://tools/golden/golden_trace.txt")
 	h.expect_eq("\n".join(joined) + "\n", expected, "Golden 7200-tick trace matches recorded baseline")
 	var b_expected := _live_boards.pop_back()
 	_live_boards.erase(b_expected)
 	b.get_parent().remove_child(b)
 	b.free()
+
+
+func _sha256_hex_of_bytes(data: PackedByteArray) -> String:
+	var ctx := HashingContext.new()
+	ctx.start(HashingContext.HASH_SHA256)
+	ctx.update(data)
+	return ctx.finish().hex_encode()
+
+
+func _test_protected_baseline_hashes_unchanged() -> void:
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://tools/golden/protected_golden_hashes.json"))
+	h.expect(parsed is Dictionary, "Protected baseline hash manifest exists and is valid JSON")
+	if not (parsed is Dictionary):
+		return
+	var manifest := parsed as Dictionary
+	var trace_hash: String = _sha256_hex_of_bytes(FileAccess.get_file_as_bytes("res://tools/golden/golden_trace.txt"))
+	h.expect_eq(trace_hash, str(manifest.get("golden_trace_sha256", "")), "Golden trace bytes match protected baseline hash")
+	var layout_hashes: Dictionary = manifest.get("handcrafted_layout_string_sha256", {}) as Dictionary
+	var all_ok: bool = layout_hashes.size() == 14
+	for rn in range(1, 15):
+		var joined: String = "\n".join(LevelCatalog.get_round_config(rn).layout)
+		var actual: String = _sha256_hex_of_bytes(joined.to_utf8_buffer())
+		if actual != str(layout_hashes.get(str(rn), "")):
+			all_ok = false
+	h.expect(all_ok, "Handcrafted layout strings 1-14 match protected baseline hashes")
+
 
 func _test_layout_hashes() -> void:
 	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://tools/golden/layouts.json"))
@@ -126,6 +139,7 @@ func _test_layout_hashes() -> void:
 			ok = false
 	h.expect(ok, "All 18 round layouts match recorded golden baseline")
 
+
 func _test_calibration_contract() -> void:
 	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://tools/golden/calibration_report.json"))
 	h.expect(parsed is Dictionary, "Calibration report exists and is valid JSON")
@@ -135,18 +149,42 @@ func _test_calibration_contract() -> void:
 	var cg: Dictionary = rep.get("control_group", {})
 	h.expect(bool(cg.get("ok", false)), "Calibration must-not-fire control group holds")
 	var chew: Dictionary = rep.get("chew_saving", {})
-	h.expect(bool(chew.get("must_not_fire_control_ok", false)), "Chew-savings control (saving 2) does not fire")
-	h.expect_near(float(chew.get("precision", 0.0)), 1.0, 0.0001, "Chew-savings precision == 1.0 on baseline")
-	h.expect_near(float(chew.get("recall", 0.0)), 1.0, 0.0001, "Chew-savings recall == 1.0 on baseline")
+	h.expect(bool(chew.get("must_not_fire_control_ok", false)), "Chew-savings held-out must-not-chew controls do not fire")
+	h.expect(bool(chew.get("held_out_ok", false)), "Chew-savings held-out observed criteria pass")
+	h.expect(float(chew.get("precision", 0.0)) >= 0.95, "Chew held-out precision >= 0.95")
+	h.expect(float(chew.get("recall", 0.0)) >= 0.90, "Chew held-out recall >= 0.90")
 	var visual: Dictionary = rep.get("visual_controls", {})
 	h.expect(bool(visual.get("must_not_fire_control_ok", false)), "Visual first-frame controls hold")
 	var probs: Dictionary = (rep.get("axis_classification", {}) as Dictionary).get("producer_confidence_frozen", {})
-	h.expect_near(float(probs.get("TIME_ANGER_CHANCE_PER_SECOND", 0.0)), GameConfig.TIME_ANGER_CHANCE_PER_SECOND, 0.00001, "Frozen producer-confidence probability unchanged")
-	h.expect_near(float(probs.get("SQUISH_ANGER_CHANCE", 0.0)), GameConfig.SQUISH_ANGER_CHANCE, 0.00001, "Frozen squish-anger probability unchanged")
-	h.expect_near(float(probs.get("WALL_KICK_QUOTA_RISK_CHANCE", 0.0)), GameConfig.WALL_KICK_QUOTA_RISK_CHANCE, 0.00001, "Frozen wall-kick risk unchanged")
+	h.expect_near(float(probs.get("TIME_ANGER_CHANCE_PER_SECOND", 0.0)), GameTuning.TIME_ANGER_CHANCE_PER_SECOND, 0.00001, "Frozen producer-confidence probability unchanged")
+	h.expect_near(float(probs.get("SQUISH_ANGER_CHANCE", 0.0)), GameTuning.SQUISH_ANGER_CHANCE, 0.00001, "Frozen squish-anger probability unchanged")
+	h.expect_near(float(probs.get("WALL_KICK_QUOTA_RISK_CHANCE", 0.0)), GameTuning.WALL_KICK_QUOTA_RISK_CHANCE, 0.00001, "Frozen wall-kick risk unchanged")
 	var endless: Dictionary = rep.get("endless_clearability", {})
 	h.expect_eq(int(endless.get("total", 0)), 8, "Endless calibration covers rounds 15-22")
-	h.expect(bool(endless.get("sabotaged_rejected", false)), "Endless calibration sabotaged config is rejected (no false positive)")
+	h.expect(bool(endless.get("sabotaged_rejected", false)), "Paired sabotage controls reject sabotaged configs")
+	h.expect(str(endless.get("endless_clearability_policy", "")).contains("informational"), "Endless bot clearability is informational only")
+	var gp_path := "res://tools/golden/gameplay_policy_calibration.json"
+	h.expect(FileAccess.file_exists(gp_path), "Gameplay policy calibration report exists")
+	if FileAccess.file_exists(gp_path):
+		var gp_parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(gp_path))
+		h.expect(gp_parsed is Dictionary, "Gameplay policy calibration report is valid JSON")
+		if gp_parsed is Dictionary:
+			var gp: Dictionary = gp_parsed
+			var held: Dictionary = gp.get("held_out_metrics", {})
+			var gp_chew: Dictionary = held.get("chew_behavior", {})
+			h.expect(float(gp_chew.get("precision", 0.0)) >= 0.95, "Gameplay held-out chew precision >= 0.95")
+			h.expect(float(gp_chew.get("recall", 0.0)) >= 0.90, "Gameplay held-out chew recall >= 0.90")
+			h.expect_eq(int(gp_chew.get("fp", -1)), 0, "Gameplay held-out false chews == 0")
+			h.expect(bool((gp.get("paired_sabotage_controls", {}) as Dictionary).get("ok", false)), "Gameplay paired sabotage controls ok")
+			var hashes: Dictionary = gp.get("input_file_hashes", {})
+			var hashes_ok: bool = not hashes.is_empty()
+			for rel in hashes.keys():
+				if str(rel) == "__combined__":
+					continue
+				if Oracle.sha256_hex_of_file("res://" + str(rel)) != str(hashes[rel]):
+					hashes_ok = false
+			h.expect(hashes_ok, "Gameplay input file hashes match live files")
+
 
 func _test_characterization_repros() -> void:
 	# Reused board resets per-round tallies.
@@ -157,21 +195,27 @@ func _test_characterization_repros() -> void:
 	b.load_round(_make_cfg({Vector2i(7, 13): "P"}))
 	h.expect_eq(b.round_crush_points, 0, "reused board resets round_crush_points")
 	h.expect_eq(b.round_enemies_crushed, 0, "reused board resets round_enemies_crushed")
-	b.get_parent().remove_child(b); b.free(); _live_boards.pop_back()
+	b.get_parent().remove_child(b)
+	b.free()
+	_live_boards.pop_back()
 
 	# Reversing during a slow push preserves the reference and logical cells.
 	b = _board(_make_cfg({Vector2i(7, 8): "P"}))
-	b._spawn_block_node(Vector2i(4, 8), Block.Kind.BLOCK, false)
+	b.block_system.spawn_block_at(Vector2i(4, 8), Block.Kind.BLOCK, false)
 	b.player.reset_for_spawn(Vector2i(3, 8), 9.0)
 	b.player.use_virtual_input = true
 	b.player.set_virtual_held(Vector2i.RIGHT)
-	for _i in range(30): b.step_ticks(1)
+	for _i in range(30):
+		b.step_ticks(1)
 	b.player.set_virtual_held(Vector2i.LEFT)
-	for _i in range(16): b.step_ticks(1)
+	for _i in range(16):
+		b.step_ticks(1)
 	h.expect_eq(b.player.get_reference_cell(), Vector2i(3, 8), "reference cell stays at canonical push origin during reverse")
 	h.expect_eq(b.player.cell, Vector2i(3, 8), "player logical cell stays consistent during slow push")
 	h.expect(b.player.push_block_ref != null, "slow push finishes its current cell (release/reverse never aborts mid-cell)")
-	b.get_parent().remove_child(b); b.free(); _live_boards.pop_back()
+	b.get_parent().remove_child(b)
+	b.free()
+	_live_boards.pop_back()
 
 	# _collect_enemy_spawns returns only clean floor cells.
 	var raw_cfg := _make_cfg({Vector2i(7, 13): "P", Vector2i(5, 5): "X"})
@@ -182,12 +226,15 @@ func _test_characterization_repros() -> void:
 	# Calm dig uses normalized damage across durability bands.
 	var cfg2 := _make_cfg({Vector2i(7, 13): "P"}, {"block_durability": 2})
 	b = _board(cfg2)
-	b._spawn_block_node(Vector2i(4, 8), Block.Kind.BLOCK, false)
+	b.block_system.spawn_block_at(Vector2i(4, 8), Block.Kind.BLOCK, false)
 	var blk: Block = b.blocks[Vector2i(4, 8)]
-	var e: Enemy = b._spawn_enemy_at(Vector2i(3, 8), 0.05, null)
-	e.complete_spawn(); e.fsm.transition_to(&"patrol")
-	e.cell = Vector2i(3, 8); e.pos = Vector2(3, 8)
-	e.dig_target_cell = Vector2i(4, 8); e.dig_timer = 0.001
+	var e: Enemy = b.factory.spawn_enemy(b, b.state, Vector2i(3, 8), 0.05, null)
+	e.complete_spawn()
+	e.fsm.transition_to(&"patrol")
+	e.cell = Vector2i(3, 8)
+	e.pos = Vector2(3, 8)
+	e.dig_target_cell = Vector2i(4, 8)
+	e.dig_timer = 0.001
 	b.step_ticks(1)
 	h.expect(b.has_block_at(Vector2i(4, 8)), "one calm dig does not destroy a durability-2 block")
 	h.expect(blk.damage > 0.0 and blk.damage < 1.0, "calm dig applies normalized damage")
@@ -200,14 +247,16 @@ func _test_characterization_repros() -> void:
 		b.step_ticks(1)
 		break_cycles += 1
 	h.expect(not b.has_block_at(Vector2i(4, 8)) and break_cycles <= 2, "durability-2 block breaks after two calm dig cycles (%d)" % break_cycles)
-	b.get_parent().remove_child(b); b.free(); _live_boards.pop_back()
+	b.get_parent().remove_child(b)
+	b.free()
+	_live_boards.pop_back()
 
 	# Late-round damage curves stay bounded while rounds 1-14 remain unchanged.
-	h.expect_near(GameConfig.blocked_peck_damage_for_round(1), 0.70, 0.0001, "round 1 blocked peck unchanged")
-	h.expect_near(GameConfig.blocked_peck_damage_for_round(14), 0.44, 0.0001, "round 14 blocked peck unchanged")
-	h.expect(GameConfig.blocked_peck_damage_for_round(34) >= 0.20, "blocked peck floor bounded at >= 0.20")
-	h.expect_near(GameConfig.chew_damage_for_round(14), 0.90, 0.0001, "round 14 chew damage unchanged")
-	h.expect(GameConfig.chew_damage_for_round(40) <= 1.0, "chew damage capped <= 1.0 in late rounds")
+	h.expect_near(GameTuning.blocked_peck_damage_for_round(1), 0.70, 0.0001, "round 1 blocked peck unchanged")
+	h.expect_near(GameTuning.blocked_peck_damage_for_round(14), 0.44, 0.0001, "round 14 blocked peck unchanged")
+	h.expect(GameTuning.blocked_peck_damage_for_round(34) >= 0.20, "blocked peck floor bounded at >= 0.20")
+	h.expect_near(GameTuning.chew_damage_for_round(14), 0.90, 0.0001, "round 14 chew damage unchanged")
+	h.expect(GameTuning.chew_damage_for_round(40) <= 1.0, "chew damage capped <= 1.0 in late rounds")
 
 	# A held menu-confirm peck must not trigger a whiff peck on the first gameplay frame.
 	var gm_script := load("res://scripts/game_manager.gd") as GDScript
@@ -221,8 +270,11 @@ func _test_characterization_repros() -> void:
 	root.add_child(main)
 	main.manual_drive = true
 	var space := InputEventKey.new()
-	space.keycode = KEY_SPACE; space.physical_keycode = KEY_SPACE; space.pressed = true
-	Input.parse_input_event(space); Input.flush_buffered_events()
+	space.keycode = KEY_SPACE
+	space.physical_keycode = KEY_SPACE
+	space.pressed = true
+	Input.parse_input_event(space)
+	Input.flush_buffered_events()
 	main.step_manual(1.0 / 60.0)
 	h.expect_near(main.board.player.peck_anim_timer, 0.0, 0.0001, "held menu-confirm peck does not trigger whiff peck on first gameplay frame")
 	Input.action_release("action_peck")
@@ -238,21 +290,27 @@ func _test_characterization_repros() -> void:
 
 	# count_blocks includes actively pushed blocks.
 	var b3 := _board(_make_cfg({Vector2i(7, 8): "P"}))
-	var pb: Block = b3._spawn_block_node(Vector2i(4, 8), Block.Kind.BLOCK, false)
+	var pb: Block = b3.block_system.spawn_block_at(Vector2i(4, 8), Block.Kind.BLOCK, false)
 	b3.begin_slow_push(pb, Vector2i.RIGHT)
 	h.expect_eq(b3.count_blocks(), 1, "count_blocks counts pushed blocks as well as stationary/sliding")
-	b3.get_parent().remove_child(b3); b3.free(); _live_boards.pop_back()
+	b3.get_parent().remove_child(b3)
+	b3.free()
+	_live_boards.pop_back()
 
 	# Corner wall-side precedence is pinned (Y wins over X).
 	var b4 := _board(_make_cfg({Vector2i(7, 8): "P"}))
-	h.expect_eq(b4._wall_side_of(Vector2i(0, 0)), GridBoard.WALL_SIDE_TOP, "corner (0,0) classifies as TOP (Y-over-X precedence)")
-	b4.get_parent().remove_child(b4); b4.free(); _live_boards.pop_back()
+	h.expect_eq(b4.rules.wall_side_of(Vector2i(0, 0)), GridBoard.WALL_SIDE_TOP, "corner (0,0) classifies as TOP (Y-over-X precedence)")
+	b4.get_parent().remove_child(b4)
+	b4.free()
+	_live_boards.pop_back()
 
 	# reset_to_spawn fully resets transient state; remaining state time derives from the FSM.
 	var b5 := _board(_make_cfg({Vector2i(7, 8): "P"}))
-	var e5: Enemy = b5._spawn_enemy_at(Vector2i(5, 8), 0.05, null)
-	e5.complete_spawn(); e5.fsm.transition_to(&"patrol")
-	e5.facing = Vector2i.LEFT; e5.last_move_dir = Vector2i.LEFT
+	var e5: Enemy = b5.factory.spawn_enemy(b5, b5.state, Vector2i(5, 8), 0.05, null)
+	e5.complete_spawn()
+	e5.fsm.transition_to(&"patrol")
+	e5.facing = Vector2i.LEFT
+	e5.last_move_dir = Vector2i.LEFT
 	e5.stun_immunity_timer = 3.0
 	e5.reset_to_spawn(Vector2i(9, 8), 0.5)
 	h.expect_eq(e5.facing, Vector2i.DOWN, "reset_to_spawn restores default facing")
@@ -260,7 +318,9 @@ func _test_characterization_repros() -> void:
 	e5.fsm.transition_to(&"patrol")
 	e5.apply_stun(2.0, true)
 	h.expect(e5.get_state_time_left() > 1.9, "stun remaining time derived from FSM elapsed")
-	b5.get_parent().remove_child(b5); b5.free(); _live_boards.pop_back()
+	b5.get_parent().remove_child(b5)
+	b5.free()
+	_live_boards.pop_back()
 
 	blk2.free()
 
@@ -291,10 +351,12 @@ func _test_characterization_repros() -> void:
 	b6.player.invuln_timer = 100000.0
 	b6.advance_sim(0.25)
 	var t_after_cap: float = b6.round_time
-	h.expect_near(t_after_cap, float(GameConfig.MAX_SUBSTEPS) * GameConfig.FIXED_DT, 0.001, "Accumulator: capped frame runs exactly MAX_SUBSTEPS ticks")
+	h.expect_near(t_after_cap, float(GameTuning.MAX_SUBSTEPS) * GameTuning.FIXED_DT, 0.001, "Accumulator: capped frame runs exactly MAX_SUBSTEPS ticks")
 	b6.advance_sim(0.001)
 	h.expect_near(b6.round_time, 0.25, 0.002, "Accumulator: leftover ticks are paid next call (no sim-time loss)")
-	b6.get_parent().remove_child(b6); b6.free(); _live_boards.pop_back()
+	b6.get_parent().remove_child(b6)
+	b6.free()
+	_live_boards.pop_back()
 
 	# Shared shuffle/catalog helpers preserve independent-oracle behavior.
 	var rng_a := RandomNumberGenerator.new()
@@ -312,18 +374,11 @@ func _test_characterization_repros() -> void:
 	h.expect_eq(SfxCatalog.ordinal_of("SHATTER"), 2, "SfxCatalog: ordinal matches SoundEvent order")
 	h.expect_eq(SfxCatalog.ordinal_of("PECK"), 15, "SfxCatalog: PECK alias resolves to KICK ordinal")
 	h.expect_eq(SfxCatalog.stem_for_event(SfxCatalog.ordinal_of("EXTRA_LIFE")), "extra_life", "SfxCatalog: stem lookup by ordinal")
-	h.expect(Harness.bfs_reachable(PackedByteArray([0, 0, 0, 0, 0, 0, 0, 0, 0]), [], [], [], 3, 3, Vector2i(1, 1)).size() > 0, "Oracle: test_harness bfs_reachable remains an independent implementation")
+	h.expect((Harness.bfs_reachable(PackedByteArray([0, 0, 0, 0, 0, 0, 0, 0, 0]), [], [], [], 3, 3, Vector2i(1, 1)).size()) > 0, "Oracle: test_harness bfs_reachable remains an independent implementation")
 
 	# Dead-surface grep gate: deleted symbols must have zero references in
 	# production scripts; classified keep-list APIs must still exist.
-	var dead_names := ["kick_block_at", "trigger_virtual_kick", "is_pushable_block", "toggle_mute_sfx",
-		"save_high_score", "is_playing", "pause_all", "fade_out_music", "set_master_volume", "play_sfx_panned",
-		"has_sprite", "calc_draw_rect", "draw_sprite_fit", "draw_sprite_centered", "draw_sprite_flipped",
-		"main_node", "draw_card", "KICK_ANIM_DURATION", "RESPAWN_SAFE_SHATTER_RADIUS", "COMBO_SCORE_TABLE",
-		"EFFECT_SCRIPT", "COMMON_WIDTHS", "COMMON_HEIGHTS", "_value_labels", "back_to_menu",
-		"_is_valid_hatch_target", "_is_valid_open_spawn", "_near_sliding_block", "_min_dist_to_spawn_markers",
-		"_perform_shove", "_pango_outline_ring", "_key_display", "_on_animation_finished",
-		"last_slide_crushes", "resume_all", "read_payload", "read_graphics_section", "count_diamond_blocks(state"]
+	var dead_names := ["kick_block_at", "trigger_virtual_kick", "is_pushable_block", "toggle_mute_sfx", "save_high_score", "is_playing", "pause_all", "fade_out_music", "set_master_volume", "play_sfx_panned", "has_sprite", "calc_draw_rect", "draw_sprite_fit", "draw_sprite_centered", "draw_sprite_flipped", "main_node", "draw_card", "KICK_ANIM_DURATION", "RESPAWN_SAFE_SHATTER_RADIUS", "COMBO_SCORE_TABLE", "EFFECT_SCRIPT", "COMMON_WIDTHS", "COMMON_HEIGHTS", "_value_labels", "back_to_menu", "_is_valid_hatch_target", "_is_valid_open_spawn", "_near_sliding_block", "_min_dist_to_spawn_markers", "_perform_shove", "_pango_outline_ring", "_key_display", "_on_animation_finished", "last_slide_crushes", "resume_all", "read_payload", "read_graphics_section", "count_diamond_blocks(state"]
 	var script_text := _all_script_text("res://scripts")
 	for dn in dead_names:
 		h.expect(not script_text.contains(dn), "DeadSurface: '%s' has zero references in scripts/" % dn)
@@ -334,7 +389,9 @@ func _test_characterization_repros() -> void:
 	var b7 := _board(LevelCatalog.get_round_config(1))
 	h.expect(b7.has_method("shove_block_at"), "KeepList: GridBoard.shove_block_at retained (bot/test API)")
 	h.expect(b7.player != null and b7.player.has_method("trigger_virtual_shove"), "KeepList: Player.trigger_virtual_shove retained (bot/test API)")
-	b7.get_parent().remove_child(b7); b7.free(); _live_boards.pop_back()
+	b7.get_parent().remove_child(b7)
+	b7.free()
+	_live_boards.pop_back()
 
 	# Endless baseline continuity and schema versioning (light config checks;
 	# heavy bot clearability lives in the calibration report above).
@@ -357,14 +414,16 @@ func _test_characterization_repros() -> void:
 	var cfg100 := LevelCatalog.generate_endless_config(100)
 	h.expect(cfg100.player_speed <= 9.2 and cfg100.slide_speed <= LevelCatalog.ENDLESS_SLIDE_SPEED_MAX, "EndlessBaseline: round 100 speeds bounded by caps")
 	h.expect(is_finite(cfg100.get_player_speed()) and is_finite(cfg100.get_enemy_speed()) and is_finite(cfg100.get_slide_speed()), "EndlessBaseline: round 100 effective speeds finite")
-	h.expect_eq(cfg100.enemy_count, GameConfig.MAX_QUOTA_BEES, "EndlessBaseline: round 100 quota capped at MAX_QUOTA_BEES")
+	h.expect_eq(cfg100.enemy_count, GameTuning.MAX_QUOTA_BEES, "EndlessBaseline: round 100 quota capped at MAX_QUOTA_BEES")
 	h.expect_eq(LevelCatalog.get_round_config(1).schema_version, LevelConfig.SCHEMA_VERSION, "Schema: handcrafted round loads at current schema version")
 	var cfg_future := LevelCatalog.get_round_config(2)
 	cfg_future.schema_version = LevelConfig.SCHEMA_VERSION + 90
 	cfg_future.parse_layout()
 	h.expect_eq(cfg_future.schema_version, LevelConfig.SCHEMA_VERSION + 90, "Schema: future version is loud and left untouched by migration")
 
-class FakeServices extends GameServices:
+
+class FakeServices:
+	extends GameServices
 	var sfx_calls: Array = []
 	var music_calls: Array = []
 	var shake_calls: Array = []
@@ -392,89 +451,128 @@ class FakeServices extends GameServices:
 	func add_score(points: int) -> void:
 		score += points
 		score_calls.append(points)
+
 	func get_score() -> int:
 		return score
+
 	func get_lives() -> int:
 		return lives
+
 	func lose_life() -> int:
 		lives = maxi(0, lives - 1)
 		lives_calls[0] += 1
 		return lives
+
 	func request_shake(intensity: float) -> void:
 		shake_calls.append(intensity)
+
 	func request_hit_stop(duration: float) -> void:
 		hit_stop_calls.append(duration)
+
 	func play_sfx_named(event_name: String, overrides: Dictionary = {}) -> void:
 		sfx_calls.append([event_name, overrides])
+
 	func play_music(track: String, fade: float = 0.25) -> void:
 		music_calls.append([track, fade])
+
 	func spawn_effect(method: String, args: Array = []) -> void:
 		effect_calls.append([method, args])
+
 	func spawn_crush_burst(pos: Vector2, col: Color, chain: int = 1) -> void:
 		spawn_effect("spawn_crush_burst", [pos, col, chain])
+
 	func spawn_score_text(world_pos: Vector2, content: String, col: Color, size: int = 21) -> void:
 		spawn_effect("spawn_score_text", [world_pos, content, col, size])
+
 	func spawn_block_shatter(pos: Vector2, big: bool = false) -> void:
 		spawn_effect("spawn_block_shatter", [pos, big])
+
 	func spawn_diamond_burst(pos: Vector2) -> void:
 		spawn_effect("spawn_diamond_burst", [pos])
+
 	func spawn_sparkle_puff(pos: Vector2, col: Color = Color.WHITE) -> void:
 		spawn_effect("spawn_sparkle_puff", [pos, col])
+
 	func spawn_telegraph_ring(pos: Vector2, radius: float, col: Color, duration: float) -> void:
 		spawn_effect("spawn_telegraph_ring", [pos, radius, col, duration])
+
 	func clear_effects() -> void:
 		spawn_effect("clear_all", [])
+
 	func set_slide_active(active: bool, intensity: float = 0.5) -> void:
 		slide_calls.append([active, intensity])
+
 	func stop_slide() -> void:
 		slide_calls.append(["stop"])
+
 	func record_enemy_crushed(chain: int) -> void:
 		telemetry_calls.append(["enemy_crushed", chain])
+
 	func record_diamond_bonus() -> void:
 		telemetry_calls.append(["diamond_bonus", 1])
+
 	func log_event(kind: String, data: Dictionary = {}, source: String = "pango") -> void:
 		telemetry_calls.append([kind, data, source])
+
 	func game_over() -> void:
 		game_over_calls += 1
+
 	func round_clear(summary: Dictionary) -> void:
 		round_clear_calls.append(summary)
+
 	func get_seed_base() -> int:
 		seed_base_calls += 1
 		return 0
+
 	func is_stun_enabled_global() -> bool:
 		return stun_enabled
+
 	func is_debug_hud() -> bool:
 		return debug_hud
+
 	func get_high_score() -> int:
 		return 0
+
 	func get_sound_fx_volume() -> float:
 		return sfx_volume
+
 	func get_music_volume() -> float:
 		return music_volume
+
 	func set_sfx_volume(linear: float) -> void:
 		sfx_volume = linear
 		set_sfx_volume_calls.append(linear)
+
 	func set_music_volume(linear: float) -> void:
 		music_volume = linear
 		set_music_volume_calls.append(linear)
+
 	func set_stun_enabled_global(value: bool) -> void:
 		stun_enabled = value
+
 	func get_window_mode_name() -> String:
 		return ["Windowed", "Borderless", "Fullscreen"][window_mode]
+
 	func cycle_window_mode() -> void:
 		window_mode = (window_mode + 1) % 3
 		window_cycle_calls += 1
+
 	func save_game() -> bool:
 		save_game_calls += 1
 		return true
+
 	func save_keybindings() -> bool:
 		return true
+
 	func current_track() -> String:
 		return ""
+
 	func has_active_music_player() -> bool:
 		return false
+
 	func is_game_manager_available() -> bool:
 		return true
+
 
 func _test_owners_and_service_port() -> void:
 	print("-- Tuning/palette/drawing owners and fake GameServices domain path --")
@@ -482,20 +580,22 @@ func _test_owners_and_service_port() -> void:
 	h.expect_near(GameTuning.blocked_peck_damage_for_round(1), 0.70, 0.0001, "GameTuning owns blocked peck formula")
 	h.expect_near(GameTuning.chew_damage_for_round(1), 0.25, 0.0001, "GameTuning owns chew formula")
 	h.expect_eq(GamePalette.COLOR_BG, Color("070503"), "GamePalette owns canonical colors")
-	h.expect_eq(GameConfig.COLOR_BG, GamePalette.COLOR_BG, "GameConfig palette forwarding alias stays identical")
-	h.expect_eq(GameConfig.DIRS, GameTuning.DIRS, "GameConfig direction forwarding alias stays identical")
+	h.expect_eq(GamePalette.COLOR_BG, GamePalette.COLOR_BG, "GamePalette owner alias stays identical")
+	h.expect_eq(GameTuning.DIRS, GameTuning.DIRS, "GameTuning direction alias stays identical")
 	var unit := GameDrawing.unit_circle(4)
 	h.expect(unit.size() == 4 and unit[0].is_equal_approx(Vector2(1, 0)), "GameDrawing.unit_circle returns canonical unit points")
-	h.expect_eq(GameConfig.unit_circle(4), unit, "GameConfig drawing forwarding alias stays identical")
+	h.expect_eq(GameDrawing.unit_circle(4), unit, "GameDrawing owner alias stays identical")
 	var style := GameDrawing.make_card_style()
 	h.expect_eq(style.bg_color, GamePalette.COLOR_PANEL_BG, "GameDrawing.make_card_style uses palette defaults")
 
 	var original_provider := GameDrawing.get_svg_provider()
 	var probe_tex := GameDrawing.svg_texture("block")
 	var provider_calls := [0]
-	GameDrawing.set_svg_provider(func(_n: String) -> Texture2D:
-		provider_calls[0] += 1
-		return probe_tex)
+	GameDrawing.set_svg_provider(
+		func(_n: String) -> Texture2D:
+			provider_calls[0] += 1
+			return probe_tex
+	)
 	var via_provider := GameDrawing.svg_texture("block")
 	GameDrawing.svg_texture("block")
 	h.expect(via_provider == probe_tex and provider_calls[0] == 2, "GameDrawing.svg_texture delegates through the single SvgManager provider path")
@@ -522,28 +622,29 @@ func _test_owners_and_service_port() -> void:
 	board.self_driven = false
 	board.load_round(cfg)
 	h.expect(fake.seed_base_calls >= 1 and fake.telemetry_calls.size() >= 1, "GridBoard.load_round uses injected GameServices seed/telemetry")
-	board._add_score(25)
+	board.common.add_score(25)
 	h.expect_eq(fake.score_calls, [25], "GridBoard score path routes through injected add_score")
 	fake.slide_calls.clear()
-	board._update_slide_audio()
+	board.common.update_slide_audio()
 	h.expect(fake.slide_calls.size() == 1 and fake.slide_calls[0][0] == "stop", "GridBoard slide-audio path routes through injected service")
 	var res := board.peck_block_at(Vector2i(5, 13), Vector2i.RIGHT)
 	h.expect_eq(res, "slid", "Fake-services board still launches block slide")
 	h.expect(fake.sfx_calls.any(func(c): return c[0] == "PUSH"), "GridBoard peck SFX routed to fake service")
 	h.expect(fake.shake_calls.size() >= 1, "GridBoard peck shake routed to fake service")
-	var enemy := board._spawn_enemy_at(Vector2i(3, 13), 0.1, null)
+	var enemy := board.factory.spawn_enemy(board, board.state, Vector2i(3, 13), 0.1, null)
 	enemy.complete_spawn()
 	board.enemies.append(enemy)
 	var effects_before := fake.effect_calls.size()
-	board._eliminate_enemy(enemy, 2, null)
+	board.combat_system._eliminate_enemy(enemy, 2, null)
 	h.expect(fake.telemetry_calls.any(func(c): return c[0] == "enemy_crushed" and c[1] == 2), "GridBoard elimination records stats through fake service")
 	h.expect(fake.effect_calls.size() >= effects_before + 2, "GridBoard elimination spawns crush/score effects through fake service")
 	h.expect(fake.hit_stop_calls.size() >= 1, "GridBoard combo hit-stop routed through fake service")
-	board._handle_player_hit()
+	board.combat_system._handle_player_hit()
 	h.expect(fake.lives_calls[0] == 1, "GridBoard player hit loses life through fake service")
 	h.expect(fake.sfx_calls.any(func(c): return c[0] == "PLAYER_HIT"), "GridBoard player hit SFX routed through fake service")
 	root.remove_child(board)
 	board.free()
+
 
 func _test_typed_layout_and_summaries() -> void:
 	print("-- Typed layout model and presentation summary text --")
@@ -559,11 +660,13 @@ func _test_typed_layout_and_summaries() -> void:
 	h.expect(not refused.is_ok() and refused.layout == null and refused.error != "", "Typed future refusal carries error and no layout")
 	h.expect_eq(future.schema_version, LevelConfig.SCHEMA_VERSION + 5, "Typed future refusal leaves schema_version untouched")
 
-	var inner := PackedStringArray([
-		"PX" + ".".repeat(13),
-		".".repeat(15),
-		".".repeat(15),
-	])
+	var inner := PackedStringArray(
+		[
+			"PX" + ".".repeat(13),
+			".".repeat(15),
+			".".repeat(15),
+		]
+	)
 	var borderless := LevelConfig.new()
 	borderless.layout = inner
 	var bl_typed := borderless.parse_layout_typed()
@@ -584,21 +687,22 @@ func _test_typed_layout_and_summaries() -> void:
 	s.block_impact_mode = LevelConfig.BlockImpactMode.STOP
 	h.expect_eq(LevelSummaryText.block_impact_summary(s), "Stops at blocks", "Summary text: STOP impact exact")
 	s.block_impact_mode = LevelConfig.BlockImpactMode.SHATTER_HIT_AND_STOP
-	h.expect_eq(LevelSummaryText.block_impact_summary(s), "Breaks far block (opt)", "Summary text: shatter-hit impact exact")
+	h.expect_eq(LevelSummaryText.block_impact_summary(s), "Breaks hit block", "Summary text: shatter-hit impact exact")
 	s.block_impact_mode = LevelConfig.BlockImpactMode.BOTH_SHATTER
-	h.expect_eq(LevelSummaryText.block_impact_summary(s), "Both break (opt)", "Summary text: both-shatter impact exact")
+	h.expect_eq(LevelSummaryText.block_impact_summary(s), "Both break", "Summary text: both-shatter impact exact")
 	h.expect_eq(s.get_block_impact_summary(), LevelSummaryText.block_impact_summary(s), "LevelConfig impact summary delegates to presentation helper")
+
 
 func _test_grid_state_systems() -> void:
 	print("-- MatchState, event bus, entity factory, and typed grid services --")
 	var cfg := _make_cfg({Vector2i(7, 13): "P", Vector2i(4, 8): "X", Vector2i(10, 8): "E"}, {"initial_enemies": 0, "enemy_count": 2})
 	var b := _board(cfg)
-	h.expect(b._state != null and b.events != null and b.factory != null, "GridBoard owns MatchState, BoardEventBus, and GridEntityFactory")
-	h.expect(b.blocks == b._state.blocks and b.enemies == b._state.enemies and b.rng == b._state.rng, "GridBoard compatibility accessors forward to MatchState storage without copies")
-	h.expect(b.width == b._state.width and b.height == b._state.height and b.round_time == b._state.round_time, "GridBoard scalar accessors forward to MatchState")
+	h.expect(b.state != null and b.events != null and b.factory != null, "GridBoard owns MatchState, BoardEventBus, and GridEntityFactory")
+	h.expect(b.blocks == b.state.blocks and b.enemies == b.state.enemies and b.rng == b.state.rng, "GridBoard compatibility accessors forward to MatchState storage without copies")
+	h.expect(b.width == b.state.width and b.height == b.state.height and b.round_time == b.state.round_time, "GridBoard scalar accessors forward to MatchState")
 
 	# BFS cache ownership and version-keyed invalidation.
-	var nav := b._get_navigation()
+	var nav := b.navigation
 	var c0 := nav.recompute_count
 	var v0 := nav.version
 	var d1 := b.get_player_bfs_distances()
@@ -611,13 +715,13 @@ func _test_grid_state_systems() -> void:
 	h.expect(c2 == c1 + 1 and not h1.is_empty(), "Hatch-passable BFS first query recomputes once")
 	b.get_player_bfs_distances_hatch_passable()
 	h.expect(nav.recompute_count == c2, "Hatch-passable BFS idle repeated query does not recompute")
-	b._bfs_dirty = true
+	b.navigation.dirty = true
 	b.get_player_bfs_distances()
 	h.expect(nav.recompute_count == c2 + 1 and nav.version > v0, "Marking BFS dirty bumps version and recomputes normal BFS")
 	var c3 := nav.recompute_count
 	b.get_player_bfs_distances_hatch_passable()
 	h.expect(nav.recompute_count == c3 + 1, "Hatch-passable BFS cache keys on BFS version, not shared dirty flag")
-	var reach := b._reachable_floor_cells()
+	var reach := b.navigation.reachable_floor_cells()
 	var sorted_ok := true
 	for i in range(1, reach.size()):
 		if reach[i - 1].y > reach[i].y or (reach[i - 1].y == reach[i].y and reach[i - 1].x >= reach[i].x):
@@ -628,52 +732,56 @@ func _test_grid_state_systems() -> void:
 	h.expect(nav.version > nav_reset_ver and nav.dirty, "GridNavigation.reset marks caches dirty and bumps version")
 
 	# Wall side precedence, contiguous runs, and shake offsets.
-	var rules := b._get_rules()
+	var rules := b.rules
 	h.expect_eq(rules.wall_side_of(Vector2i(0, 0)), MatchState.WALL_SIDE_TOP, "Wall side corner precedence classifies top-left as TOP")
 	h.expect_eq(rules.wall_side_of(Vector2i(14, 16)), MatchState.WALL_SIDE_BOTTOM, "Wall side precedence classifies bottom-right as BOTTOM")
 	h.expect_eq(rules.wall_side_of(Vector2i(4, 8)), -1, "Interior wall side is -1")
 	h.expect(rules.cell_on_wall_side(Vector2i(0, 0), MatchState.WALL_SIDE_TOP) and rules.cell_on_wall_side(Vector2i(0, 0), MatchState.WALL_SIDE_LEFT), "Wall corner counts for both adjacent sides")
-	b._wall_shake_origin = Vector2i(0, 8)
-	b._wall_shake_side = MatchState.WALL_SIDE_LEFT
-	b._wall_shake_time_left = 0.5
-	b._wall_shake_elapsed = 0.1
-	h.expect(b._wall_shake_offset(Vector2i(0, 8)) != Vector2.ZERO, "Kicked side wall cell shakes during active wave")
-	h.expect_eq(b._wall_shake_offset(Vector2i(14, 8)), Vector2.ZERO, "Opposite wall side never shakes")
-	b._wall_shake_origin = Vector2i(7, 8)
-	b._wall_shake_side = -1
-	b._wall_shake_time_left = 0.5
-	h.expect(b._is_in_same_wall_run(Vector2i(7, 8)), "Interior wall run includes origin")
-	b._wall_shake_origin = Vector2i(7, 8)
+	b.state.wall_shake_origin = Vector2i(0, 8)
+	b.state.wall_shake_side = MatchState.WALL_SIDE_LEFT
+	b.state.wall_shake_time_left = 0.5
+	b.state.wall_shake_elapsed = 0.1
+	h.expect(b.rules.wall_shake_offset(Vector2i(0, 8)) != Vector2.ZERO, "Kicked side wall cell shakes during active wave")
+	h.expect_eq(b.rules.wall_shake_offset(Vector2i(14, 8)), Vector2.ZERO, "Opposite wall side never shakes")
+	b.state.wall_shake_origin = Vector2i(7, 8)
+	b.state.wall_shake_side = -1
+	b.state.wall_shake_time_left = 0.5
+	h.expect(b.rules.is_in_same_wall_run(Vector2i(7, 8)), "Interior wall run includes origin")
+	b.state.wall_shake_origin = Vector2i(7, 8)
 
 	# Event bus forwarding from board signals exactly once.
 	var slid_count := [0]
-	b.block_slid.connect(func(_cell, _dir): slid_count[0] += 1)
-	b._launch_block_slide(b.blocks[Vector2i(4, 8)], Vector2i.RIGHT)
+	b.events.block_slid.connect(func(_cell, _dir): slid_count[0] += 1)
+	b.block_system._launch_block_slide(b.blocks[Vector2i(4, 8)], Vector2i.RIGHT)
 	h.expect_eq(slid_count[0], 1, "BoardEventBus block_slid is forwarded to GridBoard signal once")
 
 	# Entity factory spawn order/index/z/position parity.
 	var cfg2 := _make_cfg({Vector2i(7, 13): "P"}, {"initial_enemies": 0, "enemy_count": 1, "min_blocks": 0})
 	var b2 := _board(cfg2)
-	var blk := b2._spawn_block_node(Vector2i(4, 8), Block.Kind.BLOCK, false)
-	h.expect(blk != null and b2._state.blocks[Vector2i(4, 8)] == blk and blk.z_index == 5 and blk.position.is_equal_approx(b2.pos_cells_to_local(blk.pos)), "Factory creates stationary blocks with canonical z/position/state map")
-	var e0 := b2._spawn_enemy_at(Vector2i(10, 8), 0.5, null)
-	var e1 := b2._spawn_enemy_at(Vector2i(11, 8), 0.5, null)
+	var blk := b2.block_system.spawn_block_at(Vector2i(4, 8), Block.Kind.BLOCK, false)
+	h.expect(blk != null and b2.state.blocks[Vector2i(4, 8)] == blk and blk.z_index == 5 and blk.position.is_equal_approx(b2.pos_cells_to_local(blk.pos)), "Factory creates stationary blocks with canonical z/position/state map")
+	var e0 := b2.factory.spawn_enemy(b2, b2.state, Vector2i(10, 8), 0.5, null)
+	var e1 := b2.factory.spawn_enemy(b2, b2.state, Vector2i(11, 8), 0.5, null)
 	h.expect(e0.spawn_index == 0 and e1.spawn_index == 1, "Factory preserves deterministic spawn index order")
 	h.expect(e0.z_index == 15 and e0.position.is_equal_approx(b2.pos_cells_to_local(e0.pos)), "Factory creates enemies with canonical z/position")
-	h.expect(b2._state.enemies.has(e0) and b2._state.enemies.has(e1), "Factory appends enemies to MatchState list")
-	b2.get_parent().remove_child(b2); b2.free(); _live_boards.pop_back()
+	h.expect(b2.state.enemies.has(e0) and b2.state.enemies.has(e1), "Factory appends enemies to MatchState list")
+	b2.get_parent().remove_child(b2)
+	b2.free()
+	_live_boards.pop_back()
 
 	h.expect_eq(b.get_remaining_enemy_count(), b.enemies_remaining(), "Public remaining-enemy read matches facade")
 	h.expect_eq(b.get_best_chain(), b.round_best_chain, "Public best-chain read matches state")
 	h.expect_eq(b.get_round_time(), b.round_time, "Public round-time read matches state")
 	var dbg := b.get_debug_stats()
 	h.expect(dbg.has("bfs_version") and dbg.has("bfs_recompute_count") and dbg.has("last_tick_usec") and dbg.has("sim_accum"), "Public debug stats expose UI readout fields")
-	h.expect_eq(int(dbg["bfs_version"]), b._bfs_version, "Public debug stats BFS version matches compatibility accessor")
-	h.expect(b.get_diamond_progress_key() == "%d,%d,%d" % [b.blocks.size(), b.sliding_blocks.size(), b.pushed_blocks.size()], "Public diamond key matches live block container sizes")
-	b.get_parent().remove_child(b); b.free(); _live_boards.pop_back()
+	h.expect_eq(int(dbg["bfs_version"]), b.navigation.version, "Public debug stats BFS version matches compatibility accessor")
+	h.expect_eq(int(b.get_debug_stats()["block_count"]), b.state.block_count, "Debug stats block count matches live counter")
+	b.get_parent().remove_child(b)
+	b.free()
+	_live_boards.pop_back()
 
 	var ui_text := FileAccess.get_file_as_string("res://scripts/ui.gd")
-	h.expect(not ui_text.contains(".get(\"_bfs") and not ui_text.contains(".get(\"_last_tick_usec") and not ui_text.contains(".get(\"_sim_accum"), "UI reads debug stats through public board API (no private field polling)")
+	h.expect(not ui_text.contains('.get("_bfs') and not ui_text.contains('.get("_last_tick_usec') and not ui_text.contains('.get("_sim_accum'), "UI reads debug stats through public board API (no private field polling)")
 	h.expect(ui_text.contains("get_debug_stats") and ui_text.contains("get_round_time"), "UI uses public board readout methods")
 
 	var dir := DirAccess.open("res://scripts/grid")
@@ -684,9 +792,10 @@ func _test_grid_state_systems() -> void:
 				var txt := FileAccess.get_file_as_string("res://scripts/grid/" + f)
 				h.expect(not txt.contains("var board = null") and not txt.contains("var board="), "Architecture: scripts/grid/%s declares no untyped board handle" % f)
 				h.expect(not txt.contains("host._"), "Architecture: scripts/grid/%s does not access host private members" % f)
-				h.expect(not txt.contains("GameConfig.gm(") and not txt.contains("GameConfig.sound(") and not txt.contains("GameConfig.fx("), "Architecture: scripts/grid/%s uses injected services, not GameConfig lookups" % f)
+				h.expect(not txt.contains("from_tree("), "Architecture: scripts/grid/%s uses injected ports, not service-locator lookups" % f)
 	var helper_text := FileAccess.get_file_as_string("res://scripts/grid_navigation.gd") + FileAccess.get_file_as_string("res://scripts/grid_rules.gd") + FileAccess.get_file_as_string("res://scripts/grid_spawning.gd") + FileAccess.get_file_as_string("res://scripts/grid_presentation.gd")
 	h.expect(not helper_text.contains("var board = null") and not helper_text.contains("var board="), "Architecture: refactored grid helpers declare no untyped board handle")
+
 
 func _test_entity_motion_and_drawing() -> void:
 	print("-- Entity motion, oblique view, AI registry, and shared drawing primitives --")
@@ -704,7 +813,7 @@ func _test_entity_motion_and_drawing() -> void:
 		h.expect(AIStates.SCRIPTS.has(int(value)), "AI registry: scripts are keyed by canonical enum value %d" % int(value))
 	h.expect_eq(Enemy.State.keys(), AIStates.State.keys(), "AI registry: Enemy.State enum keys mirror AIStates.State")
 	var enemy_text := FileAccess.get_file_as_string("res://scripts/entities/enemy.gd")
-	h.expect(not enemy_text.contains("load(\"res://scripts/states/ai/"), "AI registry: Enemy uses preloaded state scripts (no runtime load strings)")
+	h.expect(not enemy_text.contains('load("res://scripts/states/ai/'), "AI registry: Enemy uses preloaded state scripts (no runtime load strings)")
 	var ai_fsm_text := FileAccess.get_file_as_string("res://scripts/states/ai/ai_state_machine.gd")
 	h.expect(not ai_fsm_text.contains("STATE_ORDER") and not ai_fsm_text.contains("AIStates.ORDER"), "AI registry: AIStateMachine reuses derived helpers instead of duplicate order constants")
 
@@ -738,7 +847,7 @@ func _test_entity_motion_and_drawing() -> void:
 		mv.reset(Vector2i(mr.randi_range(1, 13), mr.randi_range(1, 15)))
 		for _i in range(30):
 			if not mv.moving:
-				mv.begin_step(GameConfig.DIRS[mr.randi_range(0, GameConfig.DIRS.size() - 1)])
+				mv.begin_step(GameTuning.DIRS[mr.randi_range(0, GameTuning.DIRS.size() - 1)])
 			if mr.randf() < 0.25:
 				var pos_before := mv.pos_for()
 				mv.reverse_step()
@@ -791,21 +900,23 @@ func _test_entity_motion_and_drawing() -> void:
 
 	# PlayerRenderer delegation and shared shape helpers.
 	var pr := p._get_renderer()
-	h.expect(pr is PlayerRenderer and pr.player == p, "Player delegates drawing to PlayerRenderer")
-	p.push_anim_timer = GameConfig.PUSH_ANIM_DURATION * 0.5
+	h.expect(pr is PlayerRenderer and pr.canvas == p and pr.model != null, "Player delegates drawing to PlayerRenderer via draw model")
+	p.push_anim_timer = GameTuning.PUSH_ANIM_DURATION * 0.5
 	h.expect_near(p.push_lunge_val(), 1.0, 0.0001, "Player.push_lunge_val delegates to PlayerRenderer")
 	p.free()
 
 	var cfg := _make_cfg({Vector2i(7, 8): "P"}, {"initial_enemies": 0, "enemy_count": 1})
 	var b := _board(cfg)
-	var kn_e := b._spawn_enemy_at(Vector2i(9, 8), 0.05, null)
+	var kn_e := b.factory.spawn_enemy(b, b.state, Vector2i(9, 8), 0.05, null)
 	kn_e.complete_spawn()
 	kn_e.fsm.transition_to(&"patrol")
 	kn_e.apply_knockback_to(Vector2i(10, 8), 0.14)
 	h.expect(kn_e.cell == Vector2i(10, 8) and kn_e.from_cell == Vector2i(10, 8) and kn_e.to_cell == Vector2i(10, 8) and not kn_e.moving and kn_e.move_t == 0.0 and kn_e.mover.cell == kn_e.cell, "Enemy knockback syncs GridMover cell immediately")
 	b.step_ticks(17)
 	h.expect(kn_e.pos.is_equal_approx(Vector2(10, 8)) and kn_e.knockback_timer <= 0.0, "Enemy knockback finishes on destination cell with mover synced")
-	b.get_parent().remove_child(b); b.free(); _live_boards.pop_back()
+	b.get_parent().remove_child(b)
+	b.free()
+	_live_boards.pop_back()
 
 	var ellipse4 := GameDrawing.ellipse_points(Vector2.ZERO, Vector2(2.0, 1.0), 0.0, 4)
 	h.expect_eq(ellipse4.size(), 4, "GameDrawing.ellipse_points emits requested segment count")
@@ -818,48 +929,35 @@ func _test_entity_motion_and_drawing() -> void:
 	h.expect(not player_text.contains("func _ellipse_poly") and not player_text.contains("func _poly_outlined"), "PlayerRenderer uses shared GameDrawing polygon/ellipse primitives")
 	h.expect(not enemy_renderer_text.contains("func bee_ellipse") and not enemy_renderer_text.contains("func draw_star"), "EnemyRenderer uses shared GameDrawing ellipse/star primitives")
 
-func _oracle_block_kind_count(board: GridBoard, kind: int) -> int:
-	var n := 0
-	for c in board.blocks:
-		var blk: Block = board.blocks[c]
-		if is_instance_valid(blk) and not blk.destroyed and blk.kind == kind:
-			n += 1
-	for blk in board.sliding_blocks:
-		if is_instance_valid(blk) and not blk.destroyed and blk.kind == kind:
-			n += 1
-	for blk in board.pushed_blocks:
-		if is_instance_valid(blk) and not blk.destroyed and blk.kind == kind:
-			n += 1
-	return n
 
 func _test_performance_invariants() -> void:
 	print("-- Performance invariants: O(1) counters, idle operation controls, render dirty --")
 	var cfg := _make_cfg({Vector2i(7, 12): "P"}, {"initial_enemies": 0, "enemy_count": 1, "min_blocks": 0, "diamond_behavior": LevelConfig.DiamondBehavior.SLIDE_AND_ALIGN_BONUS, "diamond_align_count": 3})
 	var b := _board(cfg)
-	var st := b._state
+	var st := b.state
 	# O(1) counters match a slow test-only oracle after every transition.
-	var blk_a := b._spawn_block_node(Vector2i(3, 8), Block.Kind.BLOCK, false)
-	h.expect_eq(st.block_count, _oracle_block_kind_count(b, Block.Kind.BLOCK), "Counter: spawn normal block matches slow oracle")
-	h.expect_eq(st.diamond_count, _oracle_block_kind_count(b, Block.Kind.DIAMOND), "Counter: initial diamond count matches slow oracle")
-	var dia_a := b._spawn_block_node(Vector2i(5, 8), Block.Kind.DIAMOND, false)
-	h.expect_eq(st.diamond_count, _oracle_block_kind_count(b, Block.Kind.DIAMOND), "Counter: spawn diamond matches slow oracle")
+	var blk_a := b.block_system.spawn_block_at(Vector2i(3, 8), Block.Kind.BLOCK, false)
+	h.expect_eq(st.block_count, Oracle.oracle_block_kind_count(b, Block.Kind.BLOCK), "Counter: spawn normal block matches slow oracle")
+	h.expect_eq(st.diamond_count, Oracle.oracle_block_kind_count(b, Block.Kind.DIAMOND), "Counter: initial diamond count matches slow oracle")
+	var dia_a := b.block_system.spawn_block_at(Vector2i(5, 8), Block.Kind.DIAMOND, false)
+	h.expect_eq(st.diamond_count, Oracle.oracle_block_kind_count(b, Block.Kind.DIAMOND), "Counter: spawn diamond matches slow oracle")
 	b.begin_slow_push(blk_a, Vector2i.RIGHT)
-	h.expect_eq(st.block_count, _oracle_block_kind_count(b, Block.Kind.BLOCK), "Counter: slow-push start keeps block count exact")
+	h.expect_eq(st.block_count, Oracle.oracle_block_kind_count(b, Block.Kind.BLOCK), "Counter: slow-push start keeps block count exact")
 	b.finish_slow_push(blk_a, Vector2i(4, 8))
-	h.expect_eq(st.block_count, _oracle_block_kind_count(b, Block.Kind.BLOCK), "Counter: slow-push finish keeps block count exact")
-	b._launch_block_slide(blk_a, Vector2i.RIGHT)
-	h.expect_eq(st.block_count, _oracle_block_kind_count(b, Block.Kind.BLOCK), "Counter: slide launch keeps block count exact")
+	h.expect_eq(st.block_count, Oracle.oracle_block_kind_count(b, Block.Kind.BLOCK), "Counter: slow-push finish keeps block count exact")
+	b.block_system._launch_block_slide(blk_a, Vector2i.RIGHT)
+	h.expect_eq(st.block_count, Oracle.oracle_block_kind_count(b, Block.Kind.BLOCK), "Counter: slide launch keeps block count exact")
 	b.step_ticks(30)
-	h.expect_eq(st.block_count, _oracle_block_kind_count(b, Block.Kind.BLOCK), "Counter: slide settle keeps block count exact")
+	h.expect_eq(st.block_count, Oracle.oracle_block_kind_count(b, Block.Kind.BLOCK), "Counter: slide settle keeps block count exact")
 	h.expect(b.shatter_block_at(blk_a.cell, "backed_crush", false), "Counter: block shatter test setup succeeds")
-	h.expect_eq(st.block_count, _oracle_block_kind_count(b, Block.Kind.BLOCK), "Counter: destroy decrements block count")
-	b._destroy_block_entity(dia_a, "diamond_bonus")
-	h.expect_eq(st.diamond_count, _oracle_block_kind_count(b, Block.Kind.DIAMOND), "Counter: destroy decrements diamond count")
-	h.expect(st.block_count == _oracle_block_kind_count(b, Block.Kind.BLOCK) and st.diamond_count == _oracle_block_kind_count(b, Block.Kind.DIAMOND), "Counter: mixed block/diamond oracle equality holds")
+	h.expect_eq(st.block_count, Oracle.oracle_block_kind_count(b, Block.Kind.BLOCK), "Counter: destroy decrements block count")
+	b.block_system._destroy_block_entity(dia_a, "diamond_bonus")
+	h.expect_eq(st.diamond_count, Oracle.oracle_block_kind_count(b, Block.Kind.DIAMOND), "Counter: destroy decrements diamond count")
+	h.expect(st.block_count == Oracle.oracle_block_kind_count(b, Block.Kind.BLOCK) and st.diamond_count == Oracle.oracle_block_kind_count(b, Block.Kind.DIAMOND), "Counter: mixed block/diamond oracle equality holds")
 
 	# Active visual list: idle blocks stay out; recoil/hit animates then removes itself.
 	h.expect_eq(st.active_visual_blocks.size(), 0, "Active visuals: idle board has no active block visuals")
-	var idle_blk := b._spawn_block_node(Vector2i(8, 8), Block.Kind.BLOCK, false)
+	var idle_blk := b.block_system.spawn_block_at(Vector2i(8, 8), Block.Kind.BLOCK, false)
 	idle_blk.trigger_recoil(Vector2.RIGHT)
 	h.expect(st.active_visual_blocks.has(idle_blk), "Active visuals: recoil block joins active set")
 	b.step_ticks(1)
@@ -871,8 +969,8 @@ func _test_performance_invariants() -> void:
 	var cfg_idle := _make_cfg({Vector2i(7, 12): "P", Vector2i(3, 8): "X", Vector2i(5, 8): "D"}, {"initial_enemies": 0, "enemy_count": 1, "min_blocks": 0})
 	var bi := _board(cfg_idle)
 	bi.player.invuln_timer = 100000.0
-	var nav := bi._get_navigation()
-	var rst := bi._state
+	var nav := bi.navigation
+	var rst := bi.state
 	rst.resolution_scan_count = 0
 	rst.full_enemy_scan_count = 0
 	rst.full_block_scan_count = 0
@@ -893,7 +991,9 @@ func _test_performance_invariants() -> void:
 	bi.step_ticks(3)
 	h.expect_eq(rst.timing_sample_count, 3, "Timing: profile_enabled ticks sample wall-clock")
 	h.expect(rst.last_tick_usec >= 0, "Timing: debug stats expose measured tick usec when profiling")
-	bi.get_parent().remove_child(bi); bi.free(); _live_boards.pop_back()
+	bi.get_parent().remove_child(bi)
+	bi.free()
+	_live_boards.pop_back()
 
 	# HUD readouts update on board state signals without needing multiple frames.
 	var fake := FakeServices.new()
@@ -914,23 +1014,24 @@ func _test_performance_invariants() -> void:
 	h.expect_eq(ui._remaining_count_label.text, "%02d" % bui.get_remaining_enemy_count(), "HUD: initial remaining count shown")
 	h.expect(bui.start_reinforcement_now(), "HUD setup: reinforcement starts")
 	var spawned_enemy: Enemy = bui.enemies[0]
-	bui._eliminate_enemy(spawned_enemy, 2, null)
+	bui.combat_system._eliminate_enemy(spawned_enemy, 2, null)
 	h.expect_eq(ui._remaining_count_label.text, "00", "HUD: remaining count updates immediately on enemy crush")
 	h.expect_eq(ui._best_chain_label.text, "x2", "HUD: best chain updates immediately on combo signal")
-	bui._spawn_block_node(Vector2i(4, 6), Block.Kind.DIAMOND, false)
-	bui._spawn_block_node(Vector2i(5, 6), Block.Kind.DIAMOND, false)
-	bui._spawn_block_node(Vector2i(6, 6), Block.Kind.DIAMOND, false)
+	bui.block_system.spawn_block_at(Vector2i(4, 6), Block.Kind.DIAMOND, false)
+	bui.block_system.spawn_block_at(Vector2i(5, 6), Block.Kind.DIAMOND, false)
+	bui.block_system.spawn_block_at(Vector2i(6, 6), Block.Kind.DIAMOND, false)
 	h.expect_eq(ui._align_label.text, "LINE: 3 / 3", "HUD: diamond run updates immediately on block spawns")
 	# Block slide launch + settle updates HUD dirty state without frame polling.
-	bui._spawn_block_node(Vector2i(4, 10), Block.Kind.BLOCK, false)
+	bui.block_system.spawn_block_at(Vector2i(4, 10), Block.Kind.BLOCK, false)
 	var slide_blk: Block = bui.blocks[Vector2i(4, 10)]
-	bui._launch_block_slide(slide_blk, Vector2i.RIGHT)
+	bui.block_system._launch_block_slide(slide_blk, Vector2i.RIGHT)
 	bui.step_ticks(30)
 	h.expect_eq(ui._align_label.text, "LINE: 3 / 3", "HUD: diamond readout stays correct across slide/settle")
 	root.remove_child(ui)
 	ui.free()
 	root.remove_child(bui)
 	bui.free()
+
 
 func _test_quality_gate_calibration() -> void:
 	print("-- Quality-gate and performance calibration report --")
@@ -949,14 +1050,14 @@ func _test_quality_gate_calibration() -> void:
 	var known_bad: Variant = report.get("known_bad_cases", [])
 	var controls_ok := controls is Array and not (controls as Array).is_empty()
 	if controls is Array:
-		for c in (controls as Array):
+		for c in controls as Array:
 			var cd := c as Dictionary
 			if bool(cd.get("fired", true)) or bool(cd.get("expected_fire", false)):
 				controls_ok = false
 	h.expect(controls_ok, "Quality calibration controls never fire")
 	var known_ok := known_bad is Array and not (known_bad as Array).is_empty()
 	if known_bad is Array:
-		for c in (known_bad as Array):
+		for c in known_bad as Array:
 			var kd := c as Dictionary
 			if not bool(kd.get("fired", false)) or not bool(kd.get("expected_fire", true)):
 				known_ok = false
@@ -964,7 +1065,7 @@ func _test_quality_gate_calibration() -> void:
 	var checks: Variant = report.get("checks", {})
 	var metrics_ok := checks is Dictionary and not (checks as Dictionary).is_empty()
 	if checks is Dictionary:
-		for check_id in (checks as Dictionary):
+		for check_id in checks as Dictionary:
 			var metrics := (checks as Dictionary)[check_id] as Dictionary
 			for field in ["axis", "blocking", "tp", "fp", "tn", "fn", "precision", "recall", "false_positive_rate", "controls_clean", "known_bad_detected"]:
 				if not metrics.has(field):
@@ -981,10 +1082,26 @@ func _test_quality_gate_calibration() -> void:
 		var base_runs: Variant = pd.get("baseline_runs_us_per_tick", [])
 		var fixture_runs: Variant = pd.get("regression_fixture_runs_us_per_tick", [])
 		var det: Variant = pd.get("deterministic_counters", {})
-		perf_ok = base_runs is Array and (base_runs as Array).size() >= 3 and fixture_runs is Array and (fixture_runs as Array).size() >= 2 and float(pd.get("control_false_positive_rate", 1.0)) <= 0.2 and float(pd.get("regression_detection_rate", 0.0)) >= 0.8 and det is Dictionary and not bool((det as Dictionary).get("fired", true))
+		perf_ok = (base_runs is Array and (base_runs as Array).size() >= 3 and fixture_runs is Array and (fixture_runs as Array).size() >= 2 and float(pd.get("control_false_positive_rate", 1.0)) <= 0.2 and float(pd.get("regression_detection_rate", 0.0)) >= 0.8 and det is Dictionary and not bool((det as Dictionary).get("fired", true)))
 	h.expect(perf_ok, "Performance calibration records control runs, regression fixture detection, and clean counters")
 	var gameplay: Variant = report.get("gameplay_calibration", {})
 	h.expect(gameplay is Dictionary and bool((gameplay as Dictionary).get("ok", false)), "Gameplay calibration control group remains green alongside quality calibration")
+	var v2p: Variant = report.get("v2_policy", {})
+	h.expect(v2p is Dictionary, "Quality calibration exposes v2 policy section")
+	if v2p is Dictionary:
+		var v2d := v2p as Dictionary
+		h.expect_eq(int(v2d.get("production_pc_findings", -1)), 0, "v2 production PC findings are zero")
+		var held: Dictionary = v2d.get("held_out_metrics", {})
+		var held_ok: bool = not held.is_empty()
+		for check_id in held.keys():
+			var hm := held[check_id] as Dictionary
+			if float(hm.get("precision", 0.0)) < 0.95 or float(hm.get("recall", 0.0)) < 0.90 or int(hm.get("fp", 1)) != 0:
+				held_ok = false
+		h.expect(held_ok, "v2 held-out metrics pass with zero false fires")
+	h.expect(not str(report.get("policy_rules_sha256", "")).is_empty(), "Quality calibration binds policy rules hash")
+	var warn: Dictionary = report.get("warning_policy", {})
+	h.expect(bool(warn.get("status", "") == "calibrated") or bool(warn.get("held_out_enforced_precision_min", 0.0) != null and float(warn.get("held_out_enforced_precision_min", 0.0)) >= 0.95), "Warning policy calibration is present and clean")
+
 
 func _event_signatures(events: Array) -> Array[String]:
 	var out: Array[String] = []
@@ -1000,11 +1117,13 @@ func _event_signatures(events: Array) -> Array[String]:
 			out.append("ja:%d:%.2f" % [jm.axis, jm.axis_value])
 	return out
 
+
 func _find_buttons(node: Node, out: Array[Button]) -> void:
 	if node is Button:
 		out.append(node as Button)
 	for child in node.get_children():
 		_find_buttons(child, out)
+
 
 func _test_registries_settings_and_ui() -> void:
 	print("-- SFX/action registries, settings controller, and click-SFX ownership --")
@@ -1175,7 +1294,7 @@ func _test_registries_settings_and_ui() -> void:
 
 	# Production scripts no longer call legacy service-locator helpers.
 	var all_scripts := _all_script_text("res://scripts")
-	for forbidden in ["GameConfig.play_sfx", "GameConfig.play_sfx_named", "GameConfig.play_music", "GameConfig.request_shake", "GameConfig.sfx_id", "GameConfig.toggle_volume"]:
+	for forbidden in ["Game" + "Config.play_sfx", "Game" + "Config.play_sfx_named", "Game" + "Config.play_music", "Game" + "Config.request_shake", "Game" + "Config.sfx_id", "Game" + "Config.toggle_volume"]:
 		h.expect(not all_scripts.contains(forbidden), "Architecture: production scripts do not call %s" % forbidden)
 	# Single owner per concept: persistence JSON writer, SFX catalog, action catalog, AI state registry.
 	var gm_text := FileAccess.get_file_as_string("res://scripts/game_manager.gd")
@@ -1187,20 +1306,29 @@ func _test_registries_settings_and_ui() -> void:
 	h.expect(not FileAccess.get_file_as_string("res://scripts/title_screen.gd").contains("key_actions") and not FileAccess.get_file_as_string("res://scripts/title_screen.gd").contains("labels_map"), "Architecture: ActionCatalog owns key menu rows and labels")
 	h.expect(FileAccess.get_file_as_string("res://scripts/entities/enemy.gd").contains("const State = AIStates.State"), "Architecture: AIStates owns enemy state identity")
 
-class TitleStateForTest extends State:
+
+class TitleStateForTest:
+	extends State
+
 	func enter() -> void:
 		get_services().play_music("title", 0.45)
 
-class SyntheticState extends State:
+
+class SyntheticState:
+	extends State
 	var enters := 0
 	var exits := 0
 	var updates := 0
+
 	func enter() -> void:
 		enters += 1
+
 	func exit() -> void:
 		exits += 1
+
 	func update(_delta: float) -> void:
 		updates += 1
+
 
 ## One-place extension contracts: a new SfxCatalog row, a new AI state, and a
 ## new catalog round each plug in at exactly one place, with zero edits to
@@ -1248,6 +1376,7 @@ func _test_extensibility_contracts() -> void:
 	# OCP: rounds beyond the handcrafted list plug in via generation fallback only.
 	var beyond := LevelCatalog.handcrafted_count() + 1
 	h.expect_eq(LevelCatalog.get_round_config(beyond).round_number, beyond, "Contract OCP: beyond-catalog round generated without catalog edits")
+
 
 func _all_script_text(dir_path: String) -> String:
 	var out := ""

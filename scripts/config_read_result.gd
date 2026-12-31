@@ -8,6 +8,7 @@ enum Status {
 	MISSING,
 	CORRUPT,
 	FUTURE_VERSION,
+	IO_ERROR,
 }
 
 var status: Status = Status.OK
@@ -15,14 +16,14 @@ var payload: Dictionary = {}
 var path: String = ""
 var reason: String = ""
 
+
 func is_ok() -> bool:
 	return status == Status.OK
 
-func is_missing() -> bool:
-	return status == Status.MISSING
 
 func is_protected() -> bool:
-	return status == Status.CORRUPT or status == Status.FUTURE_VERSION
+	return status == Status.CORRUPT or status == Status.FUTURE_VERSION or status == Status.IO_ERROR
+
 
 func allows_write() -> bool:
 	return status == Status.OK or status == Status.MISSING

@@ -5,6 +5,7 @@ extends RefCounted
 ## each bus signal to its public compatibility signals in the same order.
 
 signal round_loaded(config: LevelConfig)
+signal round_load_failed(reason: String)
 signal round_cleared(summary: Dictionary)
 signal game_over_triggered
 signal player_hit_started(lives_left: int)
@@ -20,18 +21,12 @@ signal readout_changed
 
 var services: GameServices = null
 
+
 func bind_services(p_services: GameServices) -> void:
 	services = p_services
+
 
 func emit_telemetry(kind: String, data: Dictionary) -> void:
 	board_event.emit(kind, data)
 	if services != null:
 		services.log_event(kind, data, "grid_board")
-
-func clear_connections() -> void:
-	for sig in get_signal_list():
-		var nm: StringName = sig["name"]
-		for conn in get_signal_connection_list(nm):
-			var cb: Callable = conn["callable"]
-			if is_connected(nm, cb):
-				disconnect(nm, cb)

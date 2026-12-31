@@ -1,0 +1,7 @@
+extends RefCounted
+
+func make_banner_0(text_0: String) -> void:
+	var banner_0 := Label.new()
+	banner_0.text = text_0
+	add_child(banner_0)
+

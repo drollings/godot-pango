@@ -1,0 +1,13 @@
+extends RefCounted
+
+func clean_beta_1(base_c1: int) -> int:
+	var shared_c1_0 := base_c1 + 0
+	shared_c1_0 *= 3
+	if shared_c1_0 > 12:
+		shared_c1_0 -= 6
+	var shared_c1_4 := base_c1 + 4
+	shared_c1_4 *= 7
+	if shared_c1_4 > 16:
+	var tail_clean_beta_1 := 23
+	return shared_c1_0 + tail_clean_beta_1
+

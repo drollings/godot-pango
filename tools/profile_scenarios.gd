@@ -6,14 +6,17 @@ extends SceneTree
 
 const Harness := preload("res://tools/test_harness.gd")
 
+
 func _initialize() -> void:
 	call_deferred("_run")
+
 
 func _free_board(b: GridBoard) -> void:
 	if b != null and is_instance_valid(b):
 		if b.get_parent() != null:
 			b.get_parent().remove_child(b)
 		b.free()
+
 
 func _cfg(cells: Dictionary, extra: Dictionary = {}) -> LevelConfig:
 	var cfg := LevelConfig.new()
@@ -30,6 +33,7 @@ func _cfg(cells: Dictionary, extra: Dictionary = {}) -> LevelConfig:
 			cfg.set(k, extra[k])
 	return cfg
 
+
 func _board(cfg: LevelConfig, effects: bool) -> GridBoard:
 	var scene := load("res://scenes/grid_board.tscn") as PackedScene
 	var b := scene.instantiate() as GridBoard
@@ -42,11 +46,12 @@ func _board(cfg: LevelConfig, effects: bool) -> GridBoard:
 		b.player.invuln_timer = 100000.0
 	return b
 
+
 func _measure(label: String, b: GridBoard, ticks: int, fx: Node = null, effects: bool = false) -> void:
 	if b.player != null:
 		b.player.invuln_timer = 100000.0
-	var nav := b._get_navigation()
-	var st := b._state
+	var nav := b.navigation
+	var st := b.state
 	var recomputes_before := nav.recompute_count
 	var res_before := st.resolution_scan_count
 	var en_before := st.full_enemy_scan_count
@@ -59,14 +64,28 @@ func _measure(label: String, b: GridBoard, ticks: int, fx: Node = null, effects:
 		var t0 := Time.get_ticks_usec()
 		b.step_ticks(1)
 		if fx != null and effects:
-			fx.call("tick_effects", GameConfig.FIXED_DT)
+			fx.call("tick_effects", GameTuning.FIXED_DT)
 		total_us += Time.get_ticks_usec() - t0
-	print("%s ticks=%d us_per_tick=%.1f total_us=%d bfs_recomputes=%d resolution_scans=%d full_enemy_scans=%d full_block_scans=%d active_blocks=%d blocks=%d diamonds=%d timing_samples=%d" % [
-		label, ticks, float(total_us) / float(maxi(1, ticks)), total_us,
-		nav.recompute_count - recomputes_before, st.resolution_scan_count - res_before, st.full_enemy_scan_count - en_before,
-		st.full_block_scan_count - blk_before, st.active_visual_blocks.size(), b.count_blocks(), b.count_diamond_blocks(),
-		st.timing_sample_count - time_before,
-	])
+	print(
+		(
+			"%s ticks=%d us_per_tick=%.1f total_us=%d bfs_recomputes=%d resolution_scans=%d full_enemy_scans=%d full_block_scans=%d active_blocks=%d blocks=%d diamonds=%d timing_samples=%d"
+			% [
+				label,
+				ticks,
+				float(total_us) / float(maxi(1, ticks)),
+				total_us,
+				nav.recompute_count - recomputes_before,
+				st.resolution_scan_count - res_before,
+				st.full_enemy_scan_count - en_before,
+				st.full_block_scan_count - blk_before,
+				st.active_visual_blocks.size(),
+				b.count_blocks(),
+				b.count_diamond_blocks(),
+				st.timing_sample_count - time_before,
+			]
+		)
+	)
+
 
 func _run() -> void:
 	var fx = root.get_node_or_null("EffectManager")
@@ -95,7 +114,7 @@ func _run() -> void:
 	if fx != null:
 		fx.set("effects_enabled", true)
 		fx.call("clear_all")
-		fx.call("spawn_crush_burst", Vector2(400, 400), GameConfig.ENEMY_COLORS[0], 2)
+		fx.call("spawn_crush_burst", Vector2(400, 400), GamePalette.ENEMY_COLORS[0], 2)
 		fx.call("spawn_diamond_burst", Vector2(420, 400))
 	b.step_ticks(60)
 	_measure("round1_effects", b, 600, fx, true)
@@ -120,8 +139,8 @@ func _run() -> void:
 	b.pending_spawn_budget = 0
 	b.player.reset_for_spawn(Vector2i(7, 12), 100000.0)
 	for bx in [2, 4, 6]:
-		var blk := b._spawn_block_node(Vector2i(bx, 4), Block.Kind.BLOCK, false)
-		b._launch_block_slide(blk, Vector2i.RIGHT)
+		var blk := b.block_system.spawn_block_at(Vector2i(bx, 4), Block.Kind.BLOCK, false)
+		b.block_system._launch_block_slide(blk, Vector2i.RIGHT)
 	_measure("multi_slide", b, 120)
 	_free_board(b)
 

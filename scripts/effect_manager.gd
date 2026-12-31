@@ -5,7 +5,6 @@ extends Node
 
 signal effect_spawned(effect_name: String, position: Vector2)
 
-
 @export var max_concurrent_effects: int = 96
 var effects_enabled: bool = true
 var sim_frozen: bool = false
@@ -14,12 +13,15 @@ var manual_drive: bool = false
 var _active_effects: Array[EffectNode] = []
 var _rng := RandomNumberGenerator.new()
 
+
 func _ready() -> void:
 	_rng.seed = 987654321
+
 
 func _process(delta: float) -> void:
 	if not manual_drive and not sim_frozen:
 		tick_effects(delta)
+
 
 func tick_effects(delta: float) -> void:
 	if _active_effects.is_empty():
@@ -37,6 +39,7 @@ func tick_effects(delta: float) -> void:
 			continue
 		i += 1
 
+
 func clear_all() -> void:
 	for e in _active_effects:
 		if is_instance_valid(e):
@@ -45,16 +48,24 @@ func clear_all() -> void:
 			e.queue_free()
 	_active_effects.clear()
 
+
+var _world_container_cache: Node = null
+
+
 func _world_container() -> Node:
+	if _world_container_cache != null and is_instance_valid(_world_container_cache):
+		return _world_container_cache
 	var ml := Engine.get_main_loop()
 	if ml is SceneTree:
 		var main_n := (ml as SceneTree).get_first_node_in_group("main")
 		if main_n != null:
 			var holder := main_n.get_node_or_null("EffectsRoot")
 			if holder != null:
+				_world_container_cache = holder
 				return holder
 		return (ml as SceneTree).root
 	return null
+
 
 func _register(effect_name: String, pos: Vector2, e: EffectNode) -> Node2D:
 	var container := _world_container()
@@ -67,6 +78,7 @@ func _register(effect_name: String, pos: Vector2, e: EffectNode) -> Node2D:
 	effect_spawned.emit(effect_name, pos)
 	return e
 
+
 func _compact_effects() -> void:
 	var i := _active_effects.size() - 1
 	while i >= 0:
@@ -75,11 +87,13 @@ func _compact_effects() -> void:
 			_active_effects.remove_at(i)
 		i -= 1
 
+
 func _can_spawn() -> bool:
 	if not effects_enabled:
 		return false
 	_compact_effects()
 	return _active_effects.size() < max_concurrent_effects
+
 
 func spawn_block_shatter(pos: Vector2, big: bool = false) -> void:
 	if not _can_spawn():
@@ -94,6 +108,7 @@ func spawn_block_shatter(pos: Vector2, big: bool = false) -> void:
 	ring.setup_ring(pos, 44.0 if big else 32.0, Color(1.0, 0.86, 0.45, 0.85), 0.28, 3.0)
 	_register("block_ring", pos, ring)
 
+
 func spawn_crush_burst(pos: Vector2, col: Color, chain: int = 1) -> void:
 	if not _can_spawn():
 		return
@@ -105,6 +120,7 @@ func spawn_crush_burst(pos: Vector2, col: Color, chain: int = 1) -> void:
 	ring.z_index = 39
 	ring.setup_ring(pos, 38.0 + chain * 8.0, GamePalette.COLOR_GOLD_SHARD, 0.32, 3.5)
 	_register("crush_ring", pos, ring)
+
 
 func spawn_diamond_burst(pos: Vector2) -> void:
 	if not _can_spawn():
@@ -118,6 +134,7 @@ func spawn_diamond_burst(pos: Vector2) -> void:
 	ring.setup_ring(pos, 76.0, GamePalette.COLOR_GOLD_SHARD, 0.5, 4.5)
 	_register("diamond_ring", pos, ring)
 
+
 func spawn_telegraph_ring(pos: Vector2, radius: float, col: Color, duration: float) -> void:
 	if not _can_spawn():
 		return
@@ -125,6 +142,7 @@ func spawn_telegraph_ring(pos: Vector2, radius: float, col: Color, duration: flo
 	ring.z_index = 1
 	ring.setup_ring(pos, radius, col, duration, 2.5)
 	_register("telegraph_ring", pos, ring)
+
 
 func spawn_sparkle_puff(pos: Vector2, col: Color = Color.WHITE) -> void:
 	if not _can_spawn():
@@ -134,6 +152,7 @@ func spawn_sparkle_puff(pos: Vector2, col: Color = Color.WHITE) -> void:
 	e.setup_sparkles(pos, 6, col, 32.0, 0.4, _rng)
 	_register("sparkle_puff", pos, e)
 
+
 func spawn_score_text(world_pos: Vector2, content: String, col: Color, size: int = 21) -> void:
 	if not effects_enabled:
 		return
@@ -142,6 +161,11 @@ func spawn_score_text(world_pos: Vector2, content: String, col: Color, size: int
 	e.setup_text(world_pos + Vector2(0, -8), content, col, 1.05, size)
 	_register("score_text", world_pos, e)
 
+
 func active_count() -> int:
 	_compact_effects()
 	return _active_effects.size()
+
+
+func _exit_tree() -> void:
+	_world_container_cache = null

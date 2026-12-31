@@ -1,0 +1,5 @@
+extends RefCounted
+
+# GameConfig must never be referenced.
+func noop() -> void:
+	pass

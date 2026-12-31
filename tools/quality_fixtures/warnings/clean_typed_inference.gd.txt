@@ -1,0 +1,5 @@
+extends RefCounted
+
+func go(data: Dictionary) -> int:
+	var whole: int = int(data["k"])
+	return whole

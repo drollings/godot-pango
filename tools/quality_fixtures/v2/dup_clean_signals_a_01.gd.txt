@@ -1,0 +1,15 @@
+extends RefCounted
+
+signal event_1_0(value_0: int)
+signal event_1_1(value_1: int)
+signal event_1_2(value_2: int)
+signal event_1_3(value_3: int)
+signal event_1_4(value_4: int)
+signal event_1_5(value_5: int)
+signal event_1_6(value_6: int)
+signal event_1_7(value_7: int)
+signal event_1_8(value_8: int)
+signal event_1_9(value_9: int)
+
+func alpha_1() -> int:
+	return 1

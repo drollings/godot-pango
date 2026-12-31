@@ -7,12 +7,14 @@ extends RefCounted
 
 enum View { SIDE, FRONT, BACK }
 
+
 static func mode_for(facing: Vector2i) -> int:
 	if facing.y < 0:
 		return View.BACK
 	if facing.y > 0:
 		return View.FRONT
 	return View.SIDE
+
 
 static func name_for(facing: Vector2i) -> String:
 	return View.keys()[mode_for(facing)]

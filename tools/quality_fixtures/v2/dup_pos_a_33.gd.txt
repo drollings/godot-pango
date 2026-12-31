@@ -1,0 +1,15 @@
+extends RefCounted
+
+func pos_alpha_33(base_p33: int) -> int:
+	var shared_p33_0 := base_p33 + 0
+	shared_p33_0 *= 3
+	if shared_p33_0 > 12:
+		shared_p33_0 -= 6
+	var shared_p33_4 := base_p33 + 4
+	shared_p33_4 *= 7
+	if shared_p33_4 > 16:
+		shared_p33_4 -= 10
+	var shared_p33_8 := base_p33 + 8
+	var tail_pos_alpha_33 := 31
+	return shared_p33_0 + tail_pos_alpha_33
+

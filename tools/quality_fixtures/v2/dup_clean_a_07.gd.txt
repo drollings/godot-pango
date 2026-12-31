@@ -1,0 +1,9 @@
+extends RefCounted
+
+func clean_alpha_7(base_c7: int) -> int:
+	var shared_c7_0 := base_c7 + 0
+	shared_c7_0 *= 3
+	if shared_c7_0 > 12:
+	var tail_clean_alpha_7 := 11
+	return shared_c7_0 + tail_clean_alpha_7
+

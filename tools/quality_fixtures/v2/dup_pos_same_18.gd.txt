@@ -1,0 +1,28 @@
+extends RefCounted
+
+func same_alpha_18(base_sf18: int) -> int:
+	var shared_sf18_0 := base_sf18 + 0
+	shared_sf18_0 *= 3
+	if shared_sf18_0 > 12:
+		shared_sf18_0 -= 6
+	var shared_sf18_4 := base_sf18 + 4
+	shared_sf18_4 *= 7
+	if shared_sf18_4 > 16:
+		shared_sf18_4 -= 10
+	var shared_sf18_8 := base_sf18 + 8
+	shared_sf18_8 *= 11
+	return shared_sf18_0
+
+func same_beta_18(base_sf18: int) -> int:
+	var shared_sf18_0 := base_sf18 + 0
+	shared_sf18_0 *= 3
+	if shared_sf18_0 > 12:
+		shared_sf18_0 -= 6
+	var shared_sf18_4 := base_sf18 + 4
+	shared_sf18_4 *= 7
+	if shared_sf18_4 > 16:
+		shared_sf18_4 -= 10
+	var shared_sf18_8 := base_sf18 + 8
+	shared_sf18_8 *= 11
+	return shared_sf18_0 + 1
+

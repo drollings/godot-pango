@@ -2,7 +2,7 @@ class_name GamePalette
 extends RefCounted
 
 ## Canonical warm Pango palette constants.
-## GameConfig forwards these constants here for compatibility.
+## Canonical owner for palette constants.
 
 # ---------------------------------------------------------------------------
 # Warm Pango clone palette (Pango.jpg: coral-red blocks + cream-yellow '+' & bottom

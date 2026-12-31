@@ -41,45 +41,85 @@ import check_boot_log  # noqa: E402
 SCHEMA_VERSION = 1
 CHECKER_PATH = Path(__file__).resolve()
 
+
+def _quality_policy_path() -> Path:
+    override = os.environ.get("QUALITY_POLICY_PATH")
+    return Path(override) if override else TOOLS / "golden" / "quality_policy.json"
+
+
+def _calibration_path() -> Path:
+    override = os.environ.get("CALIBRATION_PATH")
+    return Path(override) if override else CALIBRATION_PATH
+
+
+DEFAULT_RULES = {
+    "file_length": 600,
+    "function_length": 100,
+    "complexity": 35,
+    "complexity_formula": "control_flow_v2",
+    "duplication_min_block_lines": 8,
+    "duplication_max_blocks": 0,
+    "duplication_exclusions": {},
+    "forwarding_lines_ignored": [],
+    "clone_allow_symbols": {},
+    "dynamic_allowlist_symbols": {},
+    "from_tree_allowed_symbols": {},
+    "untyped_collaborators": ["board", "block_system", "combat_system", "host"],
+    "property_accessor_clone_exempt": True,
+    "signal_declaration_clone_exempt": True,
+    "forwarding_function_clone_exempt": True,
+    "enforced_warning_categories": [],
+    "project_warning_levels": {
+        "inference_on_variant": 1,
+        "untyped_declaration": 1,
+        "unsafe_property_access": 1,
+        "unsafe_method_access": 1,
+        "unsafe_call_argument": 1,
+    },
+    "warning_policy": {"parser_path_attribution_required": 1.0, "held_out_precision_min": 0.95, "held_out_recall_min": 0.90},
+}
+
+
+def load_quality_policy() -> dict:
+    path = _quality_policy_path()
+    if path.exists():
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+            if isinstance(data, dict) and data.get("schema_version") == 1 and isinstance(data.get("rules"), dict):
+                rules = dict(DEFAULT_RULES)
+                rules.update(data["rules"])
+                return {"schema_version": 1, "enabled": bool(data.get("enabled", False)), "rules": rules}
+        except Exception:  # noqa: BLE001
+            pass
+    return {"schema_version": 1, "enabled": False, "rules": dict(DEFAULT_RULES)}
+
+
+def load_quality_rules() -> dict:
+    return load_quality_policy()["rules"]
+
+
+def quality_rules_sha256(rules: dict) -> str:
+    return sha256_text(json.dumps(rules, sort_keys=True))
+
+
+# Compatibility derived thresholds for legacy callers/tests.
+_FALLBACK_RULES = load_quality_rules()
 THRESHOLDS = {
-    "file_length": 900,
-    "function_length": 260,
-    "complexity": 120,
-    "duplication_window": 10,
-    "duplication_max_windows": 3,
+    "file_length": _FALLBACK_RULES["file_length"],
+    "function_length": _FALLBACK_RULES["function_length"],
+    "complexity": _FALLBACK_RULES["complexity"],
+    "duplication_window": _FALLBACK_RULES["duplication_min_block_lines"],
+    "duplication_max_windows": _FALLBACK_RULES["duplication_max_blocks"],
     "baseline_profile_runs": 5,
     "regression_profile_runs": 3,
     "wall_clock_min_threshold_us": 100.0,
 }
 
-DUPLICATION_EXCLUSIONS = {
-    "game_config.gd": "compatibility facade forwarding tuning/palette/drawing aliases and delegates",
-    "grid_board.gd": "grid lifecycle facade forwarding public board/system APIs",
-    "grid/game_system_base.gd": "shared typed state forwarding properties and system wrappers",
-    "grid/board_event_bus.gd": "board event signal declarations mirror GridBoard compatibility signals",
-    "entities/player.gd": "shared GridMover/view/service public property forwarding wrappers",
-    "entities/enemy.gd": "shared GridMover/view/service public property forwarding wrappers",
-}
+# Legacy names retained for import compatibility; v2 has no whole-file
+# duplication exclusions and no forwarding-line ignores.
+DUPLICATION_EXCLUSIONS = {}
+FORWARDING_LINES_IGNORED = set()
 
-FORWARDING_LINES_IGNORED = {
-    "var services: GameServices = null",
-    "func configure_services(p_services: GameServices) -> void:",
-    "services = p_services",
-    "func _get_services() -> GameServices:",
-    "if services == null:",
-    "services = GameServices.from_tree()",
-    "return services",
-    "func _play_sfx(event_name: String, overrides: Dictionary = {}) -> void:",
-    "if services != null:",
-    "services.play_sfx_named(event_name, overrides)",
-    "func _request_shake(intensity: float) -> void:",
-    "services.request_shake(intensity)",
-    "settings = null",
-    "func _get_settings() -> SettingsController:",
-    "if settings == null:",
-    "settings = SettingsController.new(_get_services())",
-    "return settings",
-}
 
 UNTYPED_BOARD_SCOPE = {
     "grid_navigation.gd",
@@ -108,13 +148,14 @@ def files_sha256(paths: list[Path]) -> str:
 
 
 def checker_fingerprint() -> str:
+    rules = load_quality_rules()
     payload = {
         "checker_sha256": sha256_file(CHECKER_PATH),
         "boundaries_sha256": sha256_file(TOOLS / "check_boundaries.py"),
         "boot_log_sha256": sha256_file(TOOLS / "check_boot_log.py"),
+        "quality_policy_rules_sha256": quality_rules_sha256(rules),
         "thresholds": THRESHOLDS,
-        "duplication_exclusions": DUPLICATION_EXCLUSIONS,
-        "forwarding_lines_ignored": sorted(FORWARDING_LINES_IGNORED),
+        "calibrate_heuristics_sha256": sha256_file(TOOLS / "calibrate_heuristics.gd") if (TOOLS / "calibrate_heuristics.gd").exists() else "",
     }
     fixture_files = [p for p in sorted(FIXTURES.rglob("*")) if p.is_file()]
     payload["fixtures_sha256"] = files_sha256(fixture_files)
@@ -125,18 +166,49 @@ def godot_binary() -> str | None:
     return os.environ.get("GODOT") or shutil.which("godot")
 
 
-def parse_functions(rel: str, text: str) -> list[dict]:
+def _complexity_for(clean: str, formula: str) -> int:
+    if formula == "current_keywords":
+        return 1 + len(re.findall(r"\b(if|elif|for|while|match|and|or)\b", clean))
+    # control_flow_v2: branch keywords only (and/or guard terms excluded),
+    # plus one per match arm (pattern line at match indent + one level).
+    branches = len(re.findall(r"\b(if|elif|for|while)\b", clean))
+    lines = clean.splitlines()
+    for idx, line in enumerate(lines):
+        m = re.search(r"\bmatch\b", line)
+        if not m:
+            continue
+        match_indent = len(line) - len(line.lstrip())
+        arm_indent = match_indent + 4
+        for arm in lines[idx + 1:]:
+            stripped = arm.lstrip()
+            if not stripped:
+                continue
+            ind = len(arm) - len(stripped)
+            if ind < arm_indent:
+                break
+            if ind == arm_indent and stripped.endswith(":"):
+                branches += 1
+    return 1 + branches
+
+
+def parse_functions(rel: str, text: str, rules: dict | None = None) -> list[dict]:
+    rules = rules or load_quality_rules()
+    formula = str(rules.get("complexity_formula", "control_flow_v2"))
     lines = text.splitlines()
     out: list[dict] = []
     i = 0
     while i < len(lines):
-        match = re.match(r"^(\s*)(?:static\s+)?func\s+([A-Za-z_]\w*)", lines[i])
+        match = re.match(r"^(\s*)(?:static\s+)?func\s+([A-Za-z_][A-Za-z0-9_]*)", lines[i])
         if not match:
             i += 1
             continue
         indent = len(match.group(1).expandtabs(4))
         name = match.group(2)
         j = i + 1
+        header = lines[i]
+        while j < len(lines) and not header.rstrip().endswith(":"):
+            header = lines[j]
+            j += 1
         while j < len(lines):
             raw = lines[j]
             if not raw.strip() or raw.lstrip().startswith("#"):
@@ -148,64 +220,219 @@ def parse_functions(rel: str, text: str) -> list[dict]:
             if ind <= indent and not stripped.startswith((")", "]", "}")):
                 break
             j += 1
-        body = "\n".join(lines[i:j])
+        end = j
+        while end > i + 1 and (not lines[end - 1].strip() or lines[end - 1].lstrip().startswith("#")):
+            end -= 1
+        body = "\n".join(lines[i:end])
         clean = check_boundaries.strip_comments_and_strings(body)
-        complexity = 1 + len(re.findall(r"\b(if|elif|for|while|match|and|or)\b", clean))
         out.append({
             "path": rel,
             "name": name,
             "line": i + 1,
-            "length": j - i,
-            "complexity": complexity,
+            "end_line": end,
+            "length": end - i,
+            "complexity": _complexity_for(clean, formula),
         })
         i = j
     return out
 
 
+def normalize_line(line: str) -> str:
+    s = re.sub(r'"(?:\\.|[^"\\])*"', '""', line.strip())
+    s = re.sub(r"'(?:\\.|[^'\\])'", "''", s)
+    s = re.sub(r"#.*$", "", s)
+    s = re.sub(r"\b\d+(?:\.\d+)?\b", "#N#", s)
+    s = re.sub(r"\s+", " ", s).strip()
+    return s
+
+
 def normalize_lines(text: str) -> list[str]:
     out: list[str] = []
     for line in text.splitlines():
-        s = line.strip()
-        if not s or s.startswith("#"):
-            continue
-        s = re.sub(r'"(?:\\.|[^"\\])*"', '""', s)
-        s = re.sub(r"'(?:\\.|[^'\\])*'", "''", s)
-        s = re.sub(r"#.*$", "", s)
-        s = re.sub(r"\s+", " ", s).strip()
-        if len(s) < 4 or s in FORWARDING_LINES_IGNORED:
-            continue
-        out.append(s)
+        s = normalize_line(line)
+        if s:
+            out.append(s)
     return out
 
 
-def duplication_windows(entries: list[tuple[str, str]], apply_exclusions: bool) -> list[dict]:
-    window = int(THRESHOLDS["duplication_window"])
-    table: dict[tuple[str, ...], list[tuple[str, int]]] = {}
+def _normalized_items(entries: list[tuple[str, str]], rules: dict) -> list[list[tuple[int, str, str]]]:
+    """Per entry: [(phys_line, normalized, func_name_or_empty), ...]."""
+    all_items: list[list[tuple[int, str, str]]] = []
     for rel, text in entries:
-        if apply_exclusions and rel in DUPLICATION_EXCLUSIONS:
+        funcs = parse_functions(rel, text, rules)
+        raw_lines = text.splitlines()
+        exempt_lines: set[int] = set()
+        if rules.get("property_accessor_clone_exempt", True):
+            for phys0, raw0 in enumerate(raw_lines, 1):
+                m = re.match(r"^(\s*)var\s+[A-Za-z_]\w*(?:\s*:[^=]*)?:\s*$", raw0)
+                if not m:
+                    continue
+                base_indent = len(m.group(1).expandtabs(4))
+                exempt_lines.add(phys0)
+                nxt = phys0
+                while nxt < len(raw_lines):
+                    following = raw_lines[nxt]
+                    if not following.strip() or following.lstrip().startswith("#"):
+                        nxt += 1
+                        continue
+                    findent = len(following) - len(following.lstrip())
+                    if len(following.expandtabs(4)) - len(following.lstrip().expandtabs(4)) > base_indent or findent > base_indent:
+                        exempt_lines.add(nxt + 1)
+                        nxt += 1
+                        continue
+                    break
+        if rules.get("forwarding_function_clone_exempt", True):
+            for fn in funcs:
+                body_phys = list(range(fn["line"] + 1, fn["end_line"] + 1))
+                code = [normalize_line(raw_lines[pp - 1]) for pp in body_phys]
+                code = [c for c in code if c]
+                if not (1 <= len(code) <= 3):
+                    continue
+                def _fwd(line: str) -> bool:
+                    return bool(
+                        re.match(r"^return\b", line)
+                        or re.match(r"^if\b[^:]*:$", line)
+                        or re.match(r"^[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*\(.*\)$", line)
+                    )
+                if all(_fwd(c) for c in code):
+                    exempt_lines.update(range(fn["line"], fn["end_line"] + 1))
+        if rules.get("signal_declaration_clone_exempt", True):
+            for phys0, raw0 in enumerate(raw_lines, 1):
+                if re.match(r"^\s*signal\s+[A-Za-z_]\w*\s*(\(|$)", raw0):
+                    exempt_lines.add(phys0)
+        items: list[tuple[int, str, str]] = []
+        for phys, raw in enumerate(raw_lines, 1):
+            if phys in exempt_lines:
+                continue
+            if not raw.strip() or raw.lstrip().startswith("#"):
+                continue
+            s = normalize_line(raw)
+            if not s:
+                continue
+            owner = ""
+            for fn in funcs:
+                if fn["line"] <= phys <= fn["end_line"]:
+                    owner = fn["name"]
+                    break
+            items.append((phys, s, owner))
+        all_items.append(items)
+    return all_items
+
+
+def duplication_blocks(entries: list[tuple[str, str]], rules: dict | None = None) -> list[dict]:
+    rules = rules or load_quality_rules()
+    min_len = int(rules.get("duplication_min_block_lines", 8))
+    allow = rules.get("clone_allow_symbols", {}) or {}
+    all_items = _normalized_items(entries, rules)
+    grams: dict[tuple[str, ...], list[tuple[int, int]]] = {}
+    for ei, items in enumerate(all_items):
+        for idx in range(len(items) - min_len + 1):
+            key = tuple(it[1] for it in items[idx:idx + min_len])
+            grams.setdefault(key, []).append((ei, idx))
+    maximal: dict[tuple, tuple[int, int, int, int, int]] = {}
+    for key, locations in grams.items():
+        if len(locations) < 2:
             continue
-        lines = normalize_lines(text)
-        for idx in range(len(lines) - window + 1):
-            key = tuple(lines[idx:idx + window])
-            table.setdefault(key, []).append((rel, idx + 1))
-    duplicates: list[dict] = []
-    for key, locations in table.items():
-        if len({rel for rel, _ in locations}) > 1:
-            duplicates.append({
-                "first_line": key[0],
-                "occurrences": [f"{rel}:{line}" for rel, line in locations[:6]],
-                "count": len(locations),
-            })
-    return duplicates
+        for a in range(len(locations)):
+            for b in range(a + 1, len(locations)):
+                (ea, ia), (eb, ib) = locations[a], locations[b]
+                if ea == eb:
+                    fa = all_items[ea][ia][2]
+                    fb = all_items[eb][ib][2]
+                    if not fa or fa == fb:
+                        continue
+                # extend left
+                la = ia
+                lb = ib
+                while la > 0 and lb > 0 and all_items[ea][la - 1][1] == all_items[eb][lb - 1][1]:
+                    la -= 1
+                    lb -= 1
+                # extend right
+                ra = ia + min_len
+                rb = ib + min_len
+                while ra < len(all_items[ea]) and rb < len(all_items[eb]) and all_items[ea][ra][1] == all_items[eb][rb][1]:
+                    ra += 1
+                    rb += 1
+                length = ra - la
+                if length < min_len:
+                    continue
+                span_key = (ea, la, ra, eb, lb, rb)
+                maximal[span_key] = (ea, la, ra, eb, lb, length)
+    blocks: list[dict] = []
+    for (ea, la, ra, eb, lb, rb), (_x1, _x2, _x3, _x4, _x5, length) in maximal.items():
+        rel_a = entries[ea][0]
+        rel_b = entries[eb][0]
+        func_a = all_items[ea][la][2]
+        func_b = all_items[eb][lb][2]
+        def _allowed(rel: str, func: str) -> bool:
+            return func in (allow.get(rel, []) or [])
+        if _allowed(rel_a, func_a) or _allowed(rel_b, func_b):
+            continue
+        first_phys = all_items[ea][la][0]
+        first_text = entries[ea][1].splitlines()[first_phys - 1].strip()
+        occ = [f"{rel_a}:{all_items[ea][k][0]}" for k in range(la, ra)]
+        if eb != ea or lb != la:
+            occ += [f"{rel_b}:{all_items[eb][k][0]}" for k in range(lb, rb)]
+        blocks.append({
+            "first_line": first_text,
+            "occurrences": occ,
+            "line": first_phys,
+            "length": length,
+            "count": 2,
+        })
+    blocks.sort(key=lambda blk: (blk["occurrences"][0] if blk["occurrences"] else "", blk["line"]))
+    return blocks
 
 
-def untyped_board_hits(rel: str, text: str, scope_only: bool = True) -> list[str]:
+def duplication_windows(entries: list[tuple[str, str]], apply_exclusions: bool = True, rules: dict | None = None) -> list[dict]:
+    # Compatibility wrapper: v2 has no whole-file exclusions.
+    return duplication_blocks(entries, rules)
+
+
+def untyped_board_hits(rel: str, text: str, scope_only: bool = False, rules: dict | None = None) -> list[str]:
+    rules = rules or load_quality_rules()
     if scope_only and not (rel.startswith("grid/") or rel in UNTYPED_BOARD_SCOPE):
         return []
+    names = list(rules.get("untyped_collaborators", ["board", "block_system", "combat_system", "host"]))
     clean = check_boundaries.strip_comments_and_strings(text)
     hits: list[str] = []
     for lineno, line in enumerate(clean.splitlines(), 1):
-        if re.search(r"\bvar\s+board\s*=\s*null\b", line) or re.search(r"\bvar\s+board\s*=", line):
+        for name in names:
+            if re.search(r"\bvar\s+" + name + r"\s*:\s*Variant\b", line):
+                hits.append(f"{rel}:{lineno}:{line.strip()}")
+            elif re.search(r"\bvar\s+" + name + r"\s*(?::[^=:]*)?=(?!=)", line) and not re.search(r"\bvar\s+" + name + r"\s*:\s*[A-Za-z_]", line):
+                hits.append(f"{rel}:{lineno}:{line.strip()}")
+            elif re.search(r"\bvar\s+" + name + r"\s*:=", line):
+                hits.append(f"{rel}:{lineno}:{line.strip()}")
+    return hits
+
+
+def from_tree_hits(rel: str, text: str, rules: dict | None = None) -> list[str]:
+    rules = rules or load_quality_rules()
+    allow = rules.get("from_tree_allowed_symbols", {}) or {}
+    allowed_funcs = set(allow.get(rel, []) or [])
+    funcs = parse_functions(rel, text, rules) if allowed_funcs else []
+    clean = check_boundaries.strip_comments_and_strings(text)
+    hits: list[str] = []
+    for lineno, line in enumerate(clean.splitlines(), 1):
+        if "GameServices.from_tree()" not in line:
+            continue
+        owner = ""
+        for fn in funcs:
+            if fn["line"] <= lineno <= fn["end_line"]:
+                owner = fn["name"]
+                break
+        if allowed_funcs and owner in allowed_funcs:
+            continue
+        hits.append(f"{rel}:{lineno}:{line.strip()}")
+    return hits
+
+
+def game_config_hits(rel: str, text: str) -> list[str]:
+    clean = check_boundaries.strip_comments_and_strings(text)
+    hits: list[str] = []
+    for lineno, line in enumerate(clean.splitlines(), 1):
+        if re.search(r"\bGameConfig\b", line):
             hits.append(f"{rel}:{lineno}:{line.strip()}")
     return hits
 
@@ -272,44 +499,45 @@ def production_sources() -> list[tuple[str, Path]]:
     return out
 
 
-def analyze_production_tree() -> dict:
+def analyze_production_tree(rules: dict | None = None) -> dict:
+    rules = rules or load_quality_rules()
     entries = [(rel, path.read_text(encoding="utf-8")) for rel, path in production_sources()]
     file_findings: list[dict] = []
     function_findings: list[dict] = []
     complexity_findings: list[dict] = []
     dynamic_hits: list[str] = []
     total_dynamic = 0
-    allowed_dynamic = 0
     bare_hits: list[str] = []
     board_hits: list[str] = []
     ref_hits: list[str] = []
     uid_missing: list[str] = []
     funcs_all: list[dict] = []
+    from_tree_all: list[str] = []
+    game_config_all: list[str] = []
     for rel, text in entries:
         lines = len(text.splitlines())
-        if lines > THRESHOLDS["file_length"]:
+        if lines > int(rules["file_length"]):
             file_findings.append({"path": rel, "lines": lines})
-        funcs = parse_functions(rel, text)
+        funcs = parse_functions(rel, text, rules)
         funcs_all.extend(funcs)
         for fn in funcs:
-            if fn["length"] > THRESHOLDS["function_length"]:
+            if fn["length"] > int(rules["function_length"]):
                 function_findings.append(fn)
-            if fn["complexity"] > THRESHOLDS["complexity"]:
+            if fn["complexity"] > int(rules["complexity"]):
                 complexity_findings.append(fn)
         dyn, bare = check_boundaries.scan_text(rel, text)
         total_dynamic += len(dyn)
-        for hit in dyn:
-            if hit[0] in check_boundaries.ALLOWLIST_DYNAMIC:
-                allowed_dynamic += 1
-            else:
-                dynamic_hits.append(f"scripts/{hit[0]}:{hit[1]}:.{hit[2]}()")
+        for hit in check_boundaries.dynamic_hits_v2(rel, text, rules):
+            dynamic_hits.append(f"scripts/{hit[0]}:{hit[1]}:.{hit[2]}({hit[3]})")
         for hit in bare:
             bare_hits.append(f"scripts/{hit[0]}:{hit[1]}:{hit[2]}")
-        board_hits.extend(untyped_board_hits(rel, text, scope_only=True))
+        board_hits.extend(untyped_board_hits(rel, text, scope_only=False, rules=rules))
+        from_tree_all.extend(from_tree_hits(rel, text, rules))
+        game_config_all.extend(game_config_hits(rel, text))
         ref_hits.extend(missing_reference_hits(rel, text))
     for path in missing_uid_paths(sorted(list(SCRIPTS.rglob("*.gd")) + list(TOOLS.rglob("*.gd")))):
         uid_missing.append(path.relative_to(ROOT).as_posix())
-    duplication = duplication_windows(entries, apply_exclusions=True)
+    duplication = duplication_blocks(entries, rules)
 
     # Config schema sanity and golden layout corpus checks.
     config_findings: list[str] = []
@@ -330,7 +558,7 @@ def analyze_production_tree() -> dict:
     else:
         layout_findings.append("tools/golden/layouts.json is missing")
 
-   # Git tracking is exact in CI, advisory in a dirty local working tree.
+    # Git tracking is exact in CI, advisory in a dirty local working tree.
     untracked: list[str] = []
     untracked_skipped = False
     try:
@@ -342,7 +570,7 @@ def analyze_production_tree() -> dict:
             check=False,
         )
         if tracked.returncode == 0:
-            tracked_set = {p for p in tracked.stdout.decode("utf-8").split("\0") if p}
+            tracked_set = {pp for pp in tracked.stdout.decode("utf-8").split("\0") if pp}
             for rel, path in production_sources():
                 if path.relative_to(ROOT).as_posix() not in tracked_set:
                     untracked.append(path.relative_to(ROOT).as_posix())
@@ -359,7 +587,7 @@ def analyze_production_tree() -> dict:
             "fired": bool(dynamic_hits),
             "details": dynamic_hits,
             "total_calls": total_dynamic,
-            "allowlisted_calls": allowed_dynamic,
+            "allowlisted_calls": total_dynamic - len(dynamic_hits),
         },
         "file_length": {
             "fired": bool(file_findings),
@@ -377,7 +605,7 @@ def analyze_production_tree() -> dict:
             "max_complexity": max((fn["complexity"] for fn in funcs_all), default=0),
         },
         "duplication": {
-            "fired": len(duplication) > int(THRESHOLDS["duplication_max_windows"]),
+            "fired": len(duplication) > int(rules.get("duplication_max_blocks", 0)),
             "details": duplication[:10],
             "duplicate_windows": len(duplication),
         },
@@ -393,13 +621,17 @@ def analyze_production_tree() -> dict:
         },
         "config_safety": {"fired": bool(config_findings), "details": config_findings},
         "layout_safety": {"fired": bool(layout_findings), "details": layout_findings},
+        "game_config_references": {"fired": bool(game_config_all), "details": game_config_all},
+        "from_tree_scope": {"fired": bool(from_tree_all), "details": from_tree_all},
     }
     return {
         "findings": findings,
-        "dynamic_allowlist": sorted(check_boundaries.ALLOWLIST_DYNAMIC.keys()),
-        "duplication_exclusions": sorted(DUPLICATION_EXCLUSIONS.keys()),
+        "dynamic_allowlist": sorted((rules.get("dynamic_allowlist_symbols", {}) or {}).keys()),
+        "duplication_exclusions": [],
         "source_count": len(entries),
         "function_count": len(funcs_all),
+        "rules": rules,
+        "policy_enabled": bool(load_quality_policy().get("enabled", False)),
     }
 
 
@@ -558,6 +790,49 @@ def run_performance_calibration() -> dict:
     }
 
 
+_GAMEPLAY_VERIFY_CACHE: dict | None = None
+
+
+def _gameplay_verify_subprocess() -> dict:
+    global _GAMEPLAY_VERIFY_CACHE
+    if _GAMEPLAY_VERIFY_CACHE is not None:
+        return _GAMEPLAY_VERIFY_CACHE
+    result = {"ran": False, "ok": False, "returncode": None}
+    script = TOOLS / "calibrate_gameplay_policy.py"
+    if script.exists():
+        try:
+            proc = subprocess.run(
+                [sys.executable, str(script), "verify"],
+                cwd=str(ROOT), stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                text=True, timeout=180, check=False,
+            )
+            result = {"ran": True, "ok": proc.returncode == 0, "returncode": proc.returncode}
+        except Exception as exc:  # noqa: BLE001
+            result = {"ran": True, "ok": False, "returncode": None, "error": str(exc)}
+    _GAMEPLAY_VERIFY_CACHE = result
+    return result
+
+
+def gameplay_input_hashes_ok() -> bool:
+    gp_path = TOOLS / "golden" / "gameplay_policy_calibration.json"
+    if not gp_path.exists():
+        return False
+    try:
+        report = json.loads(gp_path.read_text(encoding="utf-8"))
+    except Exception:  # noqa: BLE001
+        return False
+    hashes = report.get("input_file_hashes", {})
+    if not isinstance(hashes, dict) or not hashes:
+        return False
+    for rel, expected in hashes.items():
+        if rel == "__combined__":
+            continue
+        path = ROOT / rel
+        if not path.exists() or sha256_file(path) != expected:
+            return False
+    return True
+
+
 def gameplay_calibration_status() -> dict:
     path = TOOLS / "golden" / "calibration_report.json"
     out = {"path": "tools/golden/calibration_report.json", "exists": path.exists(), "ok": False}
@@ -567,19 +842,101 @@ def gameplay_calibration_status() -> dict:
         report = json.loads(path.read_text(encoding="utf-8"))
         cg = report.get("control_group", {})
         chew = report.get("chew_saving", {})
+        legacy_ok = bool(cg.get("ok", False)) and bool(chew.get("must_not_fire_control_ok", False))
+        sub = _gameplay_verify_subprocess()
+        hashes_ok = gameplay_input_hashes_ok()
         out.update({
             "control_group_ok": bool(cg.get("ok", False)),
             "must_not_fire_control_ok": bool(chew.get("must_not_fire_control_ok", False)),
             "chew_precision": chew.get("precision"),
             "chew_recall": chew.get("recall"),
-            "ok": bool(cg.get("ok", False)) and bool(chew.get("must_not_fire_control_ok", False)),
+            "gameplay_verify_subprocess_ok": bool(sub.get("ok", False)),
+            "gameplay_input_hashes_ok": hashes_ok,
+            "ok": legacy_ok and bool(sub.get("ok", False)) and hashes_ok,
         })
     except Exception as exc:  # noqa: BLE001
         out["error"] = str(exc)
     return out
 
 
-def calibration_cases(prod: dict) -> tuple[list[dict], list[dict]]:
+def _v2_entries(case: dict) -> list[tuple[str, str]]:
+    entries: list[tuple[str, str]] = []
+    rels = case.get("rels", {}) or {}
+    for fname in case["files"]:
+        text = (FIXTURES / "v2" / fname).read_text(encoding="utf-8")
+        rel = rels.get(fname, fname[:-4] if fname.endswith(".txt") else fname)
+        entries.append((rel, text))
+    return entries
+
+
+def eval_v2_case(case: dict, rules: dict | None = None) -> bool:
+    rules = rules or load_quality_rules()
+    merged = dict(rules)
+    overlay = case.get("rules_overlay") or {}
+    for key, value in overlay.items():
+        if isinstance(value, dict) and isinstance(merged.get(key), dict):
+            combined = dict(merged[key])
+            combined.update(value)
+            merged[key] = combined
+        else:
+            merged[key] = value
+    entries = _v2_entries(case)
+    check_id = case["check"]
+    if check_id == "file_length":
+        return any(len(text.splitlines()) > int(merged["file_length"]) for _, text in entries)
+    if check_id == "function_length":
+        return any(fn["length"] > int(merged["function_length"]) for rel, text in entries for fn in parse_functions(rel, text, merged))
+    if check_id == "complexity":
+        return any(fn["complexity"] > int(merged["complexity"]) for rel, text in entries for fn in parse_functions(rel, text, merged))
+    if check_id == "duplication":
+        return len(duplication_blocks(entries, merged)) > 0
+    if check_id == "dynamic_access":
+        return any(check_boundaries.dynamic_hits_v2(rel, text, merged) for rel, text in entries)
+    if check_id == "architecture_untyped_board":
+        return any(untyped_board_hits(rel, text, scope_only=False, rules=merged) for rel, text in entries)
+    if check_id == "from_tree_scope":
+        return any(from_tree_hits(rel, text, merged) for rel, text in entries)
+    if check_id == "architecture_autoloads":
+        return any(check_boundaries.scan_text(rel, text)[1] for rel, text in entries)
+    if check_id == "game_config_references":
+        return any(game_config_hits(rel, text) for rel, text in entries)
+    raise KeyError(f"unknown v2 check {check_id}")
+
+
+def load_v2_manifest() -> list[dict]:
+    path = FIXTURES / "v2" / "manifest.json"
+    if not path.exists():
+        return []
+    data = json.loads(path.read_text(encoding="utf-8"))
+    return list(data.get("cases", []))
+
+
+def v2_corpus_cases(rules: dict | None = None, want_positive: bool = False, split: str | None = None) -> list[dict]:
+    out: list[dict] = []
+    for case in load_v2_manifest():
+        if bool(case["expected_fire"]) != want_positive:
+            continue
+        if split is not None and case.get("split") != split:
+            continue
+        out.append({
+            "name": f"v2:{case['id']}",
+            "check": case["check"],
+            "expected_fire": bool(case["expected_fire"]),
+            "fired": bool(eval_v2_case(case, rules)),
+            "fixture": "tools/quality_fixtures/v2/manifest.json",
+            "split": case.get("split", ""),
+            "family": case.get("family", ""),
+        })
+    return out
+
+
+def live_case_check(prod: dict, rules: dict | None = None) -> bool:
+    controls, known_bad = calibration_cases(prod, rules)
+    return all(not c["fired"] for c in controls) and all(c["fired"] for c in known_bad)
+
+
+def calibration_cases(prod: dict, rules: dict | None = None) -> tuple[list[dict], list[dict]]:
+    rules = rules or load_quality_rules()
     controls: list[dict] = []
     known_bad: list[dict] = []
     pf = prod["findings"]
@@ -609,22 +966,22 @@ def calibration_cases(prod: dict) -> tuple[list[dict], list[dict]]:
     mini_complex = []
     for rel, text in mini_entries:
         dyn, bare = check_boundaries.scan_text(rel, text)
-        mini_dynamic.extend([h for h in dyn if h[0] not in check_boundaries.ALLOWLIST_DYNAMIC])
+        mini_dynamic.extend(check_boundaries.dynamic_hits_v2(rel, text, rules))
         mini_bare.extend(bare)
-        if len(text.splitlines()) > THRESHOLDS["file_length"]:
+        if len(text.splitlines()) > int(rules["file_length"]):
             mini_length.append(rel)
-        for fn in parse_functions(rel, text):
-            if fn["length"] > THRESHOLDS["function_length"]:
+        for fn in parse_functions(rel, text, rules):
+            if fn["length"] > int(rules["function_length"]):
                 mini_funcs.append(fn)
-            if fn["complexity"] > THRESHOLDS["complexity"]:
+            if fn["complexity"] > int(rules["complexity"]):
                 mini_complex.append(fn)
-    mini_dup = duplication_windows(mini_entries, apply_exclusions=True)
+    mini_dup = duplication_blocks(mini_entries, rules)
     mini_fired = {
         "dynamic_access": bool(mini_dynamic),
         "file_length": bool(mini_length),
         "function_length": bool(mini_funcs),
         "complexity": bool(mini_complex),
-        "duplication": len(mini_dup) > int(THRESHOLDS["duplication_max_windows"]),
+        "duplication": len(mini_dup) > int(rules.get("duplication_max_blocks", 0)),
         "architecture_autoloads": bool(mini_bare),
     }
     for check_id, fired in mini_fired.items():
@@ -675,7 +1032,7 @@ def calibration_cases(prod: dict) -> tuple[list[dict], list[dict]]:
     if dyn_fixture.exists():
         text = dyn_fixture.read_text(encoding="utf-8")
         dyn_hits, _ = check_boundaries.scan_text("fixture/dynamic_access.gd", text)
-        add_bad("known_bad:dynamic_access", "dynamic_access", dyn_fixture, bool([h for h in dyn_hits if h[0] not in check_boundaries.ALLOWLIST_DYNAMIC]))
+        add_bad("known_bad:dynamic_access", "dynamic_access", dyn_fixture, bool([h for h in dyn_hits if True]))
     bare_fixture = FIXTURES / "known_bad" / "bare_autoload.gd.txt"
     if bare_fixture.exists():
         _, bare_hits = check_boundaries.scan_text("fixture/bare_autoload.gd", bare_fixture.read_text(encoding="utf-8"))
@@ -688,15 +1045,15 @@ def calibration_cases(prod: dict) -> tuple[list[dict], list[dict]]:
         add_bad("known_bad:missing_reference", "architecture_missing_references", ref_fixture, bool(missing_reference_hits("fixture/missing_reference.gd", ref_fixture.read_text(encoding="utf-8"))))
     long_file = FIXTURES / "known_bad" / "long_file.gd.txt"
     if long_file.exists():
-        add_bad("known_bad:long_file", "file_length", long_file, len(long_file.read_text(encoding="utf-8").splitlines()) > THRESHOLDS["file_length"])
+        add_bad("known_bad:long_file", "file_length", long_file, len(long_file.read_text(encoding="utf-8").splitlines()) > int(rules["file_length"]))
     long_func = FIXTURES / "known_bad" / "long_function.gd.txt"
     if long_func.exists():
-        funcs = parse_functions("fixture/long_function.gd", long_func.read_text(encoding="utf-8"))
-        add_bad("known_bad:long_function", "function_length", long_func, any(fn["length"] > THRESHOLDS["function_length"] for fn in funcs))
+        funcs = parse_functions("fixture/long_function.gd", long_func.read_text(encoding="utf-8"), rules)
+        add_bad("known_bad:long_function", "function_length", long_func, any(fn["length"] > int(rules["function_length"]) for fn in funcs))
     complex_fixture = FIXTURES / "known_bad" / "high_complexity.gd.txt"
     if complex_fixture.exists():
-        funcs = parse_functions("fixture/high_complexity.gd", complex_fixture.read_text(encoding="utf-8"))
-        add_bad("known_bad:high_complexity", "complexity", complex_fixture, any(fn["complexity"] > THRESHOLDS["complexity"] for fn in funcs))
+        funcs = parse_functions("fixture/high_complexity.gd", complex_fixture.read_text(encoding="utf-8"), rules)
+        add_bad("known_bad:high_complexity", "complexity", complex_fixture, any(fn["complexity"] > int(rules["complexity"]) for fn in funcs))
     dup_a = FIXTURES / "known_bad" / "duplicate_a.gd.txt"
     dup_b = FIXTURES / "known_bad" / "duplicate_b.gd.txt"
     if dup_a.exists() and dup_b.exists():
@@ -704,8 +1061,8 @@ def calibration_cases(prod: dict) -> tuple[list[dict], list[dict]]:
             ("fixture/duplicate_a.gd", dup_a.read_text(encoding="utf-8")),
             ("fixture/duplicate_b.gd", dup_b.read_text(encoding="utf-8")),
         ]
-        dups = duplication_windows(dup_entries, apply_exclusions=False)
-        add_bad("known_bad:duplicate_pair", "duplication", dup_a, len(dups) > int(THRESHOLDS["duplication_max_windows"]))
+        dups = duplication_blocks(dup_entries, rules)
+        add_bad("known_bad:duplicate_pair", "duplication", dup_a, len(dups) > int(rules.get("duplication_max_blocks", 0)))
     future_config = FIXTURES / "known_bad" / "future_config.json"
     if future_config.exists():
         add_bad("known_bad:future_config", "config_safety", future_config, bool(config_problem(future_config)))
@@ -725,6 +1082,9 @@ def calibration_cases(prod: dict) -> tuple[list[dict], list[dict]]:
             "fired": bool(missing_uid_paths([tmp_script])),
             "fixture": "generated:missing_uid.gd",
         })
+
+    controls.extend(v2_corpus_cases(rules, want_positive=False))
+    known_bad.extend(v2_corpus_cases(rules, want_positive=True))
     return controls, known_bad
 
 
@@ -753,8 +1113,40 @@ def compute_check_metrics(cases: list[dict], check_id: str, axis: str, blocking:
     }
 
 
-def build_calibration_report(prod: dict) -> dict:
-    controls, known_bad = calibration_cases(prod)
+_PC_CHECKS = ["dynamic_access", "file_length", "function_length", "complexity", "duplication", "architecture_untyped_board", "from_tree_scope"]
+_TC_CHECKS = ["boot_log", "architecture_autoloads", "architecture_missing_references", "architecture_uid_sidecars", "config_safety", "layout_safety", "game_config_references"]
+
+
+def _pc_findings_count(prod: dict) -> int:
+    total = 0
+    for check_id in _PC_CHECKS:
+        data = prod.get("findings", {}).get(check_id, {})
+        if data.get("fired"):
+            total += max(1, len(data.get("details", [])))
+    return int(total)
+
+
+def _v2_heldout_metrics(rules: dict) -> dict:
+    held = v2_corpus_cases(rules, want_positive=False, split="held_out") + v2_corpus_cases(rules, want_positive=True, split="held_out")
+    axis_map = {c: "PC-STATIC" for c in _PC_CHECKS}
+    axis_map.update({c: "TC-EXACT-CONTRACT" for c in _TC_CHECKS})
+    out: dict[str, dict] = {}
+    for check_id in sorted({c["check"] for c in held}):
+        out[check_id] = compute_check_metrics(held, check_id, axis_map.get(check_id, "PC-STATIC"), blocking=False)
+    return out
+
+
+def _warning_policy_summary(rules: dict) -> dict:
+    try:
+        import check_script_warnings as _w  # noqa: PLC0415
+        return _w.warning_policy_summary(rules)
+    except Exception:  # noqa: BLE001
+        return {"status": "pending_calibration", "enforced_categories": list(rules.get("enforced_warning_categories", []))}
+
+
+def build_calibration_report(prod: dict, rules: dict | None = None) -> dict:
+    rules = rules or load_quality_rules()
+    controls, known_bad = calibration_cases(prod, rules)
     perf = run_performance_calibration()
     gameplay = gameplay_calibration_status()
     all_cases = controls + known_bad
@@ -771,6 +1163,8 @@ def build_calibration_report(prod: dict) -> dict:
         ("architecture_uid_sidecars", "task_correctness", True),
         ("config_safety", "task_correctness", True),
         ("layout_safety", "task_correctness", True),
+        ("game_config_references", "task_correctness", True),
+        ("from_tree_scope", "producer_confidence", True),
     ]
     checks: dict[str, dict] = {}
     for check_id, axis, blocking in check_specs:
@@ -789,15 +1183,33 @@ def build_calibration_report(prod: dict) -> dict:
         "schema_version": SCHEMA_VERSION,
         "checker_sha256": checker_fingerprint(),
         "rules": {
-            "file_length_threshold": THRESHOLDS["file_length"],
-            "function_length_threshold": THRESHOLDS["function_length"],
-            "complexity_threshold": THRESHOLDS["complexity"],
-            "duplication_window": THRESHOLDS["duplication_window"],
-            "duplication_max_windows": THRESHOLDS["duplication_max_windows"],
-            "dynamic_access_allowlist": sorted(check_boundaries.ALLOWLIST_DYNAMIC.keys()),
-            "duplication_exclusions": DUPLICATION_EXCLUSIONS,
+            "file_length_threshold": int(rules["file_length"]),
+            "function_length_threshold": int(rules["function_length"]),
+            "complexity_threshold": int(rules["complexity"]),
+            "duplication_window": int(rules["duplication_min_block_lines"]),
+            "duplication_max_windows": int(rules.get("duplication_max_blocks", 0)),
+            "dynamic_access_allowlist": sorted((rules.get("dynamic_allowlist_symbols", {}) or {}).keys()),
+            "duplication_exclusions": {},
             "baseline_profile_runs": THRESHOLDS["baseline_profile_runs"],
             "regression_profile_runs": THRESHOLDS["regression_profile_runs"],
+            "complexity_formula": rules.get("complexity_formula", "control_flow_v2"),
+            "duplication_min_block_lines": int(rules["duplication_min_block_lines"]),
+            "duplication_max_blocks": int(rules.get("duplication_max_blocks", 0)),
+            "clone_allow_symbols": rules.get("clone_allow_symbols", {}),
+            "dynamic_allowlist_symbols": rules.get("dynamic_allowlist_symbols", {}),
+            "from_tree_allowed_symbols": rules.get("from_tree_allowed_symbols", {}),
+            "enforced_warning_categories": rules.get("enforced_warning_categories", []),
+        },
+        "policy_rules_sha256": quality_rules_sha256(rules),
+        "policy_calibrated": True,
+        "heldout_metrics": _v2_heldout_metrics(rules),
+        "warning_policy": _warning_policy_summary(rules),
+        "v2_policy": {
+            "policy_enabled": bool(load_quality_policy().get("enabled", False)),
+            "rules_sha256": quality_rules_sha256(rules),
+            "held_out_metrics": _v2_heldout_metrics(rules),
+            "production_pc_findings": _pc_findings_count(prod),
+            "axis_labels": {"pc": "PC-STATIC", "tc": "TC-EXACT-CONTRACT"},
         },
         "checks": checks,
         "control_cases": controls,
@@ -847,7 +1259,9 @@ def verify_calibration_report(report: dict) -> list[str]:
             for field in ["axis", "blocking", "tp", "fp", "tn", "fn", "precision", "recall", "false_positive_rate"]:
                 if field not in metrics:
                     problems.append(f"check {check_id} missing metric {field}")
-            if float(metrics.get("precision", 0.0)) < 0.0 or float(metrics.get("recall", 0.0)) > 1.0:
+            prec = float(metrics.get("precision", 0.0))
+            rec = float(metrics.get("recall", 0.0))
+            if not (0.0 <= prec <= 1.0) or not (0.0 <= rec <= 1.0):
                 problems.append(f"check {check_id} metrics out of range")
             if not bool(metrics.get("controls_clean", False)):
                 problems.append(f"check {check_id} has false fires on controls")
@@ -867,6 +1281,14 @@ def verify_calibration_report(report: dict) -> list[str]:
     gameplay = report.get("gameplay_calibration", {})
     if not isinstance(gameplay, dict) or not gameplay.get("ok", False):
         problems.append("gameplay calibration report is missing or control group not ok")
+    if "policy_rules_sha256" in report:
+        if report.get("policy_rules_sha256") != quality_rules_sha256(load_quality_rules()):
+            problems.append("quality policy rules changed since calibration; recalibrate")
+    heldout = report.get("heldout_metrics") or {}
+    if isinstance(heldout, dict):
+        for check_id, metrics in heldout.items():
+            if float(metrics.get("precision", 0.0)) < 0.95 or float(metrics.get("recall", 0.0)) < 0.90:
+                problems.append(f"v2 held-out {check_id} below thresholds")
     return problems
 
 
@@ -884,7 +1306,7 @@ def print_report(summary: dict, prod: dict) -> None:
     if "deterministic_counters" in summary:
         det = summary["deterministic_counters"]
         print(f"  {'FIRE' if det.get('fired') else 'ok':4s} deterministic_performance_counters error={det.get('error', '')!r}")
-    print("allowlisted dynamic boundaries: " + ", ".join(sorted(check_boundaries.ALLOWLIST_DYNAMIC.keys())))
+    print("allowlisted dynamic boundaries: " + ", ".join(prod.get("dynamic_allowlist", []) or []))
 
 
 def mode_report() -> int:
@@ -897,10 +1319,11 @@ def mode_report() -> int:
 def mode_calibrate() -> int:
     prod = analyze_production_tree()
     report = build_calibration_report(prod)
-    CALIBRATION_PATH.parent.mkdir(parents=True, exist_ok=True)
-    CALIBRATION_PATH.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    cal_path = _calibration_path()
+    cal_path.parent.mkdir(parents=True, exist_ok=True)
+    cal_path.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     problems = verify_calibration_report(report)
-    print("calibration report:", CALIBRATION_PATH.relative_to(ROOT).as_posix())
+    print("calibration report:", cal_path.as_posix() if cal_path.is_absolute() else cal_path.relative_to(ROOT).as_posix())
     for check_id, metrics in sorted(report["checks"].items()):
         print(
             f"  {check_id}: tp={metrics['tp']} fp={metrics['fp']} tn={metrics['tn']} fn={metrics['fn']} "
@@ -921,61 +1344,82 @@ def mode_calibrate() -> int:
 
 
 def mode_verify() -> int:
-    if not CALIBRATION_PATH.exists():
+    cal_path = _calibration_path()
+    if not cal_path.exists():
         print("quality calibration: missing calibration report", file=sys.stderr)
         return 1
     try:
-        report = json.loads(CALIBRATION_PATH.read_text(encoding="utf-8"))
+        report = json.loads(cal_path.read_text(encoding="utf-8"))
     except Exception as exc:  # noqa: BLE001
         print(f"quality calibration: invalid JSON: {exc}", file=sys.stderr)
         return 1
     problems = verify_calibration_report(report)
+    rules = load_quality_rules()
+    prod = analyze_production_tree(rules)
     if problems:
         for problem in problems:
             print("QUALITY CALIBRATION FAIL:", problem, file=sys.stderr)
+        return 1
+    if not live_case_check(prod, rules):
+        print("QUALITY CALIBRATION FAIL: live calibration cases do not reproduce stored separation", file=sys.stderr)
         return 1
     print("quality calibration: OK")
     return 0
 
 
+def _pc_gate(prod: dict, enabled: bool, rules: dict) -> tuple[bool, list[str], bool]:
+    """Pure PC-gate decision: returns (active, failures, live_ok)."""
+    if not enabled:
+        return False, [], False
+    if not live_case_check(prod, rules):
+        return False, ["live calibration cases do not reproduce stored separation"], False
+    failures: list[str] = []
+    for check_id in _PC_CHECKS:
+        data = prod["findings"].get(check_id)
+        if data is not None and data.get("fired"):
+            failures.append(f"{check_id}: {data.get('details')}")
+    return True, failures, True
+
+
 def mode_lint() -> int:
-    prod = analyze_production_tree()
+    policy = load_quality_policy()
+    rules = policy["rules"]
+    enabled = bool(policy.get("enabled", False))
+    prod = analyze_production_tree(rules)
     # Exact outcome: startup/boot errors always block.
     if prod["findings"]["boot_log"]["fired"]:
         print("LINT FAIL: startup boot log contains script/parse/load errors", file=sys.stderr)
         for line in prod["findings"]["boot_log"]["details"]:
             print("  " + str(line), file=sys.stderr)
         return 1
+    cal_path = _calibration_path()
     report: dict | None = None
-    calibration_note = "report-only (no calibration report yet)"
-    if CALIBRATION_PATH.exists():
+    if cal_path.exists():
         try:
-            report = json.loads(CALIBRATION_PATH.read_text(encoding="utf-8"))
+            report = json.loads(cal_path.read_text(encoding="utf-8"))
         except Exception as exc:  # noqa: BLE001
             print(f"LINT FAIL: calibration report invalid JSON: {exc}", file=sys.stderr)
             return 1
         problems = verify_calibration_report(report)
-        stale = [p for p in problems if "stale" in p]
-        if stale:
+        if problems:
             for problem in problems:
                 print("LINT FAIL:", problem, file=sys.stderr)
             return 1
-        calibration_note = "calibrated"
     else:
         print("quality lint: advisory (no calibration report; run make quality-calibrate)")
+        return 1
 
-    # Exact architecture/config/layout gates always block.
+    failures: list[str] = []
     exact_checks = [
         "architecture_autoloads",
-        "architecture_untyped_board",
         "architecture_missing_references",
         "architecture_uid_sidecars",
         "config_safety",
         "layout_safety",
+        "game_config_references",
     ]
     if os.environ.get("CI"):
         exact_checks.append("architecture_untracked_gd")
-    failures: list[str] = []
     for check_id in exact_checks:
         data = prod["findings"][check_id]
         if data.get("fired"):
@@ -983,36 +1427,25 @@ def mode_lint() -> int:
     if prod["findings"]["architecture_untracked_gd"].get("details") and not os.environ.get("CI"):
         print("quality lint: note: working tree has untracked project sources (enforced in CI)")
 
-    calibrated_checks: dict[str, dict] = {}
-    if report is not None:
-        calibrated_checks = report.get("checks", {})
-    # Deterministic operation counters are exact and always blocking once present.
     det = run_deterministic_counters()
     if det.get("fired"):
         failures.append(f"deterministic_performance_counters: {det.get('error') or det.get('scenarios')}")
 
-    # Producer-confidence gates block only when the calibration report says so.
-    if report is not None:
-        for check_id, metrics in calibrated_checks.items():
-            if not bool(metrics.get("blocking", False)):
-                continue
-            if check_id == "boot_log":
-                continue
-            data = prod["findings"].get(check_id)
-            if data is not None and data.get("fired"):
-                failures.append(f"{check_id}: {data.get('details')}")
-    else:
-        # Pre-calibration mode: report producer-confidence findings without blocking.
-        for check_id in ["dynamic_access", "file_length", "function_length", "complexity", "duplication"]:
-            if prod["findings"][check_id].get("fired"):
-                print(f"quality lint: advisory {check_id}: {prod['findings'][check_id].get('details')}")
+    pc_count = _pc_findings_count(prod)
+    pc_active, pc_failures, live_ok = _pc_gate(prod, enabled, rules)
+    failures.extend(pc_failures)
 
     if failures:
         print("LINT FAIL:", file=sys.stderr)
         for failure in failures:
             print("  " + failure, file=sys.stderr)
         return 1
-    print(f"quality lint: OK ({calibration_note}; deterministic counters clean)")
+    if pc_active:
+        print("quality lint: OK (calibrated policy active; live calibration cases verified)")
+    elif enabled:
+        print("quality lint: OK (policy enabled; deterministic counters clean)")
+    else:
+        print(f"quality lint: exact TC gates OK; v2 PC policy disabled (advisory findings: {pc_count})")
     return 0
 
 

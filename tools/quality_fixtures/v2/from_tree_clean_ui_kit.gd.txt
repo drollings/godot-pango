@@ -1,0 +1,5 @@
+extends RefCounted
+
+static func make_button_with_audio() -> void:
+	var services := GameServices.from_tree()
+	print(services)

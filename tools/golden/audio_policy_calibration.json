@@ -1,0 +1,999 @@
+{
+  "cases": [
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "name_ok_STEP",
+      "check": "sfx_name_guard",
+      "expected_fire": false,
+      "fired": false
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "name_ok_PUSH",
+      "check": "sfx_name_guard",
+      "expected_fire": false,
+      "fired": false
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "name_ok_SHATTER",
+      "check": "sfx_name_guard",
+      "expected_fire": false,
+      "fired": false
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "name_ok_SQUISH",
+      "check": "sfx_name_guard",
+      "expected_fire": false,
+      "fired": false
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "name_ok_PLAYER_HIT",
+      "check": "sfx_name_guard",
+      "expected_fire": false,
+      "fired": false
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "name_ok_ROUND_CLEAR",
+      "check": "sfx_name_guard",
+      "expected_fire": false,
+      "fired": false
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "name_ok_DIAMOND",
+      "check": "sfx_name_guard",
+      "expected_fire": false,
+      "fired": false
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "name_ok_HATCH",
+      "check": "sfx_name_guard",
+      "expected_fire": false,
+      "fired": false
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "name_ok_STUN",
+      "check": "sfx_name_guard",
+      "expected_fire": false,
+      "fired": false
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "name_ok_BUMP",
+      "check": "sfx_name_guard",
+      "expected_fire": false,
+      "fired": false
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "name_ok_CRACK",
+      "check": "sfx_name_guard",
+      "expected_fire": false,
+      "fired": false
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "name_ok_CLINK",
+      "check": "sfx_name_guard",
+      "expected_fire": false,
+      "fired": false
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "name_ok_UI_SELECT",
+      "check": "sfx_name_guard",
+      "expected_fire": false,
+      "fired": false
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "name_ok_TALLY",
+      "check": "sfx_name_guard",
+      "expected_fire": false,
+      "fired": false
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "name_ok_EXTRA_LIFE",
+      "check": "sfx_name_guard",
+      "expected_fire": false,
+      "fired": false
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "name_ok_KICK",
+      "check": "sfx_name_guard",
+      "expected_fire": false,
+      "fired": false
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "name_ok_RUSTLE",
+      "check": "sfx_name_guard",
+      "expected_fire": false,
+      "fired": false
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "name_ok_PECK_alias",
+      "check": "sfx_name_guard",
+      "expected_fire": false,
+      "fired": false
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "name_bad_0",
+      "check": "sfx_name_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "name_bad_1",
+      "check": "sfx_name_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "name_bad_2",
+      "check": "sfx_name_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "name_bad_3",
+      "check": "sfx_name_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "name_bad_4",
+      "check": "sfx_name_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "name_bad_5",
+      "check": "sfx_name_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "name_bad_6",
+      "check": "sfx_name_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "name_bad_7",
+      "check": "sfx_name_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "name_bad_8",
+      "check": "sfx_name_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "name_bad_9",
+      "check": "sfx_name_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "name_bad_10",
+      "check": "sfx_name_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "name_bad_11",
+      "check": "sfx_name_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "name_bad_12",
+      "check": "sfx_name_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "name_bad_13",
+      "check": "sfx_name_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "name_bad_14",
+      "check": "sfx_name_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "name_bad_15",
+      "check": "sfx_name_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "name_bad_16",
+      "check": "sfx_name_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "name_bad_17",
+      "check": "sfx_name_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "name_bad_18",
+      "check": "sfx_name_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "name_bad_19",
+      "check": "sfx_name_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "name_bad_20",
+      "check": "sfx_name_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "name_bad_21",
+      "check": "sfx_name_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "name_bad_22",
+      "check": "sfx_name_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "name_bad_23",
+      "check": "sfx_name_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "name_bad_24",
+      "check": "sfx_name_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "name_bad_25",
+      "check": "sfx_name_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "name_bad_26",
+      "check": "sfx_name_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "name_bad_27",
+      "check": "sfx_name_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "name_bad_28",
+      "check": "sfx_name_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "name_bad_29",
+      "check": "sfx_name_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "name_bad_30",
+      "check": "sfx_name_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "name_bad_31",
+      "check": "sfx_name_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "name_bad_32",
+      "check": "sfx_name_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "name_bad_33",
+      "check": "sfx_name_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "name_bad_34",
+      "check": "sfx_name_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "name_bad_35",
+      "check": "sfx_name_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "name_bad_36",
+      "check": "sfx_name_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "name_bad_37",
+      "check": "sfx_name_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "name_bad_38",
+      "check": "sfx_name_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "name_bad_39",
+      "check": "sfx_name_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "name_bad_40",
+      "check": "sfx_name_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "name_bad_41",
+      "check": "sfx_name_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "name_bad_42",
+      "check": "sfx_name_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "name_bad_43",
+      "check": "sfx_name_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "name_bad_44",
+      "check": "sfx_name_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "name_bad_45",
+      "check": "sfx_name_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "name_bad_46",
+      "check": "sfx_name_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "name_bad_47",
+      "check": "sfx_name_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "name_bad_48",
+      "check": "sfx_name_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "name_bad_49",
+      "check": "sfx_name_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "name_bad_50",
+      "check": "sfx_name_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "name_bad_51",
+      "check": "sfx_name_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "name_bad_52",
+      "check": "sfx_name_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "name_bad_53",
+      "check": "sfx_name_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "name_bad_54",
+      "check": "sfx_name_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "name_bad_55",
+      "check": "sfx_name_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "name_bad_56",
+      "check": "sfx_name_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "name_bad_57",
+      "check": "sfx_name_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "name_bad_58",
+      "check": "sfx_name_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "name_bad_59",
+      "check": "sfx_name_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "name_bad_60",
+      "check": "sfx_name_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "name_bad_61",
+      "check": "sfx_name_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "name_bad_62",
+      "check": "sfx_name_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "name_bad_63",
+      "check": "sfx_name_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "name_bad_64",
+      "check": "sfx_name_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "name_bad_65",
+      "check": "sfx_name_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "name_bad_66",
+      "check": "sfx_name_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "name_bad_67",
+      "check": "sfx_name_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "name_bad_68",
+      "check": "sfx_name_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "name_bad_69",
+      "check": "sfx_name_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "name_bad_70",
+      "check": "sfx_name_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "name_bad_71",
+      "check": "sfx_name_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "name_bad_72",
+      "check": "sfx_name_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "name_bad_73",
+      "check": "sfx_name_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "name_bad_74",
+      "check": "sfx_name_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "name_bad_75",
+      "check": "sfx_name_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "name_bad_76",
+      "check": "sfx_name_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "name_bad_77",
+      "check": "sfx_name_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "name_bad_78",
+      "check": "sfx_name_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "name_bad_79",
+      "check": "sfx_name_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "name_bad_80",
+      "check": "sfx_name_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "name_bad_81",
+      "check": "sfx_name_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "name_bad_82",
+      "check": "sfx_name_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "name_bad_83",
+      "check": "sfx_name_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "name_bad_84",
+      "check": "sfx_name_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "name_bad_85",
+      "check": "sfx_name_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "name_bad_86",
+      "check": "sfx_name_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "name_bad_87",
+      "check": "sfx_name_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "name_bad_88",
+      "check": "sfx_name_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "name_bad_89",
+      "check": "sfx_name_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "name_bad_90",
+      "check": "sfx_name_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "name_bad_91",
+      "check": "sfx_name_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "name_bad_92",
+      "check": "sfx_name_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "manifest_builtins_validate",
+      "check": "sfx_manifest_guard",
+      "expected_fire": false,
+      "fired": false
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "manifest_all_files_sorted_set",
+      "check": "sfx_manifest_guard",
+      "expected_fire": false,
+      "fired": false
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "manifest_slide_excluded",
+      "check": "sfx_manifest_guard",
+      "expected_fire": false,
+      "fired": false
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "manifest_all_paths_exist",
+      "check": "sfx_manifest_guard",
+      "expected_fire": false,
+      "fired": false
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "manifest_register_ok",
+      "check": "sfx_manifest_guard",
+      "expected_fire": false,
+      "fired": false
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "manifest_bad_dup_id",
+      "check": "sfx_manifest_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "manifest_bad_dup_name",
+      "check": "sfx_manifest_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "manifest_bad_dup_stem",
+      "check": "sfx_manifest_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "manifest_bad_dup_file",
+      "check": "sfx_manifest_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "manifest_bad_missing_files",
+      "check": "sfx_manifest_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "manifest_bad_txt_ext",
+      "check": "sfx_manifest_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "manifest_bad_no_files_key",
+      "check": "sfx_manifest_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "manifest_bad_resolve_txt",
+      "check": "sfx_manifest_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "manifest_bad_resolve_empty",
+      "check": "sfx_manifest_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "vol_ok_0.2",
+      "check": "volume_mute_boundary",
+      "expected_fire": false,
+      "fired": false
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "vol_ok_0.4",
+      "check": "volume_mute_boundary",
+      "expected_fire": false,
+      "fired": false
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "vol_ok_0.6",
+      "check": "volume_mute_boundary",
+      "expected_fire": false,
+      "fired": false
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "vol_ok_0.8",
+      "check": "volume_mute_boundary",
+      "expected_fire": false,
+      "fired": false
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "vol_ok_1.0",
+      "check": "volume_mute_boundary",
+      "expected_fire": false,
+      "fired": false
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "vol_bad_zero_mutes",
+      "check": "volume_mute_boundary",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "vol_bad_negative_mutes",
+      "check": "volume_mute_boundary",
+      "expected_fire": true,
+      "fired": true
+    }
+  ],
+  "checks": {
+    "sfx_manifest_guard": {
+      "axis": "TC-EXACT-CONTRACT",
+      "blocking": true,
+      "controls_clean": true,
+      "false_positive_rate": 0.0,
+      "fn": 0,
+      "fp": 0,
+      "known_bad_detected": true,
+      "passed": true,
+      "precision": 1.0,
+      "recall": 1.0,
+      "required_precision": 1.0,
+      "required_recall": 1.0,
+      "tn": 5,
+      "tp": 9
+    },
+    "sfx_name_guard": {
+      "axis": "TC-EXACT-CONTRACT",
+      "blocking": true,
+      "controls_clean": true,
+      "false_positive_rate": 0.0,
+      "fn": 0,
+      "fp": 0,
+      "known_bad_detected": true,
+      "passed": true,
+      "precision": 1.0,
+      "recall": 1.0,
+      "required_precision": 1.0,
+      "required_recall": 1.0,
+      "tn": 18,
+      "tp": 93
+    },
+    "volume_mute_boundary": {
+      "axis": "TC-EXACT-CONTRACT",
+      "blocking": true,
+      "controls_clean": true,
+      "false_positive_rate": 0.0,
+      "fn": 0,
+      "fp": 0,
+      "known_bad_detected": true,
+      "passed": true,
+      "precision": 1.0,
+      "recall": 1.0,
+      "required_precision": 1.0,
+      "required_recall": 1.0,
+      "tn": 5,
+      "tp": 2
+    }
+  },
+  "function_hashes": {
+    "scripts/sfx_catalog.gd::ordinal_for_name": "f2ce6fd1ae6d1b84ceb3a91106cc98c86f23690c0f3b56a7c29b4b5d55d3c0ed",
+    "scripts/sfx_catalog.gd::register_spec": "f475ee3f49e497131727b401e4544a2ca5c9182c5dc80f6cd2a2f79583d548a1",
+    "scripts/sfx_catalog.gd::validate_registry": "50caab28b7b6f8e186bee81d99c612778ce71784d6cd3426d4db48940a92ae8f",
+    "scripts/sound_manager.gd::play_sfx_config": "2bf866885e3cbfac195a2804949235a8944ebfc7a304b98cca2c7256b8551c2b",
+    "scripts/sound_manager.gd::resolve_spec_stream_paths": "accb9c81d750ae0ec411cf8323aa7a371fb30ba94d0a9f7dcbbbbdc08137dee0"
+  },
+  "policy_constants": {
+    "DEFAULT_MUSIC_FADE": 0.25,
+    "DEFAULT_MUSIC_VOLUME": 0.4,
+    "LEGACY_MUSIC_FALLBACK_VOLUME": 0.35
+  },
+  "policy_files": {
+    "__combined__": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "report_id": "audio-policy-v1",
+  "rng_equivalence": {
+    "mismatches": 0,
+    "steps": 200
+  },
+  "schema_version": 1
+}

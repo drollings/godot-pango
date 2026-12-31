@@ -1,0 +1,6 @@
+extends RefCounted
+
+const LABEL := "GameManager"
+
+func label() -> String:
+	return LABEL

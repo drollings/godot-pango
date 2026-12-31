@@ -1,0 +1,4 @@
+extends RefCounted
+
+func go(source: Object, handler: Callable) -> void:
+	source.connect("pinged", handler)

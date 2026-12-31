@@ -1,0 +1,6 @@
+extends RefCounted
+
+func go() -> float:
+	var numerator := 7.0
+	var quotient: float = numerator / 2.0
+	return quotient

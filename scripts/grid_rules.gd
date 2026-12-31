@@ -6,11 +6,14 @@ extends RefCounted
 
 var state: MatchState = null
 
+
 func configure(p_state: MatchState) -> void:
 	state = p_state
 
+
 func is_diamond_cell(c: Vector2i) -> bool:
 	return state.is_diamond_cell(c)
+
 
 func get_longest_diamond_run() -> int:
 	var best := 0
@@ -38,6 +41,7 @@ func get_longest_diamond_run() -> int:
 			best = maxi(best, run_v)
 	return best
 
+
 func wall_side_of(cell: Vector2i) -> int:
 	if cell.y == 0:
 		return MatchState.WALL_SIDE_TOP
@@ -48,6 +52,7 @@ func wall_side_of(cell: Vector2i) -> int:
 	if cell.x == state.width - 1:
 		return MatchState.WALL_SIDE_RIGHT
 	return -1
+
 
 func cell_on_wall_side(cell: Vector2i, side: int) -> bool:
 	match side:
@@ -60,6 +65,7 @@ func cell_on_wall_side(cell: Vector2i, side: int) -> bool:
 		MatchState.WALL_SIDE_RIGHT:
 			return cell.x == state.width - 1
 	return false
+
 
 func is_in_same_wall_run(cell: Vector2i) -> bool:
 	var origin := state.wall_shake_origin
@@ -82,6 +88,7 @@ func is_in_same_wall_run(cell: Vector2i) -> bool:
 				return false
 		return true
 	return false
+
 
 func wall_shake_offset(cell: Vector2i) -> Vector2:
 	if state.wall_shake_time_left <= 0.0:

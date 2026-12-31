@@ -11,8 +11,10 @@ const Bot := preload("res://tools/arcade_bot.gd")
 
 var h = Harness.new()
 
+
 func _initialize() -> void:
 	call_deferred("_run")
+
 
 func _run() -> void:
 	h.backup_user_files()
@@ -26,9 +28,9 @@ func _run() -> void:
 		h.expect(root_inst != null and root_inst.get_script() != null, "Root main.tscn instantiates Main coordinator")
 		root_inst.free()
 
-	var MainScene := load("res://scenes/main.tscn") as PackedScene
-	h.expect(MainScene != null, "scenes/main.tscn loads as PackedScene")
-	var main = MainScene.instantiate()
+	var main_scene := load("res://scenes/main.tscn") as PackedScene
+	h.expect(main_scene != null, "scenes/main.tscn loads as PackedScene")
+	var main = main_scene.instantiate()
 	root.add_child(main)
 	h.expect(main.is_node_ready(), "Main _ready ran on tree entry without manual hacks")
 	main.manual_drive = true
@@ -52,7 +54,7 @@ func _run() -> void:
 
 	h.expect(gm.get("game_state") == &"playing", "Pressing S on title starts game -> playing state")
 	h.expect(main.current_overlay == null, "TitleScreen overlay closed on start")
-	h.expect(gm.get("score") == 0 and int(gm.get("lives")) == GameConfig.STARTING_LIVES and int(gm.get("current_round")) == 1, "Fresh run: score 0, starting lives, round 1")
+	h.expect(gm.get("score") == 0 and int(gm.get("lives")) == GameTuning.STARTING_LIVES and int(gm.get("current_round")) == 1, "Fresh run: score 0, starting lives, round 1")
 
 	# --- Real InputMap action driving Player.poll_input ---
 	var b: GridBoard = main.board
@@ -217,7 +219,7 @@ func _run() -> void:
 		ev_peck.pressed = true
 		Input.parse_input_event(ev_peck)
 		Input.flush_buffered_events()
-	h.expect(gm.get("game_state") == &"playing" and int(gm.get("score")) == 0 and int(gm.get("current_round")) == 1 and int(gm.get("lives")) == GameConfig.STARTING_LIVES, "GameOver peck action instantly restarts fresh run at Round 1")
+	h.expect(gm.get("game_state") == &"playing" and int(gm.get("score")) == 0 and int(gm.get("current_round")) == 1 and int(gm.get("lives")) == GameTuning.STARTING_LIVES, "GameOver peck action instantly restarts fresh run at Round 1")
 	h.expect_near(float(main.board.round_time), 0.0, 0.0001, "Restarting resets the seconds timer to 0")
 	h.expect(main.current_overlay == null and main.overlay_kind == &"", "GameOver overlay cleared on restart")
 

@@ -1,0 +1,15 @@
+extends RefCounted
+
+func allowlisted_clone_source(base_ov0: int) -> int:
+	var shared_ov0_0 := base_ov0 + 0
+	shared_ov0_0 *= 3
+	if shared_ov0_0 > 12:
+		shared_ov0_0 -= 6
+	var shared_ov0_4 := base_ov0 + 4
+	shared_ov0_4 *= 7
+	if shared_ov0_4 > 16:
+		shared_ov0_4 -= 10
+	var shared_ov0_8 := base_ov0 + 8
+	shared_ov0_8 *= 11
+	return shared_ov0_0
+

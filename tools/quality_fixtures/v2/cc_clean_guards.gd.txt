@@ -1,0 +1,26 @@
+extends RefCounted
+
+func guard_heavy(input_value: int) -> int:
+	var acc := input_value
+	if acc > 0 and acc > 0 and acc > 0 or acc < 0:
+		acc += 1
+	if acc > 1 and acc > 1 and acc > 1 or acc < 1:
+		acc += 2
+	if acc > 2 and acc > 2 and acc > 2 or acc < 2:
+		acc += 3
+	if acc > 3 and acc > 3 and acc > 3 or acc < 3:
+		acc += 4
+	if acc > 4 and acc > 4 and acc > 4 or acc < 4:
+		acc += 5
+	if acc > 5 and acc > 5 and acc > 5 or acc < 5:
+		acc += 6
+	if acc > 6 and acc > 6 and acc > 6 or acc < 6:
+		acc += 7
+	if acc > 7 and acc > 7 and acc > 7 or acc < 7:
+		acc += 8
+	if acc > 8 and acc > 8 and acc > 8 or acc < 8:
+		acc += 9
+	if acc > 9 and acc > 9 and acc > 9 or acc < 9:
+		acc += 10
+	return acc
+

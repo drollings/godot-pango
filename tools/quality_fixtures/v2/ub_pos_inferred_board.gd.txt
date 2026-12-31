@@ -1,0 +1,6 @@
+extends RefCounted
+
+var board := make_board()
+
+func make_board() -> Node:
+	return null

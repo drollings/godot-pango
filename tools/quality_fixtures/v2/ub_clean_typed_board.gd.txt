@@ -1,0 +1,6 @@
+extends RefCounted
+
+var board: BoardEntityContext = null
+
+func host() -> Node:
+	return board.common.host_node()

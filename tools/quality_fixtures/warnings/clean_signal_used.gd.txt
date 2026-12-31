@@ -1,0 +1,6 @@
+extends RefCounted
+
+signal pinged
+
+func go() -> void:
+	emit_signal("pinged")

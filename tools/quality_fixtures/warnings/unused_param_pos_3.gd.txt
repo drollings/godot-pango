@@ -1,0 +1,4 @@
+extends RefCounted
+
+func go_3(unused_arg_3: int) -> int:
+	return 3

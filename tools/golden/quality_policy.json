@@ -1,0 +1,72 @@
+{
+  "enabled": true,
+  "rules": {
+    "clone_allow_symbols": {},
+    "complexity": 35,
+    "complexity_formula": "control_flow_v2",
+    "duplication_exclusions": {},
+    "duplication_max_blocks": 0,
+    "duplication_min_block_lines": 8,
+    "dynamic_allowlist_symbols": {},
+    "enforced_warning_categories": [
+      "inference_on_variant",
+      "int_as_enum_without_cast",
+      "integer_division",
+      "narrowing_conversion",
+      "return_value_discarded",
+      "shadowed_global_identifier",
+      "shadowed_variable",
+      "shadowed_variable_base_class",
+      "unused_local_constant",
+      "unused_parameter",
+      "unused_private_class_variable",
+      "unused_variable"
+    ],
+    "file_length": 600,
+    "forwarding_function_clone_exempt": true,
+    "forwarding_lines_ignored": [],
+    "from_tree_allowed_symbols": {
+      "game_manager.gd": [
+        "_init_game_fsm"
+      ],
+      "game_overlay.gd": [
+        "_get_services"
+      ],
+      "grid_board.gd": [
+        "_ready"
+      ],
+      "settings_controller.gd": [
+        "_resolve_settings",
+        "_get_services"
+      ],
+      "ui.gd": [
+        "_get_services"
+      ],
+      "ui_kit.gd": [
+        "make_button_with_audio"
+      ]
+    },
+    "function_length": 100,
+    "project_warning_levels": {
+      "inference_on_variant": 1,
+      "unsafe_call_argument": 1,
+      "unsafe_method_access": 1,
+      "unsafe_property_access": 1,
+      "untyped_declaration": 1
+    },
+    "property_accessor_clone_exempt": true,
+    "signal_declaration_clone_exempt": true,
+    "untyped_collaborators": [
+      "board",
+      "block_system",
+      "combat_system",
+      "host"
+    ],
+    "warning_policy": {
+      "held_out_precision_min": 0.95,
+      "held_out_recall_min": 0.9,
+      "parser_path_attribution_required": 1.0
+    }
+  },
+  "schema_version": 1
+}

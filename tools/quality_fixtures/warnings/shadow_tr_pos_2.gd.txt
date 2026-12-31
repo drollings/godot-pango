@@ -1,0 +1,5 @@
+extends RefCounted
+
+func go_2() -> int:
+	var tr := 3
+	return tr

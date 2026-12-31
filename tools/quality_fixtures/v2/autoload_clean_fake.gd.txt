@@ -1,0 +1,7 @@
+extends RefCounted
+
+class FakeGameManager:
+	pass
+
+func make_fake() -> FakeGameManager:
+	return FakeGameManager.new()

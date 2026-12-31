@@ -1,0 +1,23 @@
+extends RefCounted
+
+func repeated_2(base_s2: int) -> int:
+	var shared_s2_0 := base_s2 + 0
+	shared_s2_0 *= 3
+	if shared_s2_0 > 12:
+		shared_s2_0 -= 6
+	var shared_s2_4 := base_s2 + 4
+	shared_s2_4 *= 7
+	if shared_s2_4 > 16:
+		shared_s2_4 -= 10
+	var shared_s2_8 := base_s2 + 8
+	var shared_s2_0 := base_s2 + 0
+	shared_s2_0 *= 3
+	if shared_s2_0 > 12:
+		shared_s2_0 -= 6
+	var shared_s2_4 := base_s2 + 4
+	shared_s2_4 *= 7
+	if shared_s2_4 > 16:
+		shared_s2_4 -= 10
+	var shared_s2_8 := base_s2 + 8
+	return shared_s2_0
+

@@ -1,0 +1,4 @@
+extends RefCounted
+
+func run_it(callback: Callable) -> void:
+	callback.call()

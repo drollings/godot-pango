@@ -1,0 +1,4 @@
+extends RefCounted
+
+func speed() -> float:
+	return GameConfig.get_player_speed()

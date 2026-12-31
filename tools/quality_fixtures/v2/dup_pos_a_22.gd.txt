@@ -1,0 +1,16 @@
+extends RefCounted
+
+func pos_alpha_22(base_p22: int) -> int:
+	var shared_p22_0 := base_p22 + 0
+	shared_p22_0 *= 3
+	if shared_p22_0 > 12:
+		shared_p22_0 -= 6
+	var shared_p22_4 := base_p22 + 4
+	shared_p22_4 *= 7
+	if shared_p22_4 > 16:
+		shared_p22_4 -= 10
+	var shared_p22_8 := base_p22 + 8
+	shared_p22_8 *= 11
+	var tail_pos_alpha_22 := 31
+	return shared_p22_0 + tail_pos_alpha_22
+

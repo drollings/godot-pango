@@ -5,11 +5,14 @@ extends SceneTree
 ## hatching reinforcements & fallbacks, and trapped-enemy anti-softlock escapes.
 
 const Harness := preload("res://tools/test_harness.gd")
+const GameplayCases := preload("res://tools/gameplay_calibration_cases.gd")
 var h = Harness.new()
 var _live_boards: Array[GridBoard] = []
 
+
 func _initialize() -> void:
 	call_deferred("_run")
+
 
 func _run() -> void:
 	h.backup_user_files()
@@ -30,6 +33,7 @@ func _run() -> void:
 	_test_speed_progression()
 	_test_directional_views()
 	_test_slow_push_vs_peck()
+	_test_observed_chew_subset()
 
 	h.restore_user_files()
 	for b in _live_boards.duplicate():
@@ -39,9 +43,11 @@ func _run() -> void:
 		gm.call("reset_game")
 	quit(h.report("VERIFY AI & PROGRESSION"))
 
+
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
+
 
 func _make_config(cells: Dictionary, extra: Dictionary = {}) -> LevelConfig:
 	var cfg := LevelConfig.new()
@@ -59,6 +65,7 @@ func _make_config(cells: Dictionary, extra: Dictionary = {}) -> LevelConfig:
 			cfg.set(k, extra[k])
 	return cfg
 
+
 func _spawn_board(cfg: LevelConfig) -> GridBoard:
 	var gm = root.get_node_or_null("GameManager")
 	if gm != null:
@@ -73,6 +80,7 @@ func _spawn_board(cfg: LevelConfig) -> GridBoard:
 	_live_boards.append(board)
 	return board
 
+
 func _free_board(board: GridBoard) -> void:
 	_live_boards.erase(board)
 	if board != null and is_instance_valid(board):
@@ -80,11 +88,13 @@ func _free_board(board: GridBoard) -> void:
 			board.get_parent().remove_child(board)
 		board.free()
 
+
 func _step(board: GridBoard, seconds: float) -> void:
 	board.step_ticks(int(round(seconds * 120.0)))
 
+
 func _make_hostile(board: GridBoard, p: Vector2i) -> Enemy:
-	var e: Enemy = board._spawn_enemy_at(p, 0.05, null)
+	var e: Enemy = board.factory.spawn_enemy(board, board.state, p, 0.05, null)
 	e.telegraph_duration = 0.05
 	e.telegraph_total = 0.05
 	e.complete_spawn()
@@ -97,15 +107,22 @@ func _make_hostile(board: GridBoard, p: Vector2i) -> Enemy:
 	e.move_t = 0.0
 	return e
 
+
 # ---------------------------------------------------------------------------
 # Tests
 # ---------------------------------------------------------------------------
 
+
 func _test_player_movement_and_buffering() -> void:
 	print("-- Player grid movement, alignment, buffering, reversal & auto-shove --")
-	var cfg := _make_config({
-		Vector2i(7, 10): "P", Vector2i(4, 10): "X", Vector2i(12, 1): "E",
-	}, {"initial_enemies": 1, "enemy_count": 2, "player_speed": 8.0, "spawn_invuln_duration": 5.0, "min_blocks": 0, "enemy_spawn_cells": [Vector2i(12, 1)]})
+	var cfg := _make_config(
+		{
+			Vector2i(7, 10): "P",
+			Vector2i(4, 10): "X",
+			Vector2i(12, 1): "E",
+		},
+		{"initial_enemies": 1, "enemy_count": 2, "player_speed": 8.0, "spawn_invuln_duration": 5.0, "min_blocks": 0, "enemy_spawn_cells": [Vector2i(12, 1)]}
+	)
 	var b := _spawn_board(cfg)
 	var p: Player = b.player
 
@@ -143,7 +160,6 @@ func _test_player_movement_and_buffering() -> void:
 	p.set_virtual_held(Vector2i.ZERO)
 	_step(b, 0.5)
 	# Re-align adjacent to block for peck test.
-	var bpos_now := Vector2i(roundi((b.blocks.keys()[0] as Vector2i).x), roundi((b.blocks.keys()[0] as Vector2i).y)) if false else Vector2i.ZERO
 	var target_blk_c := Vector2i(4, 10)
 	for k in b.blocks.keys():
 		var ci: Vector2i = k
@@ -179,27 +195,37 @@ func _test_player_movement_and_buffering() -> void:
 	h.expect(absf(p.pos.y - roundf(p.pos.y)) < 0.0001, "Turned player stays aligned on integer row y=%.2f" % p.pos.y)
 	_free_board(b)
 
+
 func _test_spawn_grace_invulnerability() -> void:
 	print("-- Post-spawn invulnerability grace --")
 	var gm = root.get_node_or_null("GameManager")
-	var cfg := _make_config({
-		Vector2i(7, 13): "P", Vector2i(7, 6): "E",
-	}, {"initial_enemies": 1, "enemy_count": 1, "spawn_invuln_duration": 2.5, "enemy_spawn_cells": [Vector2i(7, 6)]})
+	var cfg := _make_config(
+		{
+			Vector2i(7, 13): "P",
+			Vector2i(7, 6): "E",
+		},
+		{"initial_enemies": 1, "enemy_count": 1, "spawn_invuln_duration": 2.5, "enemy_spawn_cells": [Vector2i(7, 6)]}
+	)
 	var b := _spawn_board(cfg)
 	h.expect(b.player.invuln_timer > 2.0, "Player spawned with >2s grace timer")
-	var e := _make_hostile(b, Vector2i(7, 13))  # hostile critter directly on top of player
+	var _e := _make_hostile(b, Vector2i(7, 13))  # hostile critter directly on top of player
 	var lives0 := int(gm.get("lives"))
 	_step(b, 1.0)  # within spawn grace window
 	h.expect_eq(int(gm.get("lives")), lives0, "Enemy contact during spawn grace costs 0 lives")
 	h.expect(not b.player_dying, "Player did not enter dying state during grace")
 	_free_board(b)
 
+
 func _test_player_hit_respawn_and_gameover() -> void:
 	print("-- Player hit freeze, life loss, respawn, game over & high score persistence --")
 	var gm = root.get_node_or_null("GameManager")
-	var cfg := _make_config({
-		Vector2i(7, 13): "P", Vector2i(7, 2): "E",
-	}, {"initial_enemies": 1, "enemy_count": 1, "spawn_invuln_duration": 0.05, "enemy_spawn_cells": [Vector2i(7, 2)]})
+	var cfg := _make_config(
+		{
+			Vector2i(7, 13): "P",
+			Vector2i(7, 2): "E",
+		},
+		{"initial_enemies": 1, "enemy_count": 1, "spawn_invuln_duration": 0.05, "enemy_spawn_cells": [Vector2i(7, 2)]}
+	)
 	var b := _spawn_board(cfg)
 	b.player.invuln_timer = 0.0
 	gm.set("score", 4321)  # ensure high score exceeds previous runs' baseline for save test
@@ -221,7 +247,7 @@ func _test_player_hit_respawn_and_gameover() -> void:
 
 	# Finish respawn delay (bounce + fade) — restore normal grace duration on config before respawn.
 	b.config.spawn_invuln_duration = 2.6
-	_step(b, GameConfig.RESPAWN_DELAY)
+	_step(b, GameTuning.RESPAWN_DELAY)
 	h.expect(not b.player_dying, "Player finished death freeze and respawned")
 	h.expect(b.player.invuln_timer > 1.5, "Respawned player granted spawn grace invulnerability (t=%.2f)" % b.player.invuln_timer)
 	h.expect(Vector2(b.player.pos).distance_to(Vector2(b.player_spawn)) < 1.5, "Player respawned at safe spawn point")
@@ -232,7 +258,7 @@ func _test_player_hit_respawn_and_gameover() -> void:
 	b.player.invuln_timer = 0.0
 	var killer := _make_hostile(b, b.player.get_reference_cell())
 	killer.pos = Vector2(b.player.pos)
-	_step(b, GameConfig.RESPAWN_DELAY + 0.2)
+	_step(b, GameTuning.RESPAWN_DELAY + 0.2)
 	h.expect_eq(int(gm.get("lives")), 0, "Fatal hit at 1 life drops lives to 0")
 	h.expect_eq(gm.get("game_state"), &"game_over", "GameManager state transitioned to game_over")
 	h.expect(b.game_over_active, "Board marked game_over_active (halts further sim)")
@@ -251,18 +277,31 @@ func _test_player_hit_respawn_and_gameover() -> void:
 	h.expect_eq(int(gm.get("high_score")), disk_hs, "GameManager.load_game restores high score from disk")
 	_free_board(b)
 
+
 func _test_enemy_fsm_and_reinforcements() -> void:
 	print("-- Enemy FSM states, hatching telegraph -> hostile, max_active cap --")
 	var cells := {
-		Vector2i(1, 1): "H", Vector2i(13, 1): "H", Vector2i(1, 15): "H", Vector2i(13, 15): "H",
+		Vector2i(1, 1): "H",
+		Vector2i(13, 1): "H",
+		Vector2i(1, 15): "H",
+		Vector2i(13, 15): "H",
 		Vector2i(7, 13): "P",
-		Vector2i(2, 4): "E", Vector2i(12, 4): "E", Vector2i(7, 2): "E",
+		Vector2i(2, 4): "E",
+		Vector2i(12, 4): "E",
+		Vector2i(7, 2): "E",
 	}
-	var cfg := _make_config(cells, {
-		"enemy_count": 7, "initial_enemies": 3, "max_active_enemies": 4,
-		"spawn_telegraph_duration": 0.9, "hatch_interval": 1.0, "hatch_after_crush_delay": 0.5,
-		"stun_enabled": false,
-	})
+	var cfg := _make_config(
+		cells,
+		{
+			"enemy_count": 7,
+			"initial_enemies": 3,
+			"max_active_enemies": 4,
+			"spawn_telegraph_duration": 0.9,
+			"hatch_interval": 1.0,
+			"hatch_after_crush_delay": 0.5,
+			"stun_enabled": false,
+		}
+	)
 	var b := _spawn_board(cfg)
 	h.expect_eq(b.enemies_remaining(), 7, "Initial enemies_remaining() == quota 7")
 	h.expect_eq(b.enemies.size(), 3, "3 initial enemies telegraphing on board")
@@ -274,7 +313,7 @@ func _test_enemy_fsm_and_reinforcements() -> void:
 	var max_seen := 0
 	for i in range(int(12.0 * 60.0)):
 		b.step_ticks(2)  # advance 2 fixed ticks per sample (60Hz sampling)
-		max_seen = maxi(max_seen, b._active_enemy_count())
+		max_seen = maxi(max_seen, b.director._active_enemy_count())
 	h.expect(max_seen <= cfg.max_active_enemies, "Simultaneous active+telegraphing enemies never exceeded max_active_enemies (%d <= %d)" % [max_seen, cfg.max_active_enemies])
 	h.expect_eq(b.enemies_remaining(), 7, "No kills yet -> enemies_remaining still 7 (invariant preserved)")
 
@@ -298,27 +337,46 @@ func _test_enemy_fsm_and_reinforcements() -> void:
 	var gm_node := root.get_node_or_null("GameManager")
 	var pts_before := int(gm_node.get("score")) if gm_node != null else 0
 	if victim.crush():
-		b._eliminate_enemy(victim, 1, null)
+		b.combat_system._eliminate_enemy(victim, 1, null)
 	h.expect_eq(b.enemies_remaining(), before_rem - 1, "Eliminating 1 enemy reduces enemies_remaining by exactly 1")
 	h.expect(gm_node != null and int(gm_node.get("score")) > pts_before, "Eliminating enemy awarded score")
 	_free_board(b)
 
+
 func _test_hatching_block_burst_and_destroyed_hatches() -> void:
 	print("-- Hatching from H BLOCK telegraphs, bursts block & fallback pads when H gone --")
 	var cells := {
-		Vector2i(3, 3): "H", Vector2i(11, 3): "H",
+		Vector2i(3, 3): "H",
+		Vector2i(11, 3): "H",
 		Vector2i(7, 13): "P",
 	}
 	# Only 2 H blocks; put initial spawns on E-less open cells via fallback -> use initial_enemies=1, enemy_count=4
-	var cfg := _make_config(cells, {
-		"enemy_count": 4, "initial_enemies": 1, "max_active_enemies": 4,
-		"spawn_telegraph_duration": 0.8, "hatch_interval": 99.0, "min_blocks": 0,
-	})
+	var cfg := _make_config(
+		cells,
+		{
+			"enemy_count": 4,
+			"initial_enemies": 1,
+			"max_active_enemies": 4,
+			"spawn_telegraph_duration": 0.8,
+			"hatch_interval": 99.0,
+			"min_blocks": 0,
+		}
+	)
 	# Make sure initial spawn isn't on an H block so H blocks stay available for explicit reinforcement tests.
 	cfg.enemy_spawn_cells = [Vector2i(7, 2)]
-	cfg.layout = Harness.make_layout(15, 17, {
-		Vector2i(3, 3): "H", Vector2i(11, 3): "H", Vector2i(7, 13): "P", Vector2i(7, 2): "E",
-	})
+	cfg.layout = (
+		Harness
+		. make_layout(
+			15,
+			17,
+			{
+				Vector2i(3, 3): "H",
+				Vector2i(11, 3): "H",
+				Vector2i(7, 13): "P",
+				Vector2i(7, 2): "E",
+			}
+		)
+	)
 	var b := _spawn_board(cfg)
 	# Drain initial telegraph.
 	_step(b, 1.0)
@@ -353,19 +411,27 @@ func _test_hatching_block_burst_and_destroyed_hatches() -> void:
 	h.expect(b.can_enemy_enter(fb_e.cell) or Vector2(fb_e.pos).distance_to(Vector2(fb_e.cell)) < 1.1, "Fallback hatched enemy occupies valid open cell without overlap")
 	_free_board(b)
 
+
 func _test_trapped_enemy_escape() -> void:
 	print("-- Anti-softlock: trapped enemies dig through BLOCKs or relocate --")
 	# Case A: pocket surrounded by 4 BLOCKs.
-	var base_cfg := _make_config({
-		Vector2i(6, 8): "X", Vector2i(8, 8): "X", Vector2i(7, 7): "X", Vector2i(7, 9): "X",
-		Vector2i(1, 14): "P", Vector2i(12, 14): "E",
-	}, {"initial_enemies": 0, "enemy_count": 1, "dig_blocks_when_trapped": true, "min_blocks": 0})
+	var base_cfg := _make_config(
+		{
+			Vector2i(6, 8): "X",
+			Vector2i(8, 8): "X",
+			Vector2i(7, 7): "X",
+			Vector2i(7, 9): "X",
+			Vector2i(1, 14): "P",
+			Vector2i(12, 14): "E",
+		},
+		{"initial_enemies": 0, "enemy_count": 1, "dig_blocks_when_trapped": true, "min_blocks": 0}
+	)
 	var b := _spawn_board(base_cfg)
 	b.pending_spawn_budget = 0
 	# Surround pocket at (7,8) with fresh X blocks (in case layout already placed them).
 	for c in [Vector2i(6, 8), Vector2i(8, 8), Vector2i(7, 7), Vector2i(7, 9)]:
 		if not b.has_block_at(c):
-			b._spawn_block_node(c, Block.Kind.BLOCK, false)
+			b.block_system.spawn_block_at(c, Block.Kind.BLOCK, false)
 	var trapped_e := _make_hostile(b, Vector2i(7, 8))
 	# Force clear initial open check
 	h.expect_eq(b.get_open_enemy_dirs(Vector2i(7, 8)).size(), 0, "Test enemy starts completely boxed in by 4 BLOCKs")
@@ -384,13 +450,23 @@ func _test_trapped_enemy_escape() -> void:
 	# Case B: enclosed by 3 diamonds + border WALL (levels never hold >3 diamonds)
 	# with digging unavailable (diamonds are never dig targets) -> relocate failsafe.
 	var cells_b := {
-		Vector2i(2, 8): "D", Vector2i(1, 7): "D", Vector2i(1, 9): "D",
-		Vector2i(7, 14): "P", Vector2i(12, 14): "E",
+		Vector2i(2, 8): "D",
+		Vector2i(1, 7): "D",
+		Vector2i(1, 9): "D",
+		Vector2i(7, 14): "P",
+		Vector2i(12, 14): "E",
 	}
-	var cfg_b := _make_config(cells_b, {
-		"initial_enemies": 0, "enemy_count": 1, "diamond_behavior": LevelConfig.DiamondBehavior.INDESTRUCTIBLE_ANCHORED,
-		"dig_blocks_when_trapped": true, "unstuck_timeout": 2.0, "min_blocks": 0,
-	})
+	var cfg_b := _make_config(
+		cells_b,
+		{
+			"initial_enemies": 0,
+			"enemy_count": 1,
+			"diamond_behavior": LevelConfig.DiamondBehavior.INDESTRUCTIBLE_ANCHORED,
+			"dig_blocks_when_trapped": true,
+			"unstuck_timeout": 2.0,
+			"min_blocks": 0,
+		}
+	)
 	b = _spawn_board(cfg_b)
 	b.pending_spawn_budget = 0
 	var trapped_b := _make_hostile(b, Vector2i(1, 8))
@@ -400,13 +476,14 @@ func _test_trapped_enemy_escape() -> void:
 	h.expect(b.can_enemy_enter(trapped_b.cell) or trapped_b.cell != Vector2i(7, 8), "Relocated enemy landed in arena interior")
 	_free_board(b)
 
+
 func _test_speed_progression() -> void:
 	print("-- Round progression & enemy speed scaling --")
 	var s1: float = LevelCatalog.get_round_config(1).enemy_speed
 	var s5: float = LevelCatalog.get_round_config(5).enemy_speed
 	var s10: float = LevelCatalog.get_round_config(10).enemy_speed
 	h.expect(s1 < s5 and s5 < s10, "Enemy speeds scale upward across handcrafted rounds (%.2f < %.2f < %.2f)" % [s1, s5, s10])
-	h.expect(GameConfig.ENEMY_SPEED_PER_ROUND > 0.0, "GameConfig.ENDLESS speed per round constant positive")
+	h.expect(GameTuning.ENEMY_SPEED_PER_ROUND > 0.0, "GameTuning.ENDLESS speed per round constant positive")
 
 
 func _test_directional_views() -> void:
@@ -458,7 +535,7 @@ func _test_slow_push_vs_peck() -> void:
 	var b := _spawn_board(cfg)
 	# Place player & block on a wide-open row (row 8).
 	b.player.reset_for_spawn(Vector2i(2, 8), 5.0)
-	b._spawn_block_node(Vector2i(3, 8), Block.Kind.BLOCK, false)
+	b.block_system.spawn_block_at(Vector2i(3, 8), Block.Kind.BLOCK, false)
 	b.pending_spawn_budget = 1
 	var p := b.player
 	h.expect(cfg.get_push_speed() < cfg.get_player_speed(), "Slow push speed is slower than walking speed (push=%.2f < walk=%.2f)" % [cfg.get_push_speed(), cfg.get_player_speed()])
@@ -486,5 +563,16 @@ func _test_slow_push_vs_peck() -> void:
 	h.expect(b.sliding_blocks.size() == 1, "Peck sends block flying into sliding_blocks")
 	h.expect(p.peck_anim_timer > 0.0, "Peck sets peck_anim_timer for beak-peck animation")
 	_step(b, 0.2)
-	h.expect(p.peck_anim_timer < GameConfig.PECK_ANIM_DURATION, "Peck animation timer ticks down")
+	h.expect(p.peck_anim_timer < GameTuning.PECK_ANIM_DURATION, "Peck animation timer ticks down")
 	_free_board(b)
+
+
+func _test_observed_chew_subset() -> void:
+	print("-- Observed angry-bee chew subset (independent labels) --")
+	var subset: Array = GameplayCases.canonical_subset()
+	h.expect_eq(subset.size(), 12, "Canonical chew subset has 6 positive + 6 negative cases")
+	for case_def in subset as Array:
+		var result: Dictionary = GameplayCases.run_observed_chew_case(case_def, 3.0)
+		h.expect_eq(bool(result["actual_chew"]), bool(result["expected_chew"]), "Observed chew matches independent label for %s" % str(result["id"]))
+		h.expect(not bool(result["dig_caused"]), "No dig-caused damage in %s" % str(result["id"]))
+		h.expect(not bool(result["error"]), "Observed chew runner clean for %s" % str(result["id"]))

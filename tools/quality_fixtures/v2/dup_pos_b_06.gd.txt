@@ -1,0 +1,14 @@
+extends RefCounted
+
+func pos_beta_6(base_p6: int) -> int:
+	var shared_p6_0 := base_p6 + 0
+	shared_p6_0 *= 3
+	if shared_p6_0 > 12:
+		shared_p6_0 -= 6
+	var shared_p6_4 := base_p6 + 4
+	shared_p6_4 *= 7
+	if shared_p6_4 > 16:
+		shared_p6_4 -= 10
+	var tail_pos_beta_6 := 47
+	return shared_p6_0 + tail_pos_beta_6
+

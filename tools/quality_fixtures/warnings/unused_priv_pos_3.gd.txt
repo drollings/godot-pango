@@ -1,0 +1,6 @@
+extends RefCounted
+
+var _unused_thing_3: int = 3
+
+func go_3() -> int:
+	return 3

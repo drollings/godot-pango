@@ -1,0 +1,6 @@
+extends RefCounted
+
+var combat_system: Variant = null
+
+func ping() -> void:
+	combat_system.ping_all()

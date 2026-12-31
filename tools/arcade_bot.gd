@@ -29,8 +29,10 @@ var _last_failed_stand: Vector2i = Vector2i(-99, -99)
 var _failed_stand_timer: float = 0.0
 var _opp_peck_cd: float = 0.0
 
+
 func _init(seed_val: int = 12345) -> void:
 	rng.seed = seed_val
+
 
 func reset_for_wave() -> void:
 	_path.clear()
@@ -45,6 +47,7 @@ func reset_for_wave() -> void:
 	_roam_timer = 0.0
 	_stuck_timer = 0.0
 	_failed_stand_timer = 0.0
+
 
 func drive(board: GridBoard, dt: float) -> void:
 	var p := board.player
@@ -177,7 +180,8 @@ func drive(board: GridBoard, dt: float) -> void:
 					if Vector2(p.pos).distance_to(Vector2(next_c)) < 0.2:
 						_path.remove_at(0)
 					return
-				_path.remove_at(0) if not _path.is_empty() else null
+				if not _path.is_empty():
+					_path.remove_at(0)
 
 	# 3) Flee close pursuers (with defensive vibration stun attempt).
 	if not p_invuln and nearest_dist < 2.6:
@@ -212,6 +216,7 @@ func drive(board: GridBoard, dt: float) -> void:
 	# 6) Smooth lane patrol between shooting spots.
 	_wander(board, threat)
 
+
 func _try_squish_stunned(board: GridBoard, threat: Dictionary, p_invuln: bool) -> bool:
 	var p := board.player
 	var ref := p.get_reference_cell()
@@ -242,6 +247,7 @@ func _try_squish_stunned(board: GridBoard, threat: Dictionary, p_invuln: bool) -
 		return true
 	return false
 
+
 func _pick_roam_goal(board: GridBoard, from_c: Vector2i) -> Vector2i:
 	var opts: Array[Vector2i] = []
 	for y in range(1, board.height - 1):
@@ -253,6 +259,7 @@ func _pick_roam_goal(board: GridBoard, from_c: Vector2i) -> Vector2i:
 		return from_c
 	return opts[rng.randi_range(0, opts.size() - 1)]
 
+
 func _compute_threat(board: GridBoard) -> Dictionary:
 	var threat: Dictionary = {}
 	for e in board.enemies:
@@ -261,9 +268,10 @@ func _compute_threat(board: GridBoard) -> Dictionary:
 			var cells: Array[Vector2i] = [e.cell, Vector2i(roundi(e.pos.x), roundi(e.pos.y)), Vector2i(roundi(lead.x), roundi(lead.y))]
 			for base_c in cells:
 				threat[base_c] = true
-				for d in GameConfig.DIRS:
+				for d in GameTuning.DIRS:
 					threat[base_c + d] = true
 	return threat
+
 
 func _ray_enemy_hits(board: GridBoard, start_cell: Vector2i, dir: Vector2i, max_steps: int = 10, lead_time: float = 0.1) -> int:
 	var hits := 0
@@ -288,6 +296,7 @@ func _ray_enemy_hits(board: GridBoard, start_cell: Vector2i, dir: Vector2i, max_
 				break
 	return hits
 
+
 func _ray_length(board: GridBoard, start_cell: Vector2i, dir: Vector2i) -> int:
 	var n := 0
 	var c := start_cell
@@ -295,6 +304,7 @@ func _ray_length(board: GridBoard, start_cell: Vector2i, dir: Vector2i) -> int:
 		n += 1
 		c += dir
 	return n
+
 
 func _can_shoot_block(board: GridBoard, b: Block, dir: Vector2i) -> bool:
 	if b == null or not is_instance_valid(b) or b.destroyed or b.hatch_locked:
@@ -304,6 +314,7 @@ func _can_shoot_block(board: GridBoard, b: Block, dir: Vector2i) -> bool:
 	if not board.is_in_bounds(beyond) or board.is_wall(beyond) or board.has_block_at(beyond):
 		return false
 	return true
+
 
 func _try_opportunistic_peck(board: GridBoard) -> bool:
 	var p := board.player
@@ -320,7 +331,7 @@ func _try_opportunistic_peck(board: GridBoard) -> bool:
 		return false
 	var best_dir := Vector2i.ZERO
 	var best_score := 0.0
-	for d in GameConfig.DIRS:
+	for d in GameTuning.DIRS:
 		var bc := ref + d
 		if not board.has_block_at(bc):
 			continue
@@ -352,6 +363,7 @@ func _try_opportunistic_peck(board: GridBoard) -> bool:
 		return true
 	return false
 
+
 func _try_immediate_shot(board: GridBoard) -> bool:
 	var p := board.player
 	var ref := p.get_reference_cell()
@@ -359,7 +371,7 @@ func _try_immediate_shot(board: GridBoard) -> bool:
 		return false
 	var best_dir := Vector2i.ZERO
 	var best_hits := 0
-	for d in GameConfig.DIRS:
+	for d in GameTuning.DIRS:
 		var bc := ref + d
 		if not board.has_block_at(bc):
 			continue
@@ -376,13 +388,14 @@ func _try_immediate_shot(board: GridBoard) -> bool:
 		return true
 	return false
 
+
 func _try_defensive_stun(board: GridBoard) -> bool:
 	# Peck a block backed against the map WALL so bees against that wall get stunned.
 	var p := board.player
 	var ref := p.get_reference_cell()
 	if not board.config.stun_enabled:
 		return false
-	for d in GameConfig.DIRS:
+	for d in GameTuning.DIRS:
 		var bc := ref + d
 		if not board.has_block_at(bc):
 			continue
@@ -394,7 +407,7 @@ func _try_defensive_stun(board: GridBoard) -> bool:
 		if not against_map_wall:
 			continue
 		# Only bees next to the kicked wall SECTION are stunned (facing that side).
-		var side := board._wall_side_of(beyond)
+		var side := board.rules.wall_side_of(beyond)
 		for e in board.enemies:
 			if is_instance_valid(e) and not e.dead and e.state != Enemy.State.STUNNED and e.state != Enemy.State.SPAWNING and e.stun_immunity_timer <= 0.0:
 				if side >= 0 and board.is_bee_against_wall_section(e, side):
@@ -402,6 +415,7 @@ func _try_defensive_stun(board: GridBoard) -> bool:
 					p.trigger_virtual_peck(d)
 					return true
 	return false
+
 
 func _bot_can_pass(board: GridBoard, c: Vector2i) -> bool:
 	if board.is_walkable_for_player(c):
@@ -412,6 +426,7 @@ func _bot_can_pass(board: GridBoard, c: Vector2i) -> bool:
 			return true
 		# Diamonds are never walk-passable: they cannot be slow-pushed, only pecked.
 	return false
+
 
 func _flee_from(board: GridBoard, threat: Dictionary, away_vec: Vector2) -> void:
 	var p := board.player
@@ -424,7 +439,7 @@ func _flee_from(board: GridBoard, threat: Dictionary, away_vec: Vector2) -> void
 	else:
 		dir_away = Vector2i(0, -signi(away_vec.y))
 
-	for d in GameConfig.DIRS:
+	for d in GameTuning.DIRS:
 		var nc := ref + d
 		if not _bot_can_pass(board, nc):
 			continue
@@ -450,6 +465,7 @@ func _flee_from(board: GridBoard, threat: Dictionary, away_vec: Vector2) -> void
 		# Completely boxed by blocks: shove away from threat and push into it.
 		p.set_virtual_held(dir_away)
 		p.trigger_virtual_shove(dir_away)
+
 
 func _choose_camp_spot(board: GridBoard, threat: Dictionary, _p_invuln: bool) -> void:
 	var p := board.player
@@ -480,7 +496,7 @@ func _choose_camp_spot(board: GridBoard, threat: Dictionary, _p_invuln: bool) ->
 		# Local play only: never march across the map through chasing packs.
 		if absi(bc.x - ref.x) + absi(bc.y - ref.y) > 6:
 			continue
-		for d in GameConfig.DIRS:
+		for d in GameTuning.DIRS:
 			if not _can_shoot_block(board, b, d):
 				continue
 			var stand := bc - d
@@ -518,6 +534,7 @@ func _choose_camp_spot(board: GridBoard, threat: Dictionary, _p_invuln: bool) ->
 		_goal_stand = best_stand
 		_goal_shove_dir = best_dir
 
+
 func _bfs_path(board: GridBoard, start: Vector2i, goal: Vector2i, avoid: Dictionary) -> Array[Vector2i]:
 	var out: Array[Vector2i] = []
 	if start == goal:
@@ -532,7 +549,7 @@ func _bfs_path(board: GridBoard, start: Vector2i, goal: Vector2i, avoid: Diction
 		head += 1
 		if cur == goal:
 			break
-		for d in GameConfig.DIRS:
+		for d in GameTuning.DIRS:
 			var np := cur + d
 			if prev.has(np):
 				continue
@@ -549,6 +566,7 @@ func _bfs_path(board: GridBoard, start: Vector2i, goal: Vector2i, avoid: Diction
 		out.push_front(c)
 		c = prev[c]
 	return out
+
 
 func _wander(board: GridBoard, threat: Dictionary) -> void:
 	var p := board.player
@@ -572,7 +590,7 @@ func _wander(board: GridBoard, threat: Dictionary) -> void:
 	if _wander_dir == Vector2i.ZERO or _wander_timer <= 0.0 or not board.is_walkable_for_player(ref + _wander_dir) or threat.has(ref + _wander_dir):
 		var best_dir := Vector2i.ZERO
 		var best_score := -INF
-		for d in GameConfig.DIRS:
+		for d in GameTuning.DIRS:
 			var nc := ref + d
 			if not board.is_walkable_for_player(nc) or threat.has(nc):
 				continue

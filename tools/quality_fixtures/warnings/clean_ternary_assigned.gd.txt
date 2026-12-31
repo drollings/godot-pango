@@ -1,0 +1,5 @@
+extends RefCounted
+
+func go(flag: bool) -> int:
+	var picked := 1 if flag else 2
+	return picked

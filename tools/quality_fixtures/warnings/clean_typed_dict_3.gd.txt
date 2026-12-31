@@ -1,0 +1,4 @@
+extends RefCounted
+
+func go_3(payload_3: Dictionary) -> Variant:
+	return payload_3.get("k3", null)

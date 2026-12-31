@@ -18,27 +18,112 @@ const MUSIC_DIR := "res://assets/music/"
 const SLIDE_FILE := "slide.wav"
 const SFX_FALLBACK_PLAYERS := 16  ## One-shot SFX player pool size (AudioStreamPlayer per voice).
 
-## Explicit sorted SFX manifest (single source for startup stream loading;
-## avoids a runtime directory scan). Variant files map onto their base stem.
-const SFX_FILES: Array[String] = [
-	"bump.wav", "clink.wav", "crack.wav", "diamond.wav", "extra_life.wav",
-	"hatch.wav", "kick.wav", "player_hit.wav", "push.wav", "round_clear.wav",
-	"rustle.wav", "shatter_01.wav", "shatter_02.wav", "squish_01.wav", "squish_02.wav",
-	"step.wav", "stun.wav", "tally.wav", "ui_select.wav",
-]
+## Explicit sorted SFX manifest derived from the built-in catalog specs
+## (sorted order preserved for compatibility; event loading uses the
+## per-spec explicit file lists).
+static var SFX_FILES: Array[String] = _default_manifest_files()
+
+
+static func _default_manifest_files() -> Array[String]:
+	var files: Array[String] = []
+	for row in SfxCatalog.SPECS:
+		for entry in (row as Dictionary)["files"]:
+			files.append(str(entry))
+	files.sort()
+	return files
+
 
 ## File stems per SoundEvent ordinal, from the shared SfxCatalog.
 var EVENT_STEMS: Dictionary = SfxCatalog.stems_by_ordinal()
 
+var catalog: SfxCatalog = SfxCatalog.shared()
+
 var services: GameServices = null
+
 
 func configure_services(p_services: GameServices) -> void:
 	services = p_services
 
-func _get_services() -> GameServices:
-	if services == null:
-		services = GameServices.from_tree()
-	return services
+
+## Settings sinks wired once by the composition root (or sibling autoload
+## wiring in _ready). Callable boundary: set once, called from volume paths.
+var settings_store_sfx: Callable = Callable()
+var settings_store_music: Callable = Callable()
+var sfx_volume_getter: Callable = Callable()
+var music_volume_getter: Callable = Callable()
+
+
+func _wire_settings_sinks() -> void:
+	if get_parent() == null:
+		return
+	var gm := get_parent().get_node_or_null("GameManager")
+	if gm == null:
+		return
+	if not settings_store_sfx.is_valid():
+		settings_store_sfx = Callable(gm, "store_sound_fx_volume")
+	if not settings_store_music.is_valid():
+		settings_store_music = Callable(gm, "store_music_volume")
+	if not sfx_volume_getter.is_valid():
+		sfx_volume_getter = Callable(gm, "get_sound_fx_volume")
+	if not music_volume_getter.is_valid():
+		music_volume_getter = Callable(gm, "get_music_volume")
+
+
+func _store_sfx_volume(value: float) -> void:
+	if settings_store_sfx.is_valid():
+		settings_store_sfx.call(value)
+	elif services != null:
+		services.store_sound_fx_volume(value)
+
+
+func _store_music_volume(value: float) -> void:
+	if settings_store_music.is_valid():
+		settings_store_music.call(value)
+	elif services != null:
+		services.store_music_volume(value)
+
+
+func _sfx_volume_value() -> float:
+	if sfx_volume_getter.is_valid():
+		return float(sfx_volume_getter.call())
+	if services != null:
+		return services.get_sound_fx_volume()
+	return GameTuning.DEFAULT_SFX_VOLUME
+
+
+func _music_volume_value() -> float:
+	if music_volume_getter.is_valid():
+		return float(music_volume_getter.call())
+	if services != null:
+		return services.get_music_volume()
+	return GameTuning.DEFAULT_MUSIC_VOLUME
+
+
+static func resolve_spec_stream_paths(spec: Dictionary, sfx_dir: String = "res://assets/sounds/") -> PackedStringArray:
+	var out := PackedStringArray()
+	var entries: Array = []
+	if spec.has("stream_paths") and spec["stream_paths"] is Array:
+		entries = spec["stream_paths"]
+	elif spec.has("files") and spec["files"] is Array:
+		entries = spec["files"]
+	else:
+		return out
+	if entries.is_empty():
+		return out
+	var seen: Dictionary = {}
+	var collected: Array[String] = []
+	for entry in entries:
+		var text: String = str(entry)
+		if text.is_empty() or seen.has(text):
+			return PackedStringArray()
+		seen[text] = true
+		if not (text.ends_with(".wav") or text.ends_with(".ogg")):
+			return PackedStringArray()
+		collected.append(text if spec.has("stream_paths") else sfx_dir + text)
+	collected.sort()
+	out.append_array(collected)
+	return out
+
 
 static func stream_paths_for_files(file_names: Array) -> Dictionary:
 	var sorted: Array[String] = []
@@ -55,6 +140,7 @@ static func stream_paths_for_files(file_names: Array) -> Dictionary:
 				(out[stem] as Array).append(SFX_DIR + f)
 				break
 	return out
+
 
 const SLIDE_VOLUME_IDLE := -11.0
 const SLIDE_VOLUME_FULL := -3.0
@@ -80,8 +166,10 @@ var _initialized: bool = false
 var _pending_music_path: String = ""
 var _pending_music_fade: float = 0.25
 
+
 func _ready() -> void:
-	_silent_driver = DisplayServer.get_name() == "headless" or AudioServer.get_driver_name() == "Dummy"
+	_wire_settings_sinks()
+	_silent_driver = (DisplayServer.get_name() == "headless" or AudioServer.get_driver_name() == "Dummy")
 	_ensure_buses()
 	_build_sfx_player()
 	_build_slide_player()
@@ -95,6 +183,7 @@ func _ready() -> void:
 		_pending_music_path = ""
 		play_music(pend_path, pend_fade)
 
+
 func _ensure_buses() -> void:
 	if AudioServer.get_bus_index(&"SFX") == -1:
 		AudioServer.add_bus()
@@ -104,6 +193,7 @@ func _ensure_buses() -> void:
 		AudioServer.add_bus()
 		AudioServer.set_bus_name(AudioServer.bus_count - 1, &"Music")
 		AudioServer.set_bus_send(AudioServer.get_bus_index(&"Music"), &"Master")
+
 
 func _build_sfx_player() -> void:
 	# SFX voices use a pool of one-shot AudioStreamPlayers. (An always-running
@@ -116,6 +206,7 @@ func _build_sfx_player() -> void:
 		add_child(p)
 		_fallback_players.append(p)
 
+
 func _build_slide_player() -> void:
 	_slide_player = AudioStreamPlayer.new()
 	_slide_player.name = "SlideLoopPlayer"
@@ -123,10 +214,12 @@ func _build_slide_player() -> void:
 	_slide_player.volume_db = SLIDE_VOLUME_IDLE
 	add_child(_slide_player)
 
+
 func _build_music_players() -> void:
 	_music_player_a = _make_music_player("MusicA")
 	_music_player_b = _make_music_player("MusicB")
 	_music_active_player = _music_player_a
+
 
 func _make_music_player(p_name: String) -> AudioStreamPlayer:
 	var player := AudioStreamPlayer.new()
@@ -136,25 +229,35 @@ func _make_music_player(p_name: String) -> AudioStreamPlayer:
 	add_child(player)
 	return player
 
-func _load_all_streams() -> void:
-	var catalog_error := SfxCatalog.validate()
-	if catalog_error != "":
-		push_error("SoundManager: " + catalog_error)
-	var variant_paths := stream_paths_for_files(SFX_FILES)
-	for event in range(SfxCatalog.NAMES.size()):
-		var stem := SfxCatalog.stem_for_event(event)
-		var matched: Array[AudioStream] = []
-		if variant_paths.has(stem):
-			for fpath in variant_paths[stem]:
-				if not ResourceLoader.exists(fpath):
-					continue
-				var res := ResourceLoader.load(fpath) as AudioStream
-				if res:
-					matched.append(res)
-		if not matched.is_empty():
-			_streams[event] = matched
 
-	_slide_streams.clear()
+func has_stream_for_event(event_id: int) -> bool:
+	return _streams.has(event_id)
+
+
+func stream_for_event(event_id: int, variant_index: int = 0) -> AudioStream:
+	if not _streams.has(event_id):
+		return null
+	var variants: Array = _streams[event_id]
+	if variant_index < 0 or variant_index >= variants.size():
+		return null
+	return variants[variant_index] as AudioStream
+
+
+func stream_variants_for_event(event_id: int) -> Array:
+	if not _streams.has(event_id):
+		return []
+	return (_streams[event_id] as Array).duplicate()
+
+
+func reload_streams() -> void:
+	_streams.clear()
+	_recent_events.clear()
+	if _slide_streams.is_empty():
+		_load_slide_stream()
+	_load_event_streams(catalog)
+
+
+func _load_slide_stream() -> void:
 	var slide_path := SFX_DIR + SLIDE_FILE
 	if ResourceLoader.exists(slide_path):
 		var s := ResourceLoader.load(slide_path) as AudioStream
@@ -163,8 +266,33 @@ func _load_all_streams() -> void:
 			_slide_streams.append(s)
 			_slide_player.stream = s
 
+
+func _load_event_streams(active_catalog: SfxCatalog) -> void:
+	var catalog_error := active_catalog.validate_registry()
+	if catalog_error != "":
+		push_error("SoundManager: " + catalog_error)
+	for event in active_catalog.event_ids():
+		var paths: PackedStringArray = resolve_spec_stream_paths(active_catalog.spec_for_ordinal(event))
+		var matched: Array[AudioStream] = []
+		for fpath in paths:
+			if not ResourceLoader.exists(fpath):
+				continue
+			var res := ResourceLoader.load(fpath) as AudioStream
+			if res:
+				matched.append(res)
+		if not matched.is_empty():
+			_streams[event] = matched
+
+
+func _load_all_streams() -> void:
+	_load_event_streams(catalog)
+	_slide_streams.clear()
+	_load_slide_stream()
+
+
 func _process(delta: float) -> void:
 	_update_slide_loop(delta)
+
 
 func _update_slide_loop(delta: float) -> void:
 	if _silent_driver or not _slide_active:
@@ -181,7 +309,9 @@ func _update_slide_loop(delta: float) -> void:
 	_slide_player.volume_db = move_toward(_slide_player.volume_db, target_vol, 45.0 * delta)
 	_slide_player.pitch_scale = lerpf(0.85, 1.35, clampf(_slide_intensity, 0.0, 1.0))
 
+
 var _slide_streams: Array[AudioStream] = []
+
 
 func _configure_loop_stream(stream: AudioStream) -> void:
 	if stream is AudioStreamWAV:
@@ -192,23 +322,24 @@ func _configure_loop_stream(stream: AudioStream) -> void:
 	elif stream is AudioStreamOggVorbis:
 		(stream as AudioStreamOggVorbis).loop = true
 
+
 func set_slide_active(active: bool, intensity: float = 0.5) -> void:
 	_slide_active = active and not _silent_driver
 	_slide_intensity = clampf(intensity, 0.0, 1.0)
 	if not active and _slide_player != null:
 		_slide_player.stop()
 
+
 func stop_slide() -> void:
 	set_slide_active(false)
 
-func play_sfx(event: int, overrides: Dictionary = {}) -> void:
+
+func play_sfx_config(event: int, volume_db_override: float = NAN, pitch_override: float = NAN, extra_volume_db: float = 0.0) -> void:
 	if _silent_driver:
 		return
 	if not _streams.has(event):
 		return
-	var cfg: Dictionary = SfxCatalog.config_for_event(event)
-	# Enforce max_polyphony per event within a short time window so chain shatters
-	# stay punchy without clipping the mix.
+	var cfg: Dictionary = catalog.config_for_ordinal(event)
 	var now_ms := Time.get_ticks_msec()
 	var max_p := int(cfg.get("max_polyphony", 4))
 	var hist: Array = _recent_events.get(event, [])
@@ -220,21 +351,29 @@ func play_sfx(event: int, overrides: Dictionary = {}) -> void:
 		return
 	hist.append(now_ms)
 	_recent_events[event] = hist
-
 	var variants: Array = _streams[event]
 	var stream: AudioStream = variants[randi() % variants.size()]
-	var vol_db: float = float(overrides.get("volume_db", randf_range(cfg.get("volume_db_min", 0.0), cfg.get("volume_db_max", 0.0))))
-	var pitch: float = float(overrides.get("pitch", randf_range(cfg.get("pitch_min", 1.0), cfg.get("pitch_max", 1.0))))
-	var pan: float = float(overrides.get("pan", 0.0))
-
+	var rolled_vol: float = randf_range(float(cfg.get("volume_db_min", 0.0)), float(cfg.get("volume_db_max", 0.0)))
+	var vol_db: float = volume_db_override if not is_nan(volume_db_override) else rolled_vol
+	var rolled_pitch: float = randf_range(float(cfg.get("pitch_min", 1.0)), float(cfg.get("pitch_max", 1.0)))
+	var pitch: float = pitch_override if not is_nan(pitch_override) else rolled_pitch
 	var p := _fallback_players[_fallback_idx]
 	_fallback_idx = (_fallback_idx + 1) % _fallback_players.size()
 	p.stream = stream
-	p.volume_db = vol_db + (absf(pan) * -2.0 if pan != 0.0 else 0.0)
+	p.volume_db = vol_db + extra_volume_db
 	p.pitch_scale = pitch
 	p.play()
 
-func play_music(path: String, fade_duration: float = 0.35) -> void:
+
+func play_sfx(event: int, overrides: Dictionary = {}) -> void:
+	var volume_db_override: float = float(overrides["volume_db"]) if overrides.has("volume_db") else NAN
+	var pitch_override: float = float(overrides["pitch"]) if overrides.has("pitch") else NAN
+	var pan: float = float(overrides.get("pan", 0.0))
+	var extra_volume_db: float = absf(pan) * -2.0 if pan != 0.0 else 0.0
+	play_sfx_config(event, volume_db_override, pitch_override, extra_volume_db)
+
+
+func play_music(path: String, fade_duration: float = GameTuning.DEFAULT_MUSIC_FADE) -> void:
 	if not _initialized:
 		_pending_music_path = path
 		_pending_music_fade = fade_duration
@@ -286,26 +425,31 @@ func play_music(path: String, fade_duration: float = 0.35) -> void:
 	_music_fade_tween = create_tween().set_parallel(true)
 	_music_fade_tween.tween_property(incoming, "volume_db", target_db, fade_duration)
 	_music_fade_tween.tween_property(outgoing, "volume_db", -80.0, fade_duration)
-	_music_fade_tween.chain().tween_callback(func():
-		if outgoing != incoming and is_instance_valid(outgoing):
-			outgoing.stop()
-			outgoing.volume_db = -80.0
-		_music_active_player = incoming
+	_music_fade_tween.chain().tween_callback(
+		func():
+			if outgoing != incoming and is_instance_valid(outgoing):
+				outgoing.stop()
+				outgoing.volume_db = -80.0
+			_music_active_player = incoming
 	)
 	_current_music_path = path
+
 
 ## Public read-only view of active music state (avoids callers reading private fields).
 func current_track() -> String:
 	return _current_music_path
 
+
 func active_music_player() -> AudioStreamPlayer:
 	return _music_active_player
 
+
 func _music_target_db() -> float:
-	var mv := _get_services().get_music_volume()
+	var mv := _music_volume_value()
 	if mv <= 0.001:
 		return -80.0
 	return linear_to_db(clampf(mv, 0.001, 1.0))
+
 
 func pause_music(fade_duration: float = 0.15) -> void:
 	if _silent_driver or not _music_active_player.playing:
@@ -317,7 +461,12 @@ func pause_music(fade_duration: float = 0.15) -> void:
 	var p := _music_active_player
 	_music_pause_tween = create_tween()
 	_music_pause_tween.tween_property(p, "volume_db", -40.0, fade_duration)
-	_music_pause_tween.tween_callback(func(): if is_instance_valid(p): p.stream_paused = true)
+	_music_pause_tween.tween_callback(
+		func() -> void:
+			if is_instance_valid(p):
+				p.stream_paused = true
+	)
+
 
 func resume_music(fade_duration: float = 0.2) -> void:
 	if _silent_driver:
@@ -335,12 +484,14 @@ func resume_music(fade_duration: float = 0.2) -> void:
 	var t := create_tween()
 	t.tween_property(p, "volume_db", _music_target_db(), fade_duration)
 
+
 func stop_music() -> void:
 	if _music_pause_tween and _music_pause_tween.is_valid():
 		_music_pause_tween.kill()
 	_music_player_a.stop()
 	_music_player_b.stop()
 	_current_music_path = ""
+
 
 func _fade_out_player(player: AudioStreamPlayer, duration: float) -> void:
 	if duration <= 0.0:
@@ -350,20 +501,31 @@ func _fade_out_player(player: AudioStreamPlayer, duration: float) -> void:
 	t.tween_property(player, "volume_db", -80.0, duration)
 	t.tween_callback(player.stop)
 
-func set_sfx_volume(linear: float) -> void:
+
+func apply_sfx_volume(linear: float) -> void:
 	_set_bus_volume(&"SFX", linear)
-	_get_services().store_sound_fx_volume(linear)
+
+
+func apply_music_volume(linear: float) -> void:
+	_set_bus_volume(&"Music", 1.0)  # Per-player music dB handles music volume scaling cleanly.
+	if _music_active_player != null and _music_active_player.playing:
+		_music_active_player.volume_db = (-80.0 if GameTuning.is_muted_linear(linear) else linear_to_db(clampf(linear, 0.001, 1.0)))
+
+
+func set_sfx_volume(linear: float) -> void:
+	apply_sfx_volume(linear)
+	_store_sfx_volume(linear)
+
 
 func set_music_volume(linear: float) -> void:
-	_set_bus_volume(&"Music", 1.0)  # Per-player music dB handles music volume scaling cleanly.
-	_get_services().store_music_volume(linear)
-	if _music_active_player.playing:
-		_music_active_player.volume_db = _music_target_db()
+	_store_music_volume(linear)
+	apply_music_volume(linear)
+
 
 func apply_volumes_from_settings() -> void:
-	var svc := _get_services()
-	_set_bus_volume(&"SFX", svc.get_sound_fx_volume())
-	_set_bus_volume(&"Music", 1.0)
+	apply_sfx_volume(_sfx_volume_value())
+	apply_music_volume(_music_volume_value())
+
 
 ## Stop every playback and release stream references on exit. Without this,
 ## abrupt process ends (editor Stop / SIGTERM) leak the AudioServer-side
@@ -391,8 +553,14 @@ func _exit_tree() -> void:
 	_streams.clear()
 	_slide_streams.clear()
 
+
 func _set_bus_volume(bus_name: StringName, linear: float) -> void:
 	var idx := AudioServer.get_bus_index(bus_name)
 	if idx == -1:
 		return
-	AudioServer.set_bus_volume_db(idx, linear_to_db(clampf(linear, 0.001, 2.0)))
+	var muted: bool = GameTuning.is_muted_linear(linear)
+	AudioServer.set_bus_mute(idx, muted)
+	if muted:
+		AudioServer.set_bus_volume_db(idx, -80.0)
+	else:
+		AudioServer.set_bus_volume_db(idx, linear_to_db(clampf(linear, 0.001, 2.0)))

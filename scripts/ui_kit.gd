@@ -4,6 +4,7 @@ extends RefCounted
 ## Shared crisp arcade UI construction helpers (Sopwith-style programmatic
 ## CanvasLayer menus/HUD with consistent fonts, outlines, cards, and buttons).
 
+
 static func make_label(text: String, pos: Vector2, font_size: int, color: Color, align: HorizontalAlignment = HORIZONTAL_ALIGNMENT_LEFT, width: float = -1.0, outline: int = 3, height: float = -1.0) -> Label:
 	var l := Label.new()
 	l.text = text
@@ -11,7 +12,7 @@ static func make_label(text: String, pos: Vector2, font_size: int, color: Color,
 	var w := width if width > 0.0 else 800.0
 	var h := height if height > 0.0 else float(font_size) * 1.45
 	l.size = Vector2(w, h)
-	l.add_theme_font_override("font", GameConfig.hud_font())
+	l.add_theme_font_override("font", GameDrawing.hud_font())
 	l.add_theme_font_size_override("font_size", font_size)
 	l.add_theme_color_override("font_color", color)
 	l.add_theme_color_override("font_outline_color", Color(0.01, 0.02, 0.04, 0.94))
@@ -20,6 +21,7 @@ static func make_label(text: String, pos: Vector2, font_size: int, color: Color,
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return l
+
 
 static func make_wrapped_label(text: String, pos: Vector2, size: Vector2, font_size: int, color: Color) -> Label:
 	var l := Label.new()
@@ -30,7 +32,7 @@ static func make_wrapped_label(text: String, pos: Vector2, size: Vector2, font_s
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	l.grow_horizontal = Control.GROW_DIRECTION_END
 	l.grow_vertical = Control.GROW_DIRECTION_END
-	l.add_theme_font_override("font", GameConfig.hud_font())
+	l.add_theme_font_override("font", GameDrawing.hud_font())
 	l.add_theme_font_size_override("font_size", font_size)
 	l.add_theme_color_override("font_color", color)
 	l.add_theme_color_override("font_outline_color", Color(0.01, 0.02, 0.04, 0.92))
@@ -46,9 +48,14 @@ static func make_wrapped_label(text: String, pos: Vector2, size: Vector2, font_s
 	l.offset_bottom = pos.y + size.y
 	return l
 
+
 ## Shared overlay shell: full-rect root + dim backdrop + centered card panel.
 ## Returns the card; callers add their content to it.
 static func make_overlay_shell(host: Node, card_rect: Rect2, border: Color, bg: Color, dim_color: Color, radius: int = 14, root_name: String = "") -> Panel:
+	return make_overlay_handle(host, card_rect, border, bg, dim_color, radius, root_name).card
+
+
+static func make_overlay_handle(host: Node, card_rect: Rect2, border: Color, bg: Color, dim_color: Color, radius: int = 14, root_name: String = "") -> OverlayHandle:
 	var root_c := Control.new()
 	if root_name != "":
 		root_c.name = root_name
@@ -56,13 +63,14 @@ static func make_overlay_shell(host: Node, card_rect: Rect2, border: Color, bg: 
 	root_c.mouse_filter = Control.MOUSE_FILTER_STOP
 	host.add_child(root_c)
 	var dim := ColorRect.new()
-	dim.size = GameConfig.DESIGN_SIZE
+	dim.size = GameTuning.DESIGN_SIZE
 	dim.color = dim_color
 	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root_c.add_child(dim)
 	var card := make_panel(card_rect, border, bg, radius)
 	root_c.add_child(card)
-	return card
+	return OverlayHandle.new(root_c, card)
+
 
 ## Mark the current input event handled (shared overlay input consumption).
 static func consume_input_event(node: Node) -> void:
@@ -70,54 +78,63 @@ static func consume_input_event(node: Node) -> void:
 	if vp != null:
 		vp.set_input_as_handled()
 
-static func make_panel(rect: Rect2, border: Color = GameConfig.COLOR_PANEL_EDGE, bg: Color = GameConfig.COLOR_PANEL_BG, radius: int = 10) -> Panel:
+
+static func make_panel(rect: Rect2, border: Color = GamePalette.COLOR_PANEL_EDGE, bg: Color = GamePalette.COLOR_PANEL_BG, radius: int = 10) -> Panel:
 	var p := Panel.new()
 	p.position = rect.position
 	p.size = rect.size
-	p.add_theme_stylebox_override("panel", GameConfig.make_card_style(bg, border, radius, 2))
+	p.add_theme_stylebox_override("panel", GameDrawing.make_card_style(bg, border, radius, 2))
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return p
 
-static func make_button(text: String, rect: Rect2, font_size: int, accent: Color, callback: Callable, click_services: GameServices = null) -> Button:
+
+static func make_button_with_audio(text: String, rect: Rect2, font_size: int, accent: Color, callback: Callable, audio: AudioPort, focusable: bool = false) -> Button:
+	var on_clicked: Callable = func() -> void:
+		if audio != null:
+			audio.play_sfx(SfxCatalog.Event.UI_SELECT)
+		if callback.is_valid():
+			callback.call()
+	return _build_button(text, rect, font_size, accent, on_clicked, focusable)
+
+
+static func _build_button(text: String, rect: Rect2, font_size: int, accent: Color, on_clicked: Callable, focusable: bool = false) -> Button:
 	var b := Button.new()
 	b.text = text
 	b.position = rect.position
 	b.size = rect.size
 	b.custom_minimum_size = rect.size
-	b.focus_mode = Control.FOCUS_NONE
+	b.focus_mode = Control.FOCUS_ALL if focusable else Control.FOCUS_NONE
 	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	b.add_theme_font_override("font", GameConfig.hud_font())
+	b.add_theme_font_override("font", GameDrawing.hud_font())
 	b.add_theme_font_size_override("font_size", font_size)
 	b.add_theme_color_override("font_color", accent)
 	b.add_theme_color_override("font_hover_color", Color.WHITE)
 	b.add_theme_color_override("font_pressed_color", Color("061a10"))
 
-	var normal := GameConfig.make_card_style(Color(0.06, 0.04, 0.02, 0.97), Color(accent.r, accent.g, accent.b, 0.65), 8, 2)
-	var hover := GameConfig.make_card_style(Color(0.12, 0.085, 0.04, 0.98), accent, 8, 2)
-	var pressed := GameConfig.make_card_style(accent, accent.lightened(0.4), 8, 2)
+	var normal := GameDrawing.make_card_style(Color(0.06, 0.04, 0.02, 0.97), Color(accent.r, accent.g, accent.b, 0.65), 8, 2)
+	var hover := GameDrawing.make_card_style(Color(0.12, 0.085, 0.04, 0.98), accent, 8, 2)
+	var pressed := GameDrawing.make_card_style(accent, accent.lightened(0.4), 8, 2)
 	b.add_theme_stylebox_override("normal", normal)
 	b.add_theme_stylebox_override("hover", hover)
 	b.add_theme_stylebox_override("pressed", pressed)
 	b.add_theme_stylebox_override("focus", hover)
-	if callback.is_valid():
-		b.pressed.connect(func():
-			var svc: GameServices = click_services if click_services != null else GameServices.from_tree()
-			svc.play_sfx_named("UI_SELECT")
-			callback.call()
-		)
+	if on_clicked.is_valid():
+		b.pressed.connect(on_clicked)
 	return b
 
+
 static func make_icon_rect(sprite_name: String, min_size: Vector2, pos: Vector2 = Vector2.ZERO, explicit_size: bool = false) -> TextureRect:
-	var tr := TextureRect.new()
-	tr.texture = GameConfig.svg_texture(sprite_name)
-	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	tr.custom_minimum_size = min_size
-	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var icon_rect := TextureRect.new()
+	icon_rect.texture = GameDrawing.svg_texture(sprite_name)
+	icon_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon_rect.custom_minimum_size = min_size
+	icon_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if explicit_size:
-		tr.position = pos
-		tr.size = min_size
-	return tr
+		icon_rect.position = pos
+		icon_rect.size = min_size
+	return icon_rect
+
 
 ## Display name of the first keyboard key bound to an action (e.g. "Space"),
 ## for menu labels that follow the player's configured keys. Falls back to the
@@ -130,6 +147,7 @@ static func action_primary_key_name(action_name: String) -> String:
 			if code != 0:
 				return OS.get_keycode_string(code)
 	return ActionCatalog.label_for(action_name).to_upper()
+
 
 static func action_key_names(action_name: String, separator: String = " / ") -> String:
 	var names: Array[String] = []
@@ -145,7 +163,8 @@ static func action_key_names(action_name: String, separator: String = " / ") -> 
 		return ActionCatalog.label_for(action_name).to_upper()
 	return separator.join(names)
 
-static func make_bar(rect: Rect2, bg: Color) -> Dictionary:
+
+static func make_bar_widget(rect: Rect2, bg: Color) -> UIBarWidget:
 	var bg_rect := ColorRect.new()
 	bg_rect.position = rect.position
 	bg_rect.size = rect.size
@@ -154,7 +173,7 @@ static func make_bar(rect: Rect2, bg: Color) -> Dictionary:
 	var fill := ColorRect.new()
 	fill.position = Vector2.ZERO
 	fill.size = Vector2(rect.size.x, rect.size.y)
-	fill.color = GameConfig.COLOR_HUD_GOLD
+	fill.color = GamePalette.COLOR_HUD_GOLD
 	fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bg_rect.add_child(fill)
-	return {"bg": bg_rect, "fill": fill, "full_w": rect.size.x}
+	return UIBarWidget.new(bg_rect, fill, rect.size.x)

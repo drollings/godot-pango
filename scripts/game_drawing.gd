@@ -7,14 +7,20 @@ extends RefCounted
 static var _svg_provider: Callable = Callable()
 static var _hud_font: Font = null
 static var _unit_circle_cache: Dictionary = {}
-static var _ellipse_scratch: PackedVector2Array = []
-static var _ellipse_scratch_outer: PackedVector2Array = []
+## Calibrated native-ellipse activation (policy-driven constants; the
+## polygon path remains canonical while USE_NATIVE_ELLIPSE is false).
+const USE_NATIVE_ELLIPSE: bool = false
+const NATIVE_ELLIPSE_AA_FILL: bool = false
+const NATIVE_ELLIPSE_AA_OUTLINE: bool = false
+
 
 static func set_svg_provider(provider: Callable) -> void:
 	_svg_provider = provider
 
+
 static func get_svg_provider() -> Callable:
 	return _svg_provider
+
 
 static func hud_font() -> Font:
 	if _hud_font != null:
@@ -24,6 +30,7 @@ static func hud_font() -> Font:
 	if _hud_font == null:
 		_hud_font = ThemeDB.fallback_font
 	return _hud_font
+
 
 static func svg_texture(sprite_name: String) -> Texture2D:
 	if _svg_provider.is_valid():
@@ -44,12 +51,14 @@ static func svg_texture(sprite_name: String) -> Texture2D:
 		return ResourceLoader.load(path) as Texture2D
 	return null
 
+
 static func draw_svg_centered(canvas: CanvasItem, sprite_name: String, center: Vector2, size: Vector2, modulate: Color = Color.WHITE) -> void:
 	var tex := svg_texture(sprite_name)
 	if tex == null:
 		return
 	var rect := Rect2(center - size * 0.5, size)
 	canvas.draw_texture_rect(tex, rect, false, modulate)
+
 
 static func unit_circle(segments: int = 24) -> PackedVector2Array:
 	if _unit_circle_cache.has(segments):
@@ -60,6 +69,7 @@ static func unit_circle(segments: int = 24) -> PackedVector2Array:
 		pts.append(Vector2(cos(a), sin(a)))
 	_unit_circle_cache[segments] = pts
 	return pts
+
 
 static func ellipse_points(center: Vector2, radii: Vector2, rot: float = 0.0, segments: int = 24, outline_w: float = 0.0) -> PackedVector2Array:
 	var unit := unit_circle(segments)
@@ -74,35 +84,19 @@ static func ellipse_points(center: Vector2, radii: Vector2, rot: float = 0.0, se
 		pts[i] = center + rot_x * (u.x * rx) + rot_y * (u.y * ry)
 	return pts
 
+
 static func draw_ellipse(canvas: CanvasItem, center: Vector2, radii: Vector2, color: Color, outline: Color = Color.TRANSPARENT, outline_w: float = 0.0, rot: float = 0.0, segments: int = 24) -> void:
-	var unit := unit_circle(segments)
-	var pts := _ellipse_scratch
-	pts.resize(segments + 1)
-	var rot_x := Vector2(cos(rot), sin(rot))
-	var rot_y := Vector2(-sin(rot), cos(rot))
-	for i in range(segments):
-		var u: Vector2 = unit[i]
-		pts[i] = center + rot_x * (u.x * radii.x) + rot_y * (u.y * radii.y)
-	pts[segments] = pts[0]
+	if USE_NATIVE_ELLIPSE and rot == 0.0:
+		if outline.a > 0.0 and outline_w > 0.0:
+			canvas.draw_ellipse(center, radii.x + outline_w * 0.5, radii.y + outline_w * 0.5, outline, true, -1.0, NATIVE_ELLIPSE_AA_OUTLINE)
+		canvas.draw_ellipse(center, radii.x, radii.y, color, true, -1.0, NATIVE_ELLIPSE_AA_FILL)
+		return
 	if outline.a > 0.0 and outline_w > 0.0:
-		var fill_outer := _ellipse_scratch_outer
-		fill_outer.resize(segments)
-		for i in range(segments):
-			var u: Vector2 = unit[i]
-			fill_outer[i] = center + rot_x * (u.x * (radii.x + outline_w * 0.5)) + rot_y * (u.y * (radii.y + outline_w * 0.5))
-		canvas.draw_colored_polygon(fill_outer, outline)
+		canvas.draw_colored_polygon(ellipse_points(center, radii, rot, segments, outline_w), outline)
+	var pts := ellipse_points(center, radii, rot, segments)
+	pts.append(pts[0])
 	canvas.draw_colored_polygon(pts, color)
 
-static func draw_outlined_ellipse(canvas: CanvasItem, center: Vector2, radii: Vector2, color: Color, outline: Color, outline_w: float = 1.5, rot: float = 0.0, segments: int = 16) -> void:
-	draw_ellipse(canvas, center, radii, color, outline, outline_w, rot, segments)
-
-static func outlined_polygon(canvas: CanvasItem, points: PackedVector2Array, fill: Color, outline: Color = Color.TRANSPARENT, outline_w: float = 1.0) -> void:
-	if points.size() >= 3 and fill.a > 0.0:
-		canvas.draw_colored_polygon(points, fill)
-	if points.size() >= 2 and outline.a > 0.0 and outline_w > 0.0:
-		var closed := PackedVector2Array(points)
-		closed.append(points[0])
-		canvas.draw_polyline(closed, outline, outline_w, true)
 
 static func star_points(center: Vector2, outer_r: float, inner_r: float, points_count: int = 5, rot: float = -PI * 0.5) -> PackedVector2Array:
 	var pts := PackedVector2Array()
@@ -112,6 +106,7 @@ static func star_points(center: Vector2, outer_r: float, inner_r: float, points_
 		var rr := outer_r if i % 2 == 0 else inner_r
 		pts.append(center + Vector2(cos(ang), sin(ang)) * rr)
 	return pts
+
 
 static func make_card_style(bg: Color = GamePalette.COLOR_PANEL_BG, border: Color = GamePalette.COLOR_PANEL_EDGE, radius: int = 10, border_w: int = 2) -> StyleBoxFlat:
 	var sb := StyleBoxFlat.new()

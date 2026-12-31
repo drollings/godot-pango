@@ -1,0 +1,6 @@
+extends RefCounted
+
+func read_0(payload_0: Dictionary, on_done_0: Callable) -> Variant:
+	var cloned_0: Dictionary = payload_0.duplicate()
+	on_done_0.call(cloned_0)
+	return cloned_0.get("k0", null)

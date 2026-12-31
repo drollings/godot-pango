@@ -1,0 +1,11 @@
+extends RefCounted
+
+var legacy_board_node: Node = null
+var board: Node:
+	get:
+		return legacy_board_node if legacy_board_node != null else null
+	set(value):
+		legacy_board_node = value
+
+func prop_beta_0() -> int:
+	return 3

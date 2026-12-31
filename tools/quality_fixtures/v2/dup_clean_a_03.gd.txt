@@ -1,0 +1,13 @@
+extends RefCounted
+
+func clean_alpha_3(base_c3: int) -> int:
+	var shared_c3_0 := base_c3 + 0
+	shared_c3_0 *= 3
+	if shared_c3_0 > 12:
+		shared_c3_0 -= 6
+	var shared_c3_4 := base_c3 + 4
+	shared_c3_4 *= 7
+	if shared_c3_4 > 16:
+	var tail_clean_alpha_3 := 11
+	return shared_c3_0 + tail_clean_alpha_3
+

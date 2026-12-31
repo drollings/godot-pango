@@ -1,11 +1,19 @@
 extends Node
 
 ## Diagnostic logging — prints JSON game events to stdout when debug_hud is on.
-## Autoload singleton: DLog.
+## Autoload singleton: DLog. The enabled flag is cached by the composition
+## root (see DLogLogPort) so logging never performs a service lookup.
+
+static var _cached_enabled: bool = false
+
+
+static func set_cached_enabled(value: bool) -> void:
+	_cached_enabled = value
 
 
 static func _enabled() -> bool:
-	return GameServices.from_tree().is_debug_hud()
+	return _cached_enabled
+
 
 static func event(kind: String, data: Dictionary = {}, source: String = "pango") -> void:
 	if not _enabled():
@@ -18,6 +26,7 @@ static func event(kind: String, data: Dictionary = {}, source: String = "pango")
 	for key in data:
 		entry[key] = data[key]
 	print("[DLog] ", JSON.stringify(entry))
+
 
 static func info(category: String, data: Dictionary = {}) -> void:
 	var merged := {"category": category}

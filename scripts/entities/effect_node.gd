@@ -14,7 +14,10 @@ var font_size: int = 20
 var max_radius: float = 40.0
 var line_width: float = 3.0
 
-var _particles: Array[Dictionary] = []
+const USE_MULTIMESH_SHARDS: bool = false
+
+var _particles: Array[EffectParticle] = []
+
 
 func setup_shards(pos: Vector2, count: int, col: Color, accent: Color, speed_min: float, speed_max: float, duration: float, rng: RandomNumberGenerator, shard_scale: float = 1.0) -> void:
 	kind = &"shards"
@@ -27,15 +30,16 @@ func setup_shards(pos: Vector2, count: int, col: Color, accent: Color, speed_min
 	for i in range(count):
 		var ang := (TAU * float(i) / float(maxi(1, count))) + rng.randf_range(-0.28, 0.28)
 		var spd := rng.randf_range(speed_min, speed_max)
-		_particles.append({
-			"p": Vector2.ZERO,
-			"v": Vector2(cos(ang), sin(ang)) * spd,
-			"rot": rng.randf_range(0.0, TAU),
-			"spin": rng.randf_range(-11.0, 11.0),
-			"size": rng.randf_range(3.0, 7.0) * shard_scale,
-			"alt": (i % 3 == 0),
-		})
+		var particle := EffectParticle.new()
+		particle.p = Vector2.ZERO
+		particle.v = Vector2(cos(ang), sin(ang)) * spd
+		particle.rot = rng.randf_range(0.0, TAU)
+		particle.spin = rng.randf_range(-11.0, 11.0)
+		particle.size = rng.randf_range(3.0, 7.0) * shard_scale
+		particle.alt = (i % 3 == 0)
+		_particles.append(particle)
 	queue_redraw()
+
 
 func setup_ring(pos: Vector2, radius: float, col: Color, duration: float, width: float = 4.0) -> void:
 	kind = &"ring"
@@ -46,6 +50,7 @@ func setup_ring(pos: Vector2, radius: float, col: Color, duration: float, width:
 	line_width = width
 	age = 0.0
 	queue_redraw()
+
 
 func setup_sparkles(pos: Vector2, count: int, col: Color, radius: float, duration: float, rng: RandomNumberGenerator) -> void:
 	kind = &"sparkle"
@@ -58,12 +63,13 @@ func setup_sparkles(pos: Vector2, count: int, col: Color, radius: float, duratio
 	for i in range(count):
 		var ang := rng.randf_range(0.0, TAU)
 		var dist := rng.randf_range(radius * 0.15, radius)
-		_particles.append({
-			"p": Vector2(cos(ang), sin(ang)) * dist,
-			"size": rng.randf_range(4.0, 9.0),
-			"phase": rng.randf_range(0.0, TAU),
-		})
+		var sparkle := EffectParticle.new()
+		sparkle.p = Vector2(cos(ang), sin(ang)) * dist
+		sparkle.size = rng.randf_range(4.0, 9.0)
+		sparkle.phase = rng.randf_range(0.0, TAU)
+		_particles.append(sparkle)
 	queue_redraw()
+
 
 func setup_text(pos: Vector2, content: String, col: Color, duration: float = 0.95, size: int = 21) -> void:
 	kind = &"text"
@@ -75,6 +81,7 @@ func setup_text(pos: Vector2, content: String, col: Color, duration: float = 0.9
 	age = 0.0
 	queue_redraw()
 
+
 func tick(dt: float) -> bool:
 	age += dt
 	if age >= lifetime:
@@ -82,11 +89,12 @@ func tick(dt: float) -> bool:
 	match kind:
 		&"shards":
 			for p in _particles:
-				p["p"] = (p["p"] as Vector2) + (p["v"] as Vector2) * dt
-				p["v"] = (p["v"] as Vector2) * exp(-5.2 * dt)
-				p["rot"] = float(p["rot"]) + float(p["spin"]) * dt
+				p.p = p.p + p.v * dt
+				p.v = p.v * exp(-5.2 * dt)
+				p.rot = p.rot + p.spin * dt
 	queue_redraw()
 	return true
+
 
 func _draw() -> void:
 	var t := clampf(age / maxf(lifetime, 0.001), 0.0, 1.0)
@@ -94,16 +102,18 @@ func _draw() -> void:
 	match kind:
 		&"shards":
 			for p in _particles:
-				var center: Vector2 = p["p"]
-				var s := float(p["size"]) * (1.0 - 0.45 * t)
-				var r := float(p["rot"])
-				var pts := PackedVector2Array([
-					center + Vector2(-s, -s * 0.6).rotated(r),
-					center + Vector2(s, -s * 0.6).rotated(r),
-					center + Vector2(s, s * 0.6).rotated(r),
-					center + Vector2(-s, s * 0.6).rotated(r),
-				])
-				var col := accent_color if bool(p["alt"]) else base_color
+				var center: Vector2 = p.p
+				var s: float = p.size * (1.0 - 0.45 * t)
+				var r: float = p.rot
+				var pts := PackedVector2Array(
+					[
+						center + Vector2(-s, -s * 0.6).rotated(r),
+						center + Vector2(s, -s * 0.6).rotated(r),
+						center + Vector2(s, s * 0.6).rotated(r),
+						center + Vector2(-s, s * 0.6).rotated(r),
+					]
+				)
+				var col := accent_color if p.alt else base_color
 				col.a *= alpha
 				if s > 0.3:
 					draw_colored_polygon(pts, col)
@@ -115,9 +125,9 @@ func _draw() -> void:
 			draw_arc(Vector2.ZERO, radius, 0.0, TAU, 48, c, maxf(1.0, line_width * alpha), true)
 		&"sparkle":
 			for p in _particles:
-				var sp: Vector2 = p["p"]
-				var sz := float(p["size"]) * sin(t * PI)
-				var phase := float(p["phase"])
+				var sp: Vector2 = p.p
+				var sz: float = p.size * sin(t * PI)
+				var phase: float = p.phase
 				var pts := GameDrawing.star_points(sp, sz, sz * 0.28 * sqrt(2.0), 4, phase - PI * 0.5)
 				var c := base_color
 				c.a *= alpha

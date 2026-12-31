@@ -1,0 +1,23 @@
+# Project gdlint policy (PC-STATIC style axis only; correctness gates live in
+# check_quality.py). Disabled rules reflect deliberate project conventions:
+# - max-line-length: long export/SVG/data lines are intentional.
+# - class-definitions-order: project ordering (extends/consts/vars/funcs is
+#   fine-grained per file; enforced by review, not this linter).
+# - max-public-methods: port/façade classes expose wide typed surfaces.
+# - max-file-lines: governed by the calibrated quality policy instead.
+# - duplicated-load: repeated preload of shared scenes is intentional.
+# - max-returns: guard-clause early returns are the house style.
+disable:
+  - max-line-length
+  - class-definitions-order
+  - max-public-methods
+  - max-file-lines
+  - duplicated-load
+  - max-returns
+  - class-variable-name
+  - constant-name
+  - function-arguments-number
+# - class-variable-name / constant-name: SCREAMING statics and PascalCase
+#   const aliases (State/View) are deliberate project API conventions.
+# - function-arguments-number: data-carrier constructors (BlockSpec) take
+#   many named fields by design.

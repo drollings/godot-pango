@@ -2,14 +2,14 @@ class_name GameTuning
 extends RefCounted
 
 ## Canonical pure tuning, geometry, speed-scaling, and scoring formulas.
-## GameConfig forwards its constants here for compatibility.
+## Canonical owner for tuning constants and pure formulas.
 
 # ---------------------------------------------------------------------------
 # Arena & viewport geometry
 # ---------------------------------------------------------------------------
 
 const DESIGN_SIZE := Vector2(1280.0, 960.0)
-const DEFAULT_GRID_WIDTH := 15   ## Includes 1-tile WALL border -> 13x15 playable cells.
+const DEFAULT_GRID_WIDTH := 15  ## Includes 1-tile WALL border -> 13x15 playable cells.
 const DEFAULT_GRID_HEIGHT := 17  ## Includes 1-tile WALL border -> 13x15 playable cells.
 const CELL_SIZE := 48.0
 const BOARD_ORIGIN := Vector2(280.0, 80.0)  ## Top-left pixel of cell (0, 0) on canvas.
@@ -34,7 +34,26 @@ const STARTING_LIVES := 3
 ## in GameManager.load_game; these constants govern fresh-install defaults.)
 const DEFAULT_SFX_VOLUME := 0.8
 const DEFAULT_MUSIC_VOLUME := 0.4
+const DEFAULT_MUSIC_FADE := 0.25
+const LEGACY_MUSIC_FALLBACK_VOLUME := 0.35
 const VOLUME_STEPS: Array[float] = [0.0, 0.2, 0.4, 0.6, 0.8, 1.0]
+
+
+## Volume mute boundary: exactly zero (after caller clamping) mutes the bus.
+static func is_muted_linear(linear: float) -> bool:
+	return clampf(linear, 0.0, 1.0) <= 0.0
+
+
+## Raw damage tolerance for a block kind: scaled kinds tolerate
+## maxi(1, block_durability); unscaled kinds tolerate exactly 1.0.
+static func block_durability_value(block_durability: int, scales: bool = true) -> float:
+	return float(maxi(1, block_durability)) if scales else 1.0
+
+
+## Pure slow-push lunge curve shared by Player and PlayerRenderer.
+static func push_lunge_value(push_anim_timer: float) -> float:
+	return sin(push_anim_timer / PUSH_ANIM_DURATION * PI) if push_anim_timer > 0.0 else 0.0
+
 
 ## Next step in the cyclic volume ladder from the nearest step to `cur`.
 static func next_volume_step(cur: float) -> float:
@@ -47,10 +66,11 @@ static func next_volume_step(cur: float) -> float:
 			best_i = i
 	return VOLUME_STEPS[(best_i + 1) % VOLUME_STEPS.size()]
 
+
 const MAX_LIVES_CAP := 8  ## Max lives (HUD shows up to 2 rows x 4 icons).
 const MAX_QUOTA_BEES := 16  ## Max bees in a level quota (HUD shows up to 16 bee icons).
 const PLAYER_SPEED_CELLS := 7.6
-const SHOVE_COOLDOWN := 0.13
+const PECK_COOLDOWN := 0.13
 const PUSH_ANIM_DURATION := 0.20
 const PECK_ANIM_DURATION := 0.26
 const PUSH_SPEED_CELLS := 4.2  ## Base slow-push speed in cells/s (before round speed pacing).
@@ -73,16 +93,20 @@ const STUNNED_SQUISH_RADIUS := 0.62  ## Player touching a STUNNED bee within thi
 const INITIAL_SPEED_FACTOR := 0.60
 const SPEED_FACTOR_PER_ROUND := 0.02
 
+
 static func round_speed_scale(round_num: int) -> float:
 	return INITIAL_SPEED_FACTOR + SPEED_FACTOR_PER_ROUND * float(maxi(1, round_num) - 1)
+
 
 ## Normalized blocked-peck damage: 0.70 in round 1, -0.02 per round, floored at BLOCKED_PECK_DAMAGE_MIN.
 static func blocked_peck_damage_for_round(round_num: int) -> float:
 	return maxf(BLOCKED_PECK_DAMAGE_MIN, BLOCKED_PECK_DAMAGE_BASE - BLOCKED_PECK_DAMAGE_PER_ROUND * float(maxi(1, round_num) - 1))
 
+
 ## Normalized chew damage per bite: 0.25 in round 1, +0.05 per round.
 static func chew_damage_for_round(round_num: int) -> float:
 	return minf(CHEW_DAMAGE_MAX, CHEW_DAMAGE_BASE + CHEW_DAMAGE_PER_ROUND * float(maxi(1, round_num) - 1))
+
 
 # ---------------------------------------------------------------------------
 # Block & slide defaults

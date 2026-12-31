@@ -1,0 +1,4 @@
+extends RefCounted
+
+func _get_services() -> GameServices:
+	return GameServices.from_tree()

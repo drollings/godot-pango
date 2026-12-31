@@ -1,0 +1,6 @@
+extends RefCounted
+
+var _counter: int = 3
+
+func go() -> int:
+	return _counter

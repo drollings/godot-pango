@@ -7,6 +7,7 @@ var failed: int = 0
 var failures: Array[String] = []
 var _backup_files: Dictionary = {}
 
+
 func expect(cond: bool, label: String) -> bool:
 	if cond:
 		passed += 1
@@ -17,12 +18,14 @@ func expect(cond: bool, label: String) -> bool:
 		print("  FAIL " + label)
 	return cond
 
+
 func expect_eq(actual: Variant, expected: Variant, label: String) -> bool:
 	if actual == expected:
 		return expect(true, label)
 	print("        expected: %s" % str(expected))
 	print("        actual:   %s" % str(actual))
 	return expect(false, label)
+
 
 func expect_near(actual: float, expected: float, tol: float, label: String) -> bool:
 	if absf(actual - expected) <= tol:
@@ -31,13 +34,16 @@ func expect_near(actual: float, expected: float, tol: float, label: String) -> b
 	print("        actual:   %.5f" % actual)
 	return expect(false, label)
 
+
 func _tracked_paths() -> Array[String]:
 	var gm_script := load("res://scripts/game_manager.gd") as GDScript
 	var kb_path := str(gm_script.call("get_keybindings_config_path"))
 	return ["user://save.cfg", "user://keybindings.cfg", "user://graphics.cfg", kb_path]
 
+
 static func _to_abs(p: String) -> String:
 	return ProjectSettings.globalize_path(p) if p.begins_with("user://") else p
+
 
 func backup_user_files() -> void:
 	_backup_files.clear()
@@ -47,6 +53,7 @@ func backup_user_files() -> void:
 			_backup_files[ap] = FileAccess.get_file_as_bytes(ap)
 		else:
 			_backup_files[ap] = null
+
 
 func restore_user_files() -> void:
 	for ap in _backup_files:
@@ -68,6 +75,7 @@ func restore_user_files() -> void:
 		if DirAccess.dir_exists_absolute(d) and DirAccess.get_files_at(d).is_empty():
 			DirAccess.remove_absolute(d)
 
+
 func report(suite_name: String) -> int:
 	print("==================================================")
 	print("%s: %d passed, %d failed" % [suite_name, passed, failed])
@@ -77,6 +85,7 @@ func report(suite_name: String) -> int:
 			print("  - " + f)
 	print("==================================================")
 	return 0 if failed == 0 else 1
+
 
 ## Builds exact full-grid ASCII rows of size w x h with '#' outer WALL border and
 ## explicit interior cell placements (zero manual dot-counting).
@@ -93,6 +102,7 @@ static func make_layout(w: int, h: int, cells: Dictionary) -> PackedStringArray:
 		rows.append(line)
 	return rows
 
+
 ## Independent BFS reachability over floor cells (treats hatch 'H' blocks as passable-after-hatch).
 static func bfs_reachable(walls: PackedByteArray, blocks_arr: Array[Vector2i], diamonds: Array[Vector2i], hatch: Array[Vector2i], w: int, h: int, start: Vector2i) -> Dictionary:
 	var seen: Dictionary = {start: true}
@@ -101,7 +111,7 @@ static func bfs_reachable(walls: PackedByteArray, blocks_arr: Array[Vector2i], d
 	while head < q.size():
 		var cur := q[head]
 		head += 1
-		for d in GameConfig.DIRS:
+		for d in GameTuning.DIRS:
 			var np := cur + d
 			if np.x <= 0 or np.y <= 0 or np.x >= w - 1 or np.y >= h - 1 or seen.has(np):
 				continue
@@ -113,3 +123,19 @@ static func bfs_reachable(walls: PackedByteArray, blocks_arr: Array[Vector2i], d
 			seen[np] = true
 			q.append(np)
 	return seen
+
+
+## Canonical event signature strings shared by characterization/sync tests.
+static func event_signatures(events: Array) -> Array[String]:
+	var out: Array[String] = []
+	for e in events:
+		if e is InputEventKey:
+			var ke := e as InputEventKey
+			out.append("key:%d:%d" % [ke.physical_keycode, ke.keycode])
+		elif e is InputEventJoypadButton:
+			var jb := e as InputEventJoypadButton
+			out.append("jb:%d" % jb.button_index)
+		elif e is InputEventJoypadMotion:
+			var jm := e as InputEventJoypadMotion
+			out.append("ja:%d:%.2f" % [jm.axis, jm.axis_value])
+	return out

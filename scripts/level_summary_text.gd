@@ -3,6 +3,7 @@ extends RefCounted
 
 ## Presentation text for LevelConfig rule summaries (keeps UI copy out of data resources).
 
+
 static func diamond_rule_summary(cfg: LevelConfig) -> String:
 	if cfg == null:
 		return ""
@@ -15,6 +16,7 @@ static func diamond_rule_summary(cfg: LevelConfig) -> String:
 			return "Peck diamonds flying (no slow push). Backed peck shatters for +%d!" % cfg.diamond_shatter_points
 	return ""
 
+
 static func block_impact_summary(cfg: LevelConfig) -> String:
 	if cfg == null:
 		return "STOP"
@@ -22,7 +24,7 @@ static func block_impact_summary(cfg: LevelConfig) -> String:
 		LevelConfig.BlockImpactMode.STOP:
 			return "Stops at blocks"
 		LevelConfig.BlockImpactMode.SHATTER_HIT_AND_STOP:
-			return "Breaks far block (opt)"
+			return "Breaks hit block"
 		LevelConfig.BlockImpactMode.BOTH_SHATTER:
-			return "Both break (opt)"
+			return "Both break"
 	return "STOP"

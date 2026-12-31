@@ -5,8 +5,10 @@ extends SceneTree
 ## (hatching/chasing bees) rather than the death/respawn branch.
 ## Run: godot --headless --path . --script res://tools/profile_ticks.gd
 
+
 func _initialize() -> void:
 	call_deferred("_run")
+
 
 func _run() -> void:
 	var scene := load("res://scenes/grid_board.tscn") as PackedScene
@@ -26,7 +28,7 @@ func _run() -> void:
 			b.player.invuln_timer = 100000.0
 		b.step_ticks(1)
 	var elapsed := Time.get_ticks_usec() - t0
-	print("PROFILE ticks=%d total_usec=%d us_per_tick=%.1f board_last_tick_usec=%d bfs_recomputes=%d" % [n, elapsed, float(elapsed) / float(n), int(b.get("_last_tick_usec")), int(b.get("_bfs_recompute_count"))])
+	print("PROFILE ticks=%d total_usec=%d us_per_tick=%.1f board_last_tick_usec=%d bfs_recomputes=%d" % [n, elapsed, float(elapsed) / float(n), int(b.get_debug_stats()["last_tick_usec"]), int(b.get_debug_stats()["bfs_recompute_count"])])
 	b.get_parent().remove_child(b)
 	b.free()
 	quit(0)

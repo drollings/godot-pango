@@ -1,0 +1,2929 @@
+{
+  "cases": [
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "chase_barrier",
+      "id": "barrier_f0_l0_k1_o1_p1_d2",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "chase_barrier",
+      "id": "barrier_f0_l1_k2_o-1_p3_d1",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "chase_barrier",
+      "id": "barrier_f0_l2_k1_o0_p3_d2",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": true,
+      "fired": true,
+      "group": "chase_barrier",
+      "id": "barrier_f0_l2_k2_o-1_p3_d1",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": true,
+      "fired": true,
+      "group": "chase_barrier",
+      "id": "barrier_f0_l2_k3_o-1_p2_d1",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": true,
+      "fired": true,
+      "group": "chase_barrier",
+      "id": "barrier_f0_l2_k3_o-1_p3_d1",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": true,
+      "fired": true,
+      "group": "chase_barrier",
+      "id": "barrier_f0_l2_k3_o1_p3_d1",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": true,
+      "fired": true,
+      "group": "chase_barrier",
+      "id": "barrier_f0_l2_k4_o0_p1_d2",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": true,
+      "fired": true,
+      "group": "chase_barrier",
+      "id": "barrier_f0_l2_k4_o0_p3_d1",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": true,
+      "fired": true,
+      "group": "chase_barrier",
+      "id": "barrier_f0_l2_k4_o1_p1_d2",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "chase_barrier",
+      "id": "barrier_f0_l3_k1_o0_p1_d1",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "chase_barrier",
+      "id": "barrier_f0_l3_k1_o1_p2_d2",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": true,
+      "fired": true,
+      "group": "chase_barrier",
+      "id": "barrier_f0_l3_k2_o-1_p3_d1",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": true,
+      "fired": true,
+      "group": "chase_barrier",
+      "id": "barrier_f0_l3_k3_o-1_p3_d1",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": true,
+      "fired": true,
+      "group": "chase_barrier",
+      "id": "barrier_f0_l3_k3_o0_p1_d1",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": true,
+      "fired": true,
+      "group": "chase_barrier",
+      "id": "barrier_f0_l3_k3_o0_p1_d2",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": true,
+      "fired": true,
+      "group": "chase_barrier",
+      "id": "barrier_f0_l3_k3_o1_p2_d1",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "chase_barrier",
+      "id": "barrier_f0_l5_k2_o1_p3_d2",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": true,
+      "fired": true,
+      "group": "chase_barrier",
+      "id": "barrier_f0_l5_k3_o1_p3_d1",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": true,
+      "fired": true,
+      "group": "chase_barrier",
+      "id": "barrier_f0_l5_k4_o-1_p2_d1",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": true,
+      "fired": true,
+      "group": "chase_barrier",
+      "id": "barrier_f0_l5_k4_o1_p2_d1",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "chase_barrier",
+      "id": "barrier_f1_l0_k2_o0_p1_d2",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "chase_barrier",
+      "id": "barrier_f1_l0_k3_o0_p2_d1",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "chase_barrier",
+      "id": "barrier_f1_l0_k4_o0_p3_d2",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "chase_barrier",
+      "id": "barrier_f1_l1_k1_o1_p3_d1",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "chase_barrier",
+      "id": "barrier_f1_l1_k2_o-1_p1_d1",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "chase_barrier",
+      "id": "barrier_f1_l1_k3_o-1_p1_d1",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "chase_barrier",
+      "id": "barrier_f1_l1_k3_o-1_p2_d1",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": true,
+      "fired": true,
+      "group": "chase_barrier",
+      "id": "barrier_f1_l1_k4_o0_p1_d1",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": true,
+      "fired": true,
+      "group": "chase_barrier",
+      "id": "barrier_f1_l1_k4_o1_p1_d2",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": true,
+      "fired": true,
+      "group": "chase_barrier",
+      "id": "barrier_f1_l1_k4_o1_p2_d2",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "chase_barrier",
+      "id": "barrier_f1_l2_k1_o-1_p1_d1",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "chase_barrier",
+      "id": "barrier_f1_l2_k1_o0_p2_d1",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": true,
+      "fired": true,
+      "group": "chase_barrier",
+      "id": "barrier_f1_l2_k2_o-1_p3_d2",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": true,
+      "fired": true,
+      "group": "chase_barrier",
+      "id": "barrier_f1_l2_k3_o0_p2_d1",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": true,
+      "fired": true,
+      "group": "chase_barrier",
+      "id": "barrier_f1_l2_k4_o1_p3_d1",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": true,
+      "fired": true,
+      "group": "chase_barrier",
+      "id": "barrier_f1_l3_k2_o-1_p2_d2",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": true,
+      "fired": true,
+      "group": "chase_barrier",
+      "id": "barrier_f1_l3_k2_o-1_p3_d2",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": true,
+      "fired": true,
+      "group": "chase_barrier",
+      "id": "barrier_f1_l3_k2_o0_p1_d2",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "chase_barrier",
+      "id": "barrier_f1_l3_k2_o1_p2_d2",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": true,
+      "fired": true,
+      "group": "chase_barrier",
+      "id": "barrier_f1_l3_k4_o-1_p3_d1",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "chase_barrier",
+      "id": "barrier_f1_l5_k1_o0_p2_d2",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "chase_barrier",
+      "id": "barrier_f1_l5_k1_o1_p1_d1",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": true,
+      "fired": true,
+      "group": "chase_barrier",
+      "id": "barrier_f1_l5_k3_o0_p2_d2",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": true,
+      "fired": true,
+      "group": "chase_barrier",
+      "id": "barrier_f1_l5_k3_o1_p2_d1",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": true,
+      "fired": true,
+      "group": "chase_barrier",
+      "id": "barrier_f1_l5_k4_o-1_p2_d2",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": true,
+      "fired": true,
+      "group": "chase_barrier",
+      "id": "barrier_f1_l5_k4_o-1_p3_d1",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "chase_barrier",
+      "id": "barrier_f2_l0_k1_o0_p3_d2",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "chase_barrier",
+      "id": "barrier_f2_l0_k4_o-1_p1_d2",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "chase_barrier",
+      "id": "barrier_f2_l0_k4_o0_p3_d1",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "chase_barrier",
+      "id": "barrier_f2_l0_k4_o1_p1_d2",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "chase_barrier",
+      "id": "barrier_f2_l0_k4_o1_p2_d2",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "chase_barrier",
+      "id": "barrier_f2_l1_k1_o-1_p3_d2",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": true,
+      "fired": true,
+      "group": "chase_barrier",
+      "id": "barrier_f2_l1_k3_o1_p2_d2",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "chase_barrier",
+      "id": "barrier_f2_l1_k4_o-1_p3_d1",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "chase_barrier",
+      "id": "barrier_f2_l2_k1_o-1_p1_d2",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "chase_barrier",
+      "id": "barrier_f2_l2_k1_o1_p1_d2",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": true,
+      "fired": true,
+      "group": "chase_barrier",
+      "id": "barrier_f2_l2_k3_o0_p3_d2",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": true,
+      "fired": true,
+      "group": "chase_barrier",
+      "id": "barrier_f2_l2_k4_o-1_p3_d2",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "chase_barrier",
+      "id": "barrier_f2_l3_k1_o-1_p2_d1",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "chase_barrier",
+      "id": "barrier_f2_l3_k1_o-1_p3_d1",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "chase_barrier",
+      "id": "barrier_f2_l3_k1_o-1_p3_d2",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": true,
+      "fired": true,
+      "group": "chase_barrier",
+      "id": "barrier_f2_l3_k3_o-1_p2_d1",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": true,
+      "fired": true,
+      "group": "chase_barrier",
+      "id": "barrier_f2_l3_k4_o0_p1_d2",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": true,
+      "fired": true,
+      "group": "chase_barrier",
+      "id": "barrier_f2_l3_k4_o0_p2_d1",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "chase_barrier",
+      "id": "barrier_f2_l5_k1_o1_p1_d2",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "chase_barrier",
+      "id": "barrier_f2_l5_k2_o1_p3_d2",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": true,
+      "fired": true,
+      "group": "chase_barrier",
+      "id": "barrier_f2_l5_k3_o0_p2_d2",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": true,
+      "fired": true,
+      "group": "chase_barrier",
+      "id": "barrier_f2_l5_k3_o1_p3_d1",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": true,
+      "fired": true,
+      "group": "chase_barrier",
+      "id": "barrier_f2_l5_k3_o1_p3_d2",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": true,
+      "fired": true,
+      "group": "chase_barrier",
+      "id": "barrier_f2_l5_k4_o0_p2_d1",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": true,
+      "fired": true,
+      "group": "chase_barrier",
+      "id": "barrier_f2_l5_k4_o0_p3_d1",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "chase_barrier",
+      "id": "barrier_f3_l0_k1_o1_p1_d1",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "chase_barrier",
+      "id": "barrier_f3_l0_k2_o-1_p3_d2",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "chase_barrier",
+      "id": "barrier_f3_l0_k2_o1_p1_d2",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "chase_barrier",
+      "id": "barrier_f3_l0_k3_o0_p3_d2",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "chase_barrier",
+      "id": "barrier_f3_l1_k1_o0_p1_d2",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": true,
+      "fired": true,
+      "group": "chase_barrier",
+      "id": "barrier_f3_l1_k2_o0_p3_d1",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "chase_barrier",
+      "id": "barrier_f3_l1_k2_o1_p2_d1",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": true,
+      "fired": true,
+      "group": "chase_barrier",
+      "id": "barrier_f3_l1_k3_o0_p3_d1",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": true,
+      "fired": true,
+      "group": "chase_barrier",
+      "id": "barrier_f3_l1_k4_o0_p2_d2",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": true,
+      "fired": true,
+      "group": "chase_barrier",
+      "id": "barrier_f3_l1_k4_o1_p3_d2",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "chase_barrier",
+      "id": "barrier_f3_l2_k1_o1_p2_d1",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": true,
+      "fired": true,
+      "group": "chase_barrier",
+      "id": "barrier_f3_l2_k2_o-1_p3_d2",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "chase_barrier",
+      "id": "barrier_f3_l2_k2_o1_p3_d1",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": true,
+      "fired": true,
+      "group": "chase_barrier",
+      "id": "barrier_f3_l2_k4_o1_p1_d2",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "chase_barrier",
+      "id": "barrier_f3_l3_k1_o0_p2_d2",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "chase_barrier",
+      "id": "barrier_f3_l3_k1_o1_p1_d2",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "chase_barrier",
+      "id": "barrier_f3_l3_k1_o1_p3_d1",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": true,
+      "fired": true,
+      "group": "chase_barrier",
+      "id": "barrier_f3_l3_k2_o0_p3_d1",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "chase_barrier",
+      "id": "barrier_f3_l3_k2_o1_p3_d1",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": true,
+      "fired": true,
+      "group": "chase_barrier",
+      "id": "barrier_f3_l3_k3_o0_p3_d2",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": true,
+      "fired": true,
+      "group": "chase_barrier",
+      "id": "barrier_f3_l3_k4_o-1_p1_d2",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": true,
+      "fired": true,
+      "group": "chase_barrier",
+      "id": "barrier_f3_l3_k4_o0_p3_d2",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "chase_barrier",
+      "id": "barrier_f3_l5_k1_o-1_p2_d1",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "chase_barrier",
+      "id": "barrier_f3_l5_k2_o1_p3_d2",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": true,
+      "fired": true,
+      "group": "chase_barrier",
+      "id": "barrier_f3_l5_k3_o0_p2_d1",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": true,
+      "fired": true,
+      "group": "chase_barrier",
+      "id": "barrier_f3_l5_k4_o1_p2_d2",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "diamond_front",
+      "id": "diamond_f4_l1_k2_o0_d2",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "diamond_front",
+      "id": "diamond_f4_l1_k2_o1_d2",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "diamond_front",
+      "id": "diamond_f4_l1_k3_o0_d1",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "diamond_front",
+      "id": "diamond_f4_l1_k4_o0_d1",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "diamond_front",
+      "id": "diamond_f4_l1_k4_o1_d1",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "diamond_front",
+      "id": "diamond_f4_l3_k2_o0_d2",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "diamond_front",
+      "id": "diamond_f4_l3_k2_o1_d1",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "diamond_front",
+      "id": "diamond_f4_l3_k3_o0_d2",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "diamond_front",
+      "id": "diamond_f4_l3_k4_o0_d2",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "pocket_exit",
+      "id": "pocket_5_11_d1_2",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "pocket_exit",
+      "id": "pocket_5_11_d2_1",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "pocket_exit",
+      "id": "pocket_5_11_d2_2",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "pocket_exit",
+      "id": "pocket_5_5_d2_1",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "pocket_exit",
+      "id": "pocket_5_5_d3_1",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "pocket_exit",
+      "id": "pocket_9_11_d1_1",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "pocket_exit",
+      "id": "pocket_9_11_d1_2",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "pocket_exit",
+      "id": "pocket_9_11_d3_1",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "pocket_exit",
+      "id": "pocket_9_5_d3_2",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": true,
+      "fired": true,
+      "group": "trapped",
+      "id": "trapped_12_14_d0_1",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": true,
+      "fired": true,
+      "group": "trapped",
+      "id": "trapped_12_14_d3_2",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": true,
+      "fired": true,
+      "group": "trapped",
+      "id": "trapped_2_14_d1_1",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": true,
+      "fired": true,
+      "group": "trapped",
+      "id": "trapped_2_2_d1_1",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": true,
+      "fired": true,
+      "group": "trapped",
+      "id": "trapped_2_2_d2_2",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": true,
+      "fired": true,
+      "group": "trapped",
+      "id": "trapped_7_8_d0_1",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": true,
+      "fired": true,
+      "group": "trapped",
+      "id": "trapped_7_8_d1_1",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": true,
+      "fired": true,
+      "group": "trapped",
+      "id": "trapped_7_8_d2_1",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": true,
+      "fired": true,
+      "group": "trapped",
+      "id": "trapped_7_8_d2_2",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": true,
+      "fired": true,
+      "group": "trapped",
+      "id": "trapped_7_8_d3_1",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": true,
+      "fired": true,
+      "group": "trapped",
+      "id": "trapped_7_8_d3_2",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "chase_barrier",
+      "id": "barrier_f0_l0_k1_o-1_p2_d1",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "chase_barrier",
+      "id": "barrier_f0_l0_k1_o1_p3_d2",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "chase_barrier",
+      "id": "barrier_f0_l0_k2_o-1_p1_d2",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "chase_barrier",
+      "id": "barrier_f0_l0_k2_o0_p3_d1",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "chase_barrier",
+      "id": "barrier_f0_l0_k3_o-1_p1_d1",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "chase_barrier",
+      "id": "barrier_f0_l0_k3_o0_p3_d1",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "chase_barrier",
+      "id": "barrier_f0_l1_k1_o0_p2_d2",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "chase_barrier",
+      "id": "barrier_f0_l1_k2_o-1_p1_d1",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "chase_barrier",
+      "id": "barrier_f0_l1_k2_o-1_p1_d2",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": true,
+      "fired": true,
+      "group": "chase_barrier",
+      "id": "barrier_f0_l1_k2_o0_p1_d2",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": true,
+      "fired": true,
+      "group": "chase_barrier",
+      "id": "barrier_f0_l1_k3_o0_p1_d1",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "chase_barrier",
+      "id": "barrier_f0_l1_k4_o-1_p3_d2",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "chase_barrier",
+      "id": "barrier_f0_l2_k1_o-1_p2_d2",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "chase_barrier",
+      "id": "barrier_f0_l2_k1_o-1_p3_d2",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": true,
+      "fired": true,
+      "group": "chase_barrier",
+      "id": "barrier_f0_l2_k2_o0_p2_d1",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": true,
+      "fired": true,
+      "group": "chase_barrier",
+      "id": "barrier_f0_l2_k3_o0_p3_d1",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": true,
+      "fired": true,
+      "group": "chase_barrier",
+      "id": "barrier_f0_l2_k4_o-1_p1_d2",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": true,
+      "fired": true,
+      "group": "chase_barrier",
+      "id": "barrier_f0_l2_k4_o-1_p2_d2",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": true,
+      "fired": true,
+      "group": "chase_barrier",
+      "id": "barrier_f0_l2_k4_o-1_p3_d2",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": true,
+      "fired": true,
+      "group": "chase_barrier",
+      "id": "barrier_f0_l2_k4_o0_p3_d2",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": true,
+      "fired": true,
+      "group": "chase_barrier",
+      "id": "barrier_f0_l2_k4_o1_p2_d1",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "chase_barrier",
+      "id": "barrier_f0_l3_k1_o-1_p1_d2",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": true,
+      "fired": true,
+      "group": "chase_barrier",
+      "id": "barrier_f0_l3_k3_o-1_p1_d2",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": true,
+      "fired": true,
+      "group": "chase_barrier",
+      "id": "barrier_f0_l3_k3_o0_p2_d1",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": true,
+      "fired": true,
+      "group": "chase_barrier",
+      "id": "barrier_f0_l3_k3_o1_p3_d2",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": true,
+      "fired": true,
+      "group": "chase_barrier",
+      "id": "barrier_f0_l3_k4_o-1_p3_d1",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "chase_barrier",
+      "id": "barrier_f0_l5_k1_o0_p1_d2",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "chase_barrier",
+      "id": "barrier_f0_l5_k2_o1_p2_d1",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": true,
+      "fired": true,
+      "group": "chase_barrier",
+      "id": "barrier_f0_l5_k4_o0_p1_d2",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": true,
+      "fired": true,
+      "group": "chase_barrier",
+      "id": "barrier_f0_l5_k4_o0_p2_d2",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "chase_barrier",
+      "id": "barrier_f1_l0_k1_o-1_p1_d1",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "chase_barrier",
+      "id": "barrier_f1_l0_k1_o-1_p2_d2",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "chase_barrier",
+      "id": "barrier_f1_l0_k1_o-1_p3_d2",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "chase_barrier",
+      "id": "barrier_f1_l0_k1_o0_p3_d1",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "chase_barrier",
+      "id": "barrier_f1_l0_k3_o-1_p1_d2",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "chase_barrier",
+      "id": "barrier_f1_l0_k3_o1_p3_d2",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "chase_barrier",
+      "id": "barrier_f1_l0_k4_o1_p1_d1",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "chase_barrier",
+      "id": "barrier_f1_l1_k1_o0_p1_d2",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "chase_barrier",
+      "id": "barrier_f1_l1_k1_o0_p3_d2",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "chase_barrier",
+      "id": "barrier_f1_l1_k3_o-1_p1_d2",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "chase_barrier",
+      "id": "barrier_f1_l1_k4_o-1_p3_d1",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": true,
+      "fired": true,
+      "group": "chase_barrier",
+      "id": "barrier_f1_l1_k4_o0_p2_d2",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": true,
+      "fired": true,
+      "group": "chase_barrier",
+      "id": "barrier_f1_l1_k4_o1_p1_d1",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": true,
+      "fired": true,
+      "group": "chase_barrier",
+      "id": "barrier_f1_l1_k4_o1_p2_d1",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "chase_barrier",
+      "id": "barrier_f1_l2_k1_o1_p3_d1",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": true,
+      "fired": true,
+      "group": "chase_barrier",
+      "id": "barrier_f1_l2_k2_o0_p1_d1",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": true,
+      "fired": true,
+      "group": "chase_barrier",
+      "id": "barrier_f1_l2_k3_o-1_p1_d2",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "chase_barrier",
+      "id": "barrier_f1_l3_k1_o1_p3_d1",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "chase_barrier",
+      "id": "barrier_f1_l3_k2_o1_p1_d1",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "chase_barrier",
+      "id": "barrier_f1_l3_k2_o1_p1_d2",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "chase_barrier",
+      "id": "barrier_f1_l5_k1_o0_p2_d1",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": true,
+      "fired": true,
+      "group": "chase_barrier",
+      "id": "barrier_f1_l5_k2_o-1_p1_d1",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": true,
+      "fired": true,
+      "group": "chase_barrier",
+      "id": "barrier_f1_l5_k2_o-1_p3_d1",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": true,
+      "fired": true,
+      "group": "chase_barrier",
+      "id": "barrier_f1_l5_k2_o0_p2_d1",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": true,
+      "fired": true,
+      "group": "chase_barrier",
+      "id": "barrier_f1_l5_k4_o0_p3_d2",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": true,
+      "fired": true,
+      "group": "chase_barrier",
+      "id": "barrier_f1_l5_k4_o1_p3_d2",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "chase_barrier",
+      "id": "barrier_f2_l0_k1_o1_p1_d1",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "chase_barrier",
+      "id": "barrier_f2_l0_k1_o1_p3_d2",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "chase_barrier",
+      "id": "barrier_f2_l0_k2_o0_p1_d1",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "chase_barrier",
+      "id": "barrier_f2_l0_k3_o-1_p1_d1",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "chase_barrier",
+      "id": "barrier_f2_l0_k3_o0_p1_d2",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "chase_barrier",
+      "id": "barrier_f2_l0_k3_o1_p1_d1",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "chase_barrier",
+      "id": "barrier_f2_l0_k3_o1_p2_d2",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "chase_barrier",
+      "id": "barrier_f2_l0_k4_o-1_p1_d1",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "chase_barrier",
+      "id": "barrier_f2_l1_k1_o-1_p1_d1",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "chase_barrier",
+      "id": "barrier_f2_l1_k2_o1_p3_d1",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "chase_barrier",
+      "id": "barrier_f2_l1_k3_o-1_p2_d2",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": true,
+      "fired": true,
+      "group": "chase_barrier",
+      "id": "barrier_f2_l1_k3_o1_p3_d1",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": true,
+      "fired": true,
+      "group": "chase_barrier",
+      "id": "barrier_f2_l1_k4_o1_p2_d1",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "chase_barrier",
+      "id": "barrier_f2_l2_k1_o-1_p3_d2",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "chase_barrier",
+      "id": "barrier_f2_l2_k1_o0_p3_d2",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": true,
+      "fired": true,
+      "group": "chase_barrier",
+      "id": "barrier_f2_l2_k3_o-1_p2_d2",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": true,
+      "fired": true,
+      "group": "chase_barrier",
+      "id": "barrier_f2_l2_k4_o1_p3_d1",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "chase_barrier",
+      "id": "barrier_f2_l3_k1_o1_p2_d1",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": true,
+      "fired": true,
+      "group": "chase_barrier",
+      "id": "barrier_f2_l3_k2_o-1_p2_d1",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": true,
+      "fired": true,
+      "group": "chase_barrier",
+      "id": "barrier_f2_l3_k2_o-1_p3_d1",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": true,
+      "fired": true,
+      "group": "chase_barrier",
+      "id": "barrier_f2_l3_k2_o0_p3_d1",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": true,
+      "fired": true,
+      "group": "chase_barrier",
+      "id": "barrier_f2_l3_k3_o-1_p1_d1",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": true,
+      "fired": true,
+      "group": "chase_barrier",
+      "id": "barrier_f2_l3_k3_o1_p2_d2",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": true,
+      "fired": true,
+      "group": "chase_barrier",
+      "id": "barrier_f2_l5_k3_o0_p1_d2",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": true,
+      "fired": true,
+      "group": "chase_barrier",
+      "id": "barrier_f2_l5_k4_o1_p1_d2",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "chase_barrier",
+      "id": "barrier_f3_l0_k1_o-1_p1_d1",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "chase_barrier",
+      "id": "barrier_f3_l0_k2_o0_p2_d1",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "chase_barrier",
+      "id": "barrier_f3_l0_k4_o-1_p2_d1",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "chase_barrier",
+      "id": "barrier_f3_l0_k4_o0_p3_d2",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "chase_barrier",
+      "id": "barrier_f3_l0_k4_o1_p3_d2",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "chase_barrier",
+      "id": "barrier_f3_l1_k1_o1_p1_d2",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "chase_barrier",
+      "id": "barrier_f3_l1_k1_o1_p3_d2",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "chase_barrier",
+      "id": "barrier_f3_l1_k3_o-1_p1_d2",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": true,
+      "fired": true,
+      "group": "chase_barrier",
+      "id": "barrier_f3_l1_k3_o1_p2_d1",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": true,
+      "fired": true,
+      "group": "chase_barrier",
+      "id": "barrier_f3_l1_k3_o1_p3_d2",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "chase_barrier",
+      "id": "barrier_f3_l2_k1_o1_p2_d2",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": true,
+      "fired": true,
+      "group": "chase_barrier",
+      "id": "barrier_f3_l2_k3_o1_p3_d1",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": true,
+      "fired": true,
+      "group": "chase_barrier",
+      "id": "barrier_f3_l2_k4_o1_p2_d2",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": true,
+      "fired": true,
+      "group": "chase_barrier",
+      "id": "barrier_f3_l3_k2_o-1_p3_d2",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": true,
+      "fired": true,
+      "group": "chase_barrier",
+      "id": "barrier_f3_l3_k4_o0_p2_d2",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": true,
+      "fired": true,
+      "group": "chase_barrier",
+      "id": "barrier_f3_l5_k2_o0_p2_d2",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": true,
+      "fired": true,
+      "group": "chase_barrier",
+      "id": "barrier_f3_l5_k3_o-1_p3_d2",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": true,
+      "fired": true,
+      "group": "chase_barrier",
+      "id": "barrier_f3_l5_k3_o1_p2_d2",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": true,
+      "fired": true,
+      "group": "chase_barrier",
+      "id": "barrier_f3_l5_k3_o1_p3_d2",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": true,
+      "fired": true,
+      "group": "chase_barrier",
+      "id": "barrier_f3_l5_k4_o0_p2_d1",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": true,
+      "fired": true,
+      "group": "chase_barrier",
+      "id": "barrier_f3_l5_k4_o0_p3_d1",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "diamond_front",
+      "id": "diamond_f4_l1_k2_o0_d1",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "diamond_front",
+      "id": "diamond_f4_l1_k2_o1_d1",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "diamond_front",
+      "id": "diamond_f4_l1_k3_o0_d2",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "diamond_front",
+      "id": "diamond_f4_l1_k3_o1_d1",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "diamond_front",
+      "id": "diamond_f4_l1_k3_o1_d2",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "diamond_front",
+      "id": "diamond_f4_l1_k4_o0_d2",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "diamond_front",
+      "id": "diamond_f4_l1_k4_o1_d2",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "diamond_front",
+      "id": "diamond_f4_l3_k2_o0_d1",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "diamond_front",
+      "id": "diamond_f4_l3_k2_o1_d2",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "diamond_front",
+      "id": "diamond_f4_l3_k3_o0_d1",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "diamond_front",
+      "id": "diamond_f4_l3_k3_o1_d1",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "diamond_front",
+      "id": "diamond_f4_l3_k3_o1_d2",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "diamond_front",
+      "id": "diamond_f4_l3_k4_o0_d1",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "diamond_front",
+      "id": "diamond_f4_l3_k4_o1_d1",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "diamond_front",
+      "id": "diamond_f4_l3_k4_o1_d2",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "pocket_exit",
+      "id": "pocket_5_11_d0_1",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "pocket_exit",
+      "id": "pocket_5_11_d1_1",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "pocket_exit",
+      "id": "pocket_5_5_d0_1",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "pocket_exit",
+      "id": "pocket_5_5_d1_2",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "pocket_exit",
+      "id": "pocket_5_5_d2_2",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "pocket_exit",
+      "id": "pocket_5_5_d3_2",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "pocket_exit",
+      "id": "pocket_9_11_d0_2",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "pocket_exit",
+      "id": "pocket_9_11_d2_2",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "pocket_exit",
+      "id": "pocket_9_11_d3_2",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "pocket_exit",
+      "id": "pocket_9_5_d0_1",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "pocket_exit",
+      "id": "pocket_9_5_d0_2",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "pocket_exit",
+      "id": "pocket_9_5_d1_2",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "pocket_exit",
+      "id": "pocket_9_5_d2_1",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "pocket_exit",
+      "id": "pocket_9_5_d2_2",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": false,
+      "fired": false,
+      "group": "pocket_exit",
+      "id": "pocket_9_5_d3_1",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": true,
+      "fired": true,
+      "group": "trapped",
+      "id": "trapped_12_14_d0_2",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": true,
+      "fired": true,
+      "group": "trapped",
+      "id": "trapped_12_14_d3_1",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": true,
+      "fired": true,
+      "group": "trapped",
+      "id": "trapped_12_2_d2_1",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": true,
+      "fired": true,
+      "group": "trapped",
+      "id": "trapped_12_2_d2_2",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": true,
+      "fired": true,
+      "group": "trapped",
+      "id": "trapped_12_2_d3_1",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": true,
+      "fired": true,
+      "group": "trapped",
+      "id": "trapped_12_2_d3_2",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": true,
+      "fired": true,
+      "group": "trapped",
+      "id": "trapped_2_14_d0_1",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": true,
+      "fired": true,
+      "group": "trapped",
+      "id": "trapped_2_14_d0_2",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": true,
+      "fired": true,
+      "group": "trapped",
+      "id": "trapped_2_14_d1_2",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": true,
+      "fired": true,
+      "group": "trapped",
+      "id": "trapped_2_2_d1_2",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": true,
+      "fired": true,
+      "group": "trapped",
+      "id": "trapped_2_2_d2_1",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": true,
+      "fired": true,
+      "group": "trapped",
+      "id": "trapped_7_8_d0_2",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "check": "chew_behavior",
+      "expected_fire": true,
+      "fired": true,
+      "group": "trapped",
+      "id": "trapped_7_8_d1_2",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-OUTCOME",
+      "check": "paired_sabotage",
+      "expected_fire": false,
+      "fired": false,
+      "group": "round_1",
+      "id": "paired_harsh_r1_baseline",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-OUTCOME",
+      "check": "paired_sabotage",
+      "expected_fire": true,
+      "fired": true,
+      "group": "round_1",
+      "id": "paired_harsh_r1_sabotage",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-OUTCOME",
+      "check": "paired_sabotage",
+      "expected_fire": false,
+      "fired": false,
+      "group": "round_2",
+      "id": "paired_harsh_r2_baseline",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-OUTCOME",
+      "check": "paired_sabotage",
+      "expected_fire": true,
+      "fired": true,
+      "group": "round_2",
+      "id": "paired_harsh_r2_sabotage",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-OUTCOME",
+      "check": "paired_sabotage",
+      "expected_fire": false,
+      "fired": false,
+      "group": "round_3",
+      "id": "paired_harsh_r3_baseline",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-OUTCOME",
+      "check": "paired_sabotage",
+      "expected_fire": true,
+      "fired": true,
+      "group": "round_3",
+      "id": "paired_harsh_r3_sabotage",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-OUTCOME",
+      "check": "paired_sabotage",
+      "expected_fire": false,
+      "fired": false,
+      "group": "round_4",
+      "id": "paired_harsh_r4_baseline",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-OUTCOME",
+      "check": "paired_sabotage",
+      "expected_fire": true,
+      "fired": true,
+      "group": "round_4",
+      "id": "paired_harsh_r4_sabotage",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-OUTCOME",
+      "check": "paired_sabotage",
+      "expected_fire": false,
+      "fired": false,
+      "group": "round_5",
+      "id": "paired_harsh_r5_baseline",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-OUTCOME",
+      "check": "paired_sabotage",
+      "expected_fire": true,
+      "fired": true,
+      "group": "round_5",
+      "id": "paired_harsh_r5_sabotage",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-OUTCOME",
+      "check": "paired_sabotage",
+      "expected_fire": false,
+      "fired": false,
+      "group": "round_6",
+      "id": "paired_harsh_r6_baseline",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-OUTCOME",
+      "check": "paired_sabotage",
+      "expected_fire": true,
+      "fired": true,
+      "group": "round_6",
+      "id": "paired_harsh_r6_sabotage",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-OUTCOME",
+      "check": "paired_sabotage",
+      "expected_fire": false,
+      "fired": false,
+      "group": "round_7",
+      "id": "paired_harsh_r7_baseline",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-OUTCOME",
+      "check": "paired_sabotage",
+      "expected_fire": true,
+      "fired": true,
+      "group": "round_7",
+      "id": "paired_harsh_r7_sabotage",
+      "split": "selection"
+    },
+    {
+      "axis": "TC-OUTCOME",
+      "check": "paired_sabotage",
+      "expected_fire": false,
+      "fired": false,
+      "group": "round_8",
+      "id": "paired_harsh_r8_baseline",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-OUTCOME",
+      "check": "paired_sabotage",
+      "expected_fire": true,
+      "fired": true,
+      "group": "round_8",
+      "id": "paired_harsh_r8_sabotage",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-OUTCOME",
+      "check": "paired_sabotage",
+      "expected_fire": false,
+      "fired": false,
+      "group": "round_9",
+      "id": "paired_harsh_r9_baseline",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-OUTCOME",
+      "check": "paired_sabotage",
+      "expected_fire": true,
+      "fired": true,
+      "group": "round_9",
+      "id": "paired_harsh_r9_sabotage",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-OUTCOME",
+      "check": "paired_sabotage",
+      "expected_fire": false,
+      "fired": false,
+      "group": "round_10",
+      "id": "paired_harsh_r10_baseline",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-OUTCOME",
+      "check": "paired_sabotage",
+      "expected_fire": true,
+      "fired": true,
+      "group": "round_10",
+      "id": "paired_harsh_r10_sabotage",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-OUTCOME",
+      "check": "paired_sabotage",
+      "expected_fire": false,
+      "fired": false,
+      "group": "round_11",
+      "id": "paired_harsh_r11_baseline",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-OUTCOME",
+      "check": "paired_sabotage",
+      "expected_fire": true,
+      "fired": true,
+      "group": "round_11",
+      "id": "paired_harsh_r11_sabotage",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-OUTCOME",
+      "check": "paired_sabotage",
+      "expected_fire": false,
+      "fired": false,
+      "group": "round_12",
+      "id": "paired_harsh_r12_baseline",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-OUTCOME",
+      "check": "paired_sabotage",
+      "expected_fire": true,
+      "fired": true,
+      "group": "round_12",
+      "id": "paired_harsh_r12_sabotage",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-OUTCOME",
+      "check": "paired_sabotage",
+      "expected_fire": false,
+      "fired": false,
+      "group": "round_13",
+      "id": "paired_harsh_r13_baseline",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-OUTCOME",
+      "check": "paired_sabotage",
+      "expected_fire": true,
+      "fired": true,
+      "group": "round_13",
+      "id": "paired_harsh_r13_sabotage",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-OUTCOME",
+      "check": "paired_sabotage",
+      "expected_fire": false,
+      "fired": false,
+      "group": "round_14",
+      "id": "paired_harsh_r14_baseline",
+      "split": "held_out"
+    },
+    {
+      "axis": "TC-OUTCOME",
+      "check": "paired_sabotage",
+      "expected_fire": true,
+      "fired": true,
+      "group": "round_14",
+      "id": "paired_harsh_r14_sabotage",
+      "split": "held_out"
+    }
+  ],
+  "checks": {
+    "chew_behavior": {
+      "axis": "TC-EXACT-CONTRACT",
+      "blocking": true,
+      "controls_clean": true,
+      "false_positive_rate": 0.0,
+      "fn": 0,
+      "fp": 0,
+      "known_bad_detected": true,
+      "passed": true,
+      "precision": 1.0,
+      "recall": 1.0,
+      "required_precision": 0.95,
+      "required_recall": 0.9,
+      "tn": 148,
+      "tp": 124
+    },
+    "paired_sabotage": {
+      "axis": "TC-OUTCOME",
+      "blocking": true,
+      "controls_clean": true,
+      "false_positive_rate": 0.0,
+      "fn": 0,
+      "fp": 0,
+      "known_bad_detected": true,
+      "passed": true,
+      "precision": 1.0,
+      "recall": 1.0,
+      "required_precision": 0.9,
+      "required_recall": 0.9,
+      "tn": 14,
+      "tp": 14
+    }
+  },
+  "chew_threshold_cells": 4,
+  "endless_clearability_bot_capability": {
+    "axis": "TC-OUTCOME",
+    "cleared_count": 0,
+    "cleared_fraction": 0.0,
+    "policy": "informational bot-capability metric; human difficulty not inferred",
+    "rows": [
+      {
+        "cleared": false,
+        "lives_left": 0,
+        "par_time": 142.0,
+        "quota": 16,
+        "round": 15,
+        "score": 3400,
+        "seeds_tried": 2,
+        "time": 15.2500000000003
+      },
+      {
+        "cleared": false,
+        "lives_left": 0,
+        "par_time": 144.0,
+        "quota": 16,
+        "round": 16,
+        "score": 5200,
+        "seeds_tried": 2,
+        "time": 14.1833333333336
+      },
+      {
+        "cleared": false,
+        "lives_left": 0,
+        "par_time": 146.0,
+        "quota": 16,
+        "round": 17,
+        "score": 3500,
+        "seeds_tried": 2,
+        "time": 11.9000000000002
+      },
+      {
+        "cleared": false,
+        "lives_left": 0,
+        "par_time": 148.0,
+        "quota": 16,
+        "round": 18,
+        "score": 5950,
+        "seeds_tried": 2,
+        "time": 14.166666666667
+      },
+      {
+        "cleared": false,
+        "lives_left": 0,
+        "par_time": 150.0,
+        "quota": 16,
+        "round": 19,
+        "score": 850,
+        "seeds_tried": 2,
+        "time": 12.8000000000002
+      },
+      {
+        "cleared": false,
+        "lives_left": 0,
+        "par_time": 152.0,
+        "quota": 16,
+        "round": 20,
+        "score": 4250,
+        "seeds_tried": 2,
+        "time": 14.7500000000003
+      },
+      {
+        "cleared": false,
+        "lives_left": 0,
+        "par_time": 154.0,
+        "quota": 16,
+        "round": 21,
+        "score": 1700,
+        "seeds_tried": 2,
+        "time": 12.1000000000002
+      },
+      {
+        "cleared": false,
+        "lives_left": 0,
+        "par_time": 156.0,
+        "quota": 16,
+        "round": 22,
+        "score": 4350,
+        "seeds_tried": 2,
+        "time": 12.0500000000002
+      }
+    ],
+    "total": 8,
+    "wilson_95": {
+      "high": 0.3244156195108769,
+      "low": 0.0
+    }
+  },
+  "held_out_metrics": {
+    "chew_behavior": {
+      "axis": "TC-EXACT-CONTRACT",
+      "blocking": true,
+      "controls_clean": true,
+      "false_positive_rate": 0.0,
+      "fn": 0,
+      "fp": 0,
+      "known_bad_detected": true,
+      "passed": true,
+      "precision": 1.0,
+      "recall": 1.0,
+      "required_precision": 0.0,
+      "required_recall": 0.0,
+      "tn": 84,
+      "tp": 61
+    },
+    "paired_sabotage": {
+      "axis": "TC-OUTCOME",
+      "blocking": true,
+      "controls_clean": true,
+      "false_positive_rate": 0.0,
+      "fn": 0,
+      "fp": 0,
+      "known_bad_detected": true,
+      "passed": true,
+      "precision": 1.0,
+      "recall": 1.0,
+      "required_precision": 0.0,
+      "required_recall": 0.0,
+      "tn": 7,
+      "tp": 7
+    }
+  },
+  "input_file_hashes": {
+    "__combined__": "6cb243014a77bfb4442028cdd816c5935dbb39ec4ee23704ca98767806dc4b6b",
+    "scripts/entities/enemy.gd": "dd17fdb0cc026c812a52c8a0a4941c5427871a3fac0cb577d62104150a4aebfc",
+    "scripts/game_tuning.gd": "da1dbe67b40abc7a732978a7cc09b517b503e34ab2f6ead7408d956f84627feb",
+    "scripts/grid/block_system.gd": "39702667c6bed038c7b131dc81e41ab926cdb53eaeed80df841653815ec9b799",
+    "scripts/grid/combat_system.gd": "c4e4f72c2384774570823fb10cecaaacd8687f73aa9b1184ce837cb2550b2f5e",
+    "scripts/grid/round_director.gd": "37a221e46f1ab305abdae868a37a0729b5fbfbdfe9b4a79eede9f4a3a9732e5a",
+    "tools/arcade_bot.gd": "16a82ef472055026c010b17d0b59a253b02c7450e9fe387cc7bb862b03231b48",
+    "tools/board_test_fixture.gd": "b170b7169c3ecaa7c575150b741e5b28778c873d36ab403f3a1428822a4703c7",
+    "tools/bot_seeds.gd": "a45582c3f761c719a61b58214aa85cd09aa2efa43aeee083ea697f485cc8f4d1",
+    "tools/calibrate_bot_seeds.gd": "addac652291c861a78bd819d5bed70da6156a1e11801de9415512cdb5975b190",
+    "tools/calibrate_heuristics.gd": "51adaf1995f2a72c40f9a2fa34859581469782d280d72d83c939f4ec5e89d0f9",
+    "tools/gameplay_calibration_cases.gd": "378df60d3c8b209045c15c9af2801d3242d630bf28744ffc1d8b2beff20ceb10",
+    "tools/simulation_oracle.gd": "71e87fa67b4c358a97cfb38ce7ecf6c1522ac3ff4379377d48d2a1ef6aeeabf3"
+  },
+  "observation_seconds": 3.0,
+  "paired_sabotage_controls": {
+    "candidate_seed_budget": 64,
+    "ok": true,
+    "sabotage_profile": "harsh",
+    "trials_k": 2
+  },
+  "policy_files": {
+    "__combined__": "6cb243014a77bfb4442028cdd816c5935dbb39ec4ee23704ca98767806dc4b6b",
+    "scripts/entities/enemy.gd": "dd17fdb0cc026c812a52c8a0a4941c5427871a3fac0cb577d62104150a4aebfc",
+    "scripts/game_tuning.gd": "da1dbe67b40abc7a732978a7cc09b517b503e34ab2f6ead7408d956f84627feb",
+    "scripts/grid/block_system.gd": "39702667c6bed038c7b131dc81e41ab926cdb53eaeed80df841653815ec9b799",
+    "scripts/grid/combat_system.gd": "c4e4f72c2384774570823fb10cecaaacd8687f73aa9b1184ce837cb2550b2f5e",
+    "scripts/grid/round_director.gd": "37a221e46f1ab305abdae868a37a0729b5fbfbdfe9b4a79eede9f4a3a9732e5a",
+    "tools/arcade_bot.gd": "16a82ef472055026c010b17d0b59a253b02c7450e9fe387cc7bb862b03231b48",
+    "tools/board_test_fixture.gd": "b170b7169c3ecaa7c575150b741e5b28778c873d36ab403f3a1428822a4703c7",
+    "tools/bot_seeds.gd": "a45582c3f761c719a61b58214aa85cd09aa2efa43aeee083ea697f485cc8f4d1",
+    "tools/calibrate_bot_seeds.gd": "addac652291c861a78bd819d5bed70da6156a1e11801de9415512cdb5975b190",
+    "tools/calibrate_heuristics.gd": "51adaf1995f2a72c40f9a2fa34859581469782d280d72d83c939f4ec5e89d0f9",
+    "tools/gameplay_calibration_cases.gd": "378df60d3c8b209045c15c9af2801d3242d630bf28744ffc1d8b2beff20ceb10",
+    "tools/simulation_oracle.gd": "71e87fa67b4c358a97cfb38ce7ecf6c1522ac3ff4379377d48d2a1ef6aeeabf3"
+  },
+  "positive_class": {
+    "chew_behavior": "expected_chew_behavior",
+    "paired_sabotage": "sabotaged_configuration_rejected"
+  },
+  "report_id": "gameplay-behavior-v1",
+  "schema_version": 1,
+  "selection_metrics": {
+    "chew_behavior": {
+      "axis": "TC-EXACT-CONTRACT",
+      "blocking": true,
+      "controls_clean": true,
+      "false_positive_rate": 0.0,
+      "fn": 0,
+      "fp": 0,
+      "known_bad_detected": true,
+      "passed": true,
+      "precision": 1.0,
+      "recall": 1.0,
+      "required_precision": 0.0,
+      "required_recall": 0.0,
+      "tn": 64,
+      "tp": 63
+    }
+  },
+  "selection_split_used_for_window_choice": true,
+  "selection_window_s": 3.0
+}

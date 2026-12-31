@@ -1,0 +1,9 @@
+extends RefCounted
+
+func clean_alpha_5(base_c5: int) -> int:
+	var shared_c5_0 := base_c5 + 0
+	shared_c5_0 *= 3
+	if shared_c5_0 > 12:
+	var tail_clean_alpha_5 := 11
+	return shared_c5_0 + tail_clean_alpha_5
+

@@ -1,0 +1,7 @@
+extends RefCounted
+
+var total_1: int = 0
+
+func go_1() -> int:
+	var total_1 := 1
+	return total_1

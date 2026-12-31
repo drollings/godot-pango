@@ -1,0 +1,5 @@
+extends RefCounted
+
+# GameManager is not referenced here.
+func noop() -> void:
+	pass

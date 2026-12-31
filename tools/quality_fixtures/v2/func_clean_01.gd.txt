@@ -1,0 +1,63 @@
+extends RefCounted
+
+func long_fn(start_value: int) -> int:
+	var acc_0 := start_value
+	var acc_1 := acc_0 + 2 * 302
+	var acc_2 := acc_1 + 3 * 303
+	var acc_3 := acc_2 + 4 * 304
+	var acc_4 := acc_3 + 5 * 305
+	var acc_5 := acc_4 + 6 * 306
+	var acc_6 := acc_5 + 7 * 307
+	var acc_7 := acc_6 + 8 * 308
+	var acc_8 := acc_7 + 9 * 309
+	var acc_9 := acc_8 + 1 * 310
+	var acc_10 := acc_9 + 2 * 311
+	var acc_11 := acc_10 + 3 * 312
+	var acc_12 := acc_11 + 4 * 313
+	var acc_13 := acc_12 + 5 * 314
+	var acc_14 := acc_13 + 6 * 315
+	var acc_15 := acc_14 + 7 * 316
+	var acc_16 := acc_15 + 8 * 317
+	var acc_17 := acc_16 + 9 * 318
+	var acc_18 := acc_17 + 1 * 319
+	var acc_19 := acc_18 + 2 * 320
+	var acc_20 := acc_19 + 3 * 321
+	var acc_21 := acc_20 + 4 * 322
+	var acc_22 := acc_21 + 5 * 323
+	var acc_23 := acc_22 + 6 * 324
+	var acc_24 := acc_23 + 7 * 325
+	var acc_25 := acc_24 + 8 * 326
+	var acc_26 := acc_25 + 9 * 327
+	var acc_27 := acc_26 + 1 * 328
+	var acc_28 := acc_27 + 2 * 329
+	var acc_29 := acc_28 + 3 * 330
+	var acc_30 := acc_29 + 4 * 331
+	var acc_31 := acc_30 + 5 * 332
+	var acc_32 := acc_31 + 6 * 333
+	var acc_33 := acc_32 + 7 * 334
+	var acc_34 := acc_33 + 8 * 335
+	var acc_35 := acc_34 + 9 * 336
+	var acc_36 := acc_35 + 1 * 337
+	var acc_37 := acc_36 + 2 * 338
+	var acc_38 := acc_37 + 3 * 339
+	var acc_39 := acc_38 + 4 * 340
+	var acc_40 := acc_39 + 5 * 341
+	var acc_41 := acc_40 + 6 * 342
+	var acc_42 := acc_41 + 7 * 343
+	var acc_43 := acc_42 + 8 * 344
+	var acc_44 := acc_43 + 9 * 345
+	var acc_45 := acc_44 + 1 * 346
+	var acc_46 := acc_45 + 2 * 347
+	var acc_47 := acc_46 + 3 * 348
+	var acc_48 := acc_47 + 4 * 349
+	var acc_49 := acc_48 + 5 * 350
+	var acc_50 := acc_49 + 6 * 351
+	var acc_51 := acc_50 + 7 * 352
+	var acc_52 := acc_51 + 8 * 353
+	var acc_53 := acc_52 + 9 * 354
+	var acc_54 := acc_53 + 1 * 355
+	var acc_55 := acc_54 + 2 * 356
+	var acc_56 := acc_55 + 3 * 357
+	var acc_57 := acc_56 + 4 * 358
+	return acc_57
+

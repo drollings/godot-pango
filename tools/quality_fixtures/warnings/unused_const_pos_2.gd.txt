@@ -1,0 +1,5 @@
+extends RefCounted
+
+func go_2() -> int:
+	const LOCAL_2 := 6
+	return 2

@@ -1,0 +1,7 @@
+extends RefCounted
+
+@warning_ignore("shadowed_global_identifier")
+var seed: int = 0
+
+func go() -> int:
+	return seed

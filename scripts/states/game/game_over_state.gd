@@ -1,7 +1,10 @@
 extends State
 
+
 func enter() -> void:
-	var svc := get_services()
-	svc.stop_slide()
-	svc.pause_music(0.25)
-	svc.play_sfx_named("PLAYER_HIT", {"pitch": 0.75})
+	var a := audio_port()
+	if a == null:
+		return
+	a.stop_slide()
+	a.pause_music(0.25)
+	a.play_sfx(SfxCatalog.Event.PLAYER_HIT, NAN, 0.75)

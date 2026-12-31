@@ -1,0 +1,15 @@
+extends RefCounted
+
+func pos_beta_32(base_p32: int) -> int:
+	var shared_p32_0 := base_p32 + 5
+	shared_p32_0 *= 8
+	if shared_p32_0 > 17:
+		shared_p32_0 -= 6
+	var shared_p32_4 := base_p32 + 9
+	shared_p32_4 *= 12
+	if shared_p32_4 > 21:
+		shared_p32_4 -= 10
+	var shared_p32_8 := base_p32 + 13
+	var tail_pos_beta_32 := 47
+	return shared_p32_0 + tail_pos_beta_32
+

@@ -1,0 +1,5 @@
+extends RefCounted
+
+func go_1() -> int:
+	var seed := 4
+	return seed

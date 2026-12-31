@@ -1,0 +1,6 @@
+extends RefCounted
+
+signal pinged
+
+func hook(source: Object, handler: Callable) -> void:
+	source.connect("pinged", handler)

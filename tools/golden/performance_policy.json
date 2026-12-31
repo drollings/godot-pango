@@ -1,0 +1,33 @@
+{
+  "candidate_files": {
+    "__combined__": "04f69df443dff8e197f29f97623c5a812cd174ccea53ccc4b245850caa975e24",
+    "scripts/distance_field.gd": "efe89b3d9a99dd50f2afcfc38165cdfa97b4a45d3a36705db04f31f5dc99e692",
+    "tools/benchmark_workloads.gd": "cf2afbe0fc9976902d98979cae7ccd8bce06cc32c039f4e456729bdab6321090",
+    "tools/candidates/flat_bfs_candidate.gd": "684d967740b10ff2f47d2ac356544ef92c0f8be6836b5bd41d44b34a7b76c0dd",
+    "tools/candidates/visual_dirty_candidate.gd": "0b7caa5ce73f8891c233b3e3bd769b00a179892df220613e25ed92e0421a8bca"
+  },
+  "enabled": true,
+  "report_id": "performance-candidates-v1",
+  "rules": {
+    "baseline_snapshot_sha256": "3b6f37056e8db22c101600c406e309d787f64733e2f43144fccdb8716101cc28",
+    "candidate_flags": {
+      "effects_multimesh_shards": false,
+      "exact_dirty": true,
+      "flat_bfs": true,
+      "native_ellipse": false,
+      "native_ellipse_antialiased_fill": false,
+      "native_ellipse_antialiased_outline": false,
+      "wall_shake_layer_mode": "all_walls_dynamic"
+    },
+    "driver_seconds": 14.304,
+    "thresholds": {
+      "flat_bfs_median_ratio_max": 1.0,
+      "paired_mean_ratio_max": 1.25,
+      "paired_p95_ratio_max": 1.35,
+      "visual_fraction_over_16_max": 0.005,
+      "visual_mean_abs_diff_max_255": 2.0
+    }
+  },
+  "rules_sha256": "46dfb0016ae2b50ef43607aa20117ba6c6eee20c4f3775db4b6dfe69e30ab0e5",
+  "schema_version": 1
+}

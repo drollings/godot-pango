@@ -1,0 +1,5 @@
+extends RefCounted
+
+func go_2() -> void:
+	var key_2: Key = 68 as Key
+	print(key_2)

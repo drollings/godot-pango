@@ -1,0 +1,4 @@
+extends RefCounted
+
+func go(target) -> void:
+	target.set("speed", 3)

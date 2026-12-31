@@ -11,7 +11,7 @@ make init      # import assets and build global class cache (godot --headless --
 make build     # headless boot of main scene for 2 frames (compile verification)
 make run       # play the game (godot --path .)
 make smoke     # build check only (headless boot compile-check, no suites)
-make test      # run all 5 headless verification suites (comprehensive)
+make test      # run all headless verification suites listed by tools/run_verification.py
 make profile   # measure sim tick time (tools/profile_ticks.gd)
 make profile-scenarios # deterministic operation-counter profile scenarios
 make replay    # replay golden characterization trace (tools/verify_characterization.gd)
@@ -20,7 +20,10 @@ make quality-calibrate  # rebuild/validate labeled quality + performance calibra
 make lint      # exact + calibrated quality/architecture/performance gates
 make repo-check      # verify project sources/UID sidecars are tracked
 make boot-log-test   # control tests for startup script/parse error detection
-make clean-clone-check # clean temp tree: init, smoke, calibrate, lint, test
+make clean-clone-check # clean temp tree: init, smoke, verify, lint, strict, test
+make perf-verify # calibrated performance policy gate
+make format-check # verify gdformat formatting (see requirements-dev.txt)
+make gd-lint     # gdlint style checks (.gdlintrc)
 make sfx       # regenerate all chiptune WAVs (pure Python 3 stdlib: pulse, triangle, LFSR noise)
 make levels    # regenerate data/levels/round_01..14.tres via MazeBuilder with layout checks
 make shots     # capture 8 showcase PNGs (peck, wall wave-shake, views, tally...) to /tmp/opencode/pango_shots
@@ -50,15 +53,15 @@ Or just run `godot` from the path you've unpacked this to.
 - **Angry bees:** bees can become **angry** (hot-orange flush, angry brows/frown; burnt-orange back stripes) — when a bee feels trapped, or another bee is squished**, or as the round progresses. An angry bee seeking a path out **chews the block in front of it** (0.25 damage per chew bite in round 1, +0.05 per round, capped at 1.0; player blocked-peck damage floors at 0.20) until it breaks; chasers only chew through a block when doing so is a much more direct route to the player than any open path (saves at least 4 BFS cells), turning to face the player under the same test. Angry bees never dig or chew sideways/backward blocks — only the block directly ahead, repeatedly, until it breaks.
 
 ### Diamond Blocks (`LevelConfig.diamond_behavior`) — Never Spawn Against Walls
-Every `DIAMOND_BLOCK` spawns with **all 4 orthogonal neighbors on open floor** (never adjacent to a `WALL` or touching another block), and **there are never more than 3 diamond blocks in a level** (`GameConfig.MAX_DIAMOND_BLOCKS_PER_LEVEL`, enforced in `MazeBuilder`, endless generation, layout parsing — extra `D` cells parse as floor — and at spawn time). Diamonds **may not be pushed**: walking into one only bumps it; they can only be **pecked and sent flying**. On higher rounds the three diamonds spawn progressively **further apart** (minimum Manhattan spacing grows from 2 cells on round 1 to 8 by round 13+, still never against a wall; `MazeBuilder.diamond_spacing_for_round`). Diamond blocks are also only ever regrown as normal `BLOCK`s.
+Every `DIAMOND_BLOCK` spawns with **all 4 orthogonal neighbors on open floor** (never adjacent to a `WALL` or touching another block), and **there are never more than 3 diamond blocks in a level** (`GameTuning.MAX_DIAMOND_BLOCKS_PER_LEVEL`, enforced in `MazeBuilder`, endless generation, layout parsing — extra `D` cells parse as floor — and at spawn time). Diamonds **may not be pushed**: walking into one only bumps it; they can only be **pecked and sent flying**. On higher rounds the three diamonds spawn progressively **further apart** (minimum Manhattan spacing grows from 2 cells on round 1 to 8 by round 13+, still never against a wall; `MazeBuilder.diamond_spacing_for_round`). Diamond blocks are also only ever regrown as normal `BLOCK`s.
 
 ---
 
 ## Architecture & Quality Gates
 
-- **Owners:** `GameTuning` (constants/formulas), `GamePalette` (colors), `GameDrawing` (shape/SVG/font primitives; `SvgManager` is the sole texture cache), `GameConfig` (compatibility forwarding façade only), `GameServices` (typed service port injected from composition roots), `MatchState` + `GridNavigation`/`GridRules`/`GridSpawning`/`GridPresentation`/`GridEntityFactory`/`BoardEventBus`/`BlockSystem`/`CombatSystem`/`RoundDirector` behind the `GridBoard` Node2D facade, `GridMover`/`ObliqueView`/`PlayerRenderer`/`EnemyRenderer`, `AIStates` (enemy state registry), `SfxCatalog` (SFX rows/mix config/aliases) + explicit sorted `SoundManager` manifest, `ActionCatalog` (input action definitions), `SettingsController` (settings mutations), and `GameConfigPersistence` (single JSON read/write/merge owner).
+- **Owners:** `GameTuning` (constants/formulas), `GamePalette` (colors), `GameDrawing` (shape/SVG/font primitives; `SvgManager` is the sole texture cache), six typed role ports with concrete autoload adapters (`scripts/ports/`; `GameServices` is a legacy facade over them for old tests/tools), `MatchState` + `BoardCommon` dependency root with `GridNavigation`/`GridRules`/`GridSpawning`/`GridPresentation`/`GridEntityFactory`/`BoardEventBus`/`BlockSystem`/`CombatSystem`/`RoundDirector` behind the `GridBoard` Node2D facade, `GridMover`/`ObliqueView`/`PlayerRenderer`/`EnemyRenderer`, `AIStates` (enemy state registry), `SfxCatalog` (SFX rows/mix config/aliases; file lists live in the spec rows) + `SoundManager`, `BlockCatalog`/`BlockSpec` (block-kind capabilities), `GameModeCatalog`/`GameOverlay`, `ActionCatalog` (input action definitions), `SettingsController` (settings mutations), and `GameConfigPersistence` (single JSON read/write/merge owner).
 - **Performance/render flow:** `MatchState` maintains O(1) block/diamond counters, operation counters, active visual blocks, and overlap tracking. `GridBoard.mark_visual_dirty()` batches redraws per render frame; only animated blocks tick; HUD readouts are signal-driven via `readout_changed`/GameManager signals; timing samples are gated by `profile_enabled` (debug HUD or `profile_ticks.gd`).
-- **Validation commands:** `make smoke` (headless boot + boot-log error scan), `make test`/`make verify` (all 5 verification suites), `make replay` (golden characterization), `make profile`/`make profile-scenarios`, `make quality-report` (diagnostics), `make quality-calibrate` (regenerate `tools/golden/quality_gate_calibration.json` after changing check rules/thresholds/fixtures), `make quality-verify`, `make lint` (exact boot/architecture/counter gates + calibrated quality gates), `make boot-log-test`, `make repo-check`, and `make clean-clone-check` (init/smoke/calibrate/lint/test in a temp copy). Exact outcome gates always block; producer-confidence heuristics and wall-clock budgets block only when calibration shows clean separation (wall-clock profiling is advisory due to host-load variance).
+- **Validation commands:** `make smoke` (headless boot + boot-log error scan), `make test`/`make verify` (all suites listed by `tools/run_verification.py`), `make replay` (golden characterization), `make profile`/`make profile-scenarios`, `make quality-report` (diagnostics), `make quality-calibrate` (regenerate `tools/golden/quality_gate_calibration.json` after changing check rules/thresholds/fixtures), `make quality-verify` (quality + gameplay calibration verification), `make lint` (exact TC gates + live-calibrated v2 PC gates + strict production warning gate + repo/UID strict check), `make perf-verify`, `make format-check`, `make gd-lint`, `make boot-log-test`, `make repo-check`, and `make clean-clone-check` (init/smoke/verify/lint/strict/test in a temp copy). Exact outcome (TC) gates always block; producer-confidence (PC) gates block only under the active calibrated policy and never waive TC failures (wall-clock profiling stays advisory due to host-load variance).
 
 ## Settings & Keystroke Configuration Storage (OS-Appropriate JSON)
 
@@ -69,11 +72,11 @@ Game settings (high score, volumes, stun rule), graphics settings (window mode/r
 - **Windows:** `%APPDATA%\godot-pango\config.json`
 - **Android:** `<OS.get_data_dir()>/godot-pango/config.json` (app-private data dir)
 
-Schema version stays `1`. Existing sections are `settings` and `keybindings`; optional `graphics` holds `window_mode`, `resolution_x`, and `resolution_y`. All writers merge through `GameConfigPersistence.update_payload()` and preserve unknown fields. Corrupt or future-version (`version > 1`) files are treated as read-only/protected: defaults may be used in memory, but the file is never overwritten until the process restarts or the user explicitly resets it. Legacy `user://save.cfg`, `user://keybindings.cfg`, and `user://graphics.cfg` files are migrated read-only when needed and never rewritten or deleted.
+Schema version stays `1`. Existing sections are `settings` and `keybindings`; optional `graphics` holds `window_mode`, `resolution_x`, and `resolution_y`. All writers merge through `GameConfigPersistence.update_payload()` and preserve unknown fields. Corrupt or future-version (`version > 1`) files are treated as read-only/protected: defaults may be used in memory, but the file is never overwritten until the process restarts. Legacy `user://save.cfg`, `user://keybindings.cfg`, and `user://graphics.cfg` files are migrated read-only when needed and never rewritten or deleted.
 
 ### Behavior decisions
-- **Volume stepping:** Title and Pause share `GameTuning.next_volume_step` (`0.0, 0.2, 0.4, 0.6, 0.8, 1.0`, then wrap to `0.0`) for both SFX and music; legacy load defaults remain unchanged.
-- **Click SFX:** every UI button activation plays exactly one `UI_SELECT` sound (owned by `UIKit.make_button`); keyboard shortcuts preserve their established click behavior.
+- **Volume stepping:** Title and Pause share `GameTuning.next_volume_step` (`0.0, 0.2, 0.4, 0.6, 0.8, 1.0`, then wrap to `0.0`) for both SFX and music. Fresh defaults are SFX 0.8 / music 0.4 (fade 0.25s); a legacy `.cfg` missing its music value falls back to 0.35. Volume 0 is a true mute on the bus.
+- **Click SFX:** every UI button activation — mouse, touch, or equivalent keyboard shortcut — plays exactly one `UI_SELECT` sound.
 - **Config protection:** future-version/corrupt config JSON and future `LevelConfig` schemas are refused/protected without overwriting or mutating data.
 - **Graphics migration:** new writes use the unified JSON `graphics` section; `user://graphics.cfg` is read only for first-time migration when the JSON section is absent.
 
@@ -89,7 +92,7 @@ Schema version stays `1`. Existing sections are `settings` and `keybindings`; op
 
 ---
 
-**Export Linux release** (requires Godot export templates):
+**Export Linux release** (requires Godot export templates; the export excludes `tools/*`, and CI boots the exported binary as a smoke check):
 ```bash
 make export    # build/linux/pango.x86_64 via export_presets.cfg preset "Linux"
 ```

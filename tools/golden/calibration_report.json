@@ -40,42 +40,34 @@
 		]
 	},
 	"chew_saving": {
-		"axis": "task_value_correctness",
-		"cases": [
-			{
-				"barrier_len": 1,
-				"fires_at_4": false,
-				"saving": 2
-			},
-			{
-				"barrier_len": 3,
-				"fires_at_4": true,
-				"saving": 6
-			},
-			{
-				"barrier_len": 5,
-				"fires_at_4": true,
-				"saving": 10
-			},
-			{
-				"barrier_len": 7,
-				"fires_at_4": true,
-				"saving": 14
-			},
-			{
-				"barrier_len": 9,
-				"fires_at_4": true,
-				"saving": 18
-			},
-			{
-				"barrier_len": 11,
-				"fires_at_4": true,
-				"saving": 22
-			}
-		],
+		"axis": "TC-EXACT-CONTRACT",
+		"cases_total": 272,
+		"dig_caused_any": false,
+		"held_out_metrics": {
+			"false_positive_rate": 0.0,
+			"fn": 0,
+			"fp": 0,
+			"precision": 1.0,
+			"recall": 1.0,
+			"tn": 84,
+			"tp": 61
+		},
+		"held_out_ok": true,
 		"must_not_fire_control_ok": true,
+		"observation_seconds": 3.0,
+		"positive_class": "expected_chew_behavior",
 		"precision": 1.0,
-		"recall": 1.0
+		"recall": 1.0,
+		"runner_error_any": false,
+		"selection_metrics": {
+			"false_positive_rate": 0.0,
+			"fn": 0,
+			"fp": 0,
+			"precision": 1.0,
+			"recall": 1.0,
+			"tn": 64,
+			"tp": 63
+		}
 	},
 	"control_group": {
 		"golden_trace_match": true,
@@ -198,6 +190,33 @@
 		"cap": "par_time_seconds * 2, 3 lives, no forced invulnerability",
 		"cleared_count": 0,
 		"cleared_fraction": 0.0,
+		"endless_clearability_policy": "informational bot-capability metric; human difficulty not inferred",
+		"paired_sabotage_controls": {
+			"candidate_seed_budget": 64,
+			"held_out_metrics": {
+				"false_positive_rate": 0.0,
+				"fn": 0,
+				"fp": 0,
+				"precision": 1.0,
+				"recall": 1.0,
+				"tn": 7,
+				"tp": 7
+			},
+			"ok": true,
+			"positive_class": "sabotaged_configuration_rejected",
+			"profile": "harsh",
+			"selection_metrics": {
+				"false_positive_rate": 0.0,
+				"fn": 0,
+				"fp": 0,
+				"precision": 1.0,
+				"recall": 1.0,
+				"tn": 7,
+				"tp": 7
+			},
+			"trials_k": 2
+		},
+		"paired_sabotage_controls_ok": true,
 		"rows": [
 			{
 				"cleared": false,
@@ -205,9 +224,9 @@
 				"par_time": 142.0,
 				"quota": 16,
 				"round": 15,
-				"score": 1700,
+				"score": 3400,
 				"seeds_tried": 2,
-				"time": 12.8333333333336
+				"time": 15.2500000000003
 			},
 			{
 				"cleared": false,
@@ -215,9 +234,9 @@
 				"par_time": 144.0,
 				"quota": 16,
 				"round": 16,
-				"score": 1700,
+				"score": 5200,
 				"seeds_tried": 2,
-				"time": 14.216666666667
+				"time": 14.1833333333336
 			},
 			{
 				"cleared": false,
@@ -225,9 +244,9 @@
 				"par_time": 146.0,
 				"quota": 16,
 				"round": 17,
-				"score": 1700,
+				"score": 3500,
 				"seeds_tried": 2,
-				"time": 12.2666666666669
+				"time": 11.9000000000002
 			},
 			{
 				"cleared": false,
@@ -235,9 +254,9 @@
 				"par_time": 148.0,
 				"quota": 16,
 				"round": 18,
-				"score": 5200,
+				"score": 5950,
 				"seeds_tried": 2,
-				"time": 12.7166666666669
+				"time": 14.166666666667
 			},
 			{
 				"cleared": false,
@@ -245,9 +264,9 @@
 				"par_time": 150.0,
 				"quota": 16,
 				"round": 19,
-				"score": 1700,
+				"score": 850,
 				"seeds_tried": 2,
-				"time": 15.1500000000003
+				"time": 12.8000000000002
 			},
 			{
 				"cleared": false,
@@ -255,9 +274,9 @@
 				"par_time": 152.0,
 				"quota": 16,
 				"round": 20,
-				"score": 850,
+				"score": 4250,
 				"seeds_tried": 2,
-				"time": 12.0666666666668
+				"time": 14.7500000000003
 			},
 			{
 				"cleared": false,
@@ -265,9 +284,9 @@
 				"par_time": 154.0,
 				"quota": 16,
 				"round": 21,
-				"score": 6050,
+				"score": 1700,
 				"seeds_tried": 2,
-				"time": 15.316666666667
+				"time": 12.1000000000002
 			},
 			{
 				"cleared": false,
@@ -275,12 +294,11 @@
 				"par_time": 156.0,
 				"quota": 16,
 				"round": 22,
-				"score": 6150,
+				"score": 4350,
 				"seeds_tried": 2,
-				"time": 16.016666666667
+				"time": 12.0500000000002
 			}
 		],
-		"sabotaged_cleared": false,
 		"sabotaged_rejected": true,
 		"seeds_per_round_max": 2,
 		"total": 8
@@ -307,11 +325,15 @@
 	],
 	"save_coalescing": {
 		"baseline_full_saves": 0,
+		"explicit_save_ok": true,
 		"high_score_increments": 8,
+		"ok": true,
+		"persisted_high_score_ok": true,
 		"task_value": "coalesce without losing high score at run boundary"
 	},
 	"visual_controls": {
 		"must_not_fire_control_ok": true,
+		"negative_no_shake_control_ok": true,
 		"peck_anim_first_frame": true,
 		"wall_shake_first_frame": true
 	}

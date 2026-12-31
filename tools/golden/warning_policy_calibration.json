@@ -1,0 +1,471 @@
+{
+  "blind_spots": {
+    "unsafe_call_argument": {
+      "detected_by": "lexical"
+    },
+    "unsafe_cast": {
+      "detected_by": "lexical"
+    },
+    "unsafe_method_access": {
+      "detected_by": "lexical"
+    },
+    "unsafe_property_access": {
+      "detected_by": "lexical"
+    },
+    "untyped_declaration": {
+      "detected_by": "lexical"
+    }
+  },
+  "cases": 85,
+  "categories": {
+    "empty_file": {
+      "advisory": true,
+      "detected_by": "compiler",
+      "enforced": false,
+      "held_out": {
+        "fn": 0,
+        "fp": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "tn": 48,
+        "tp": 0
+      },
+      "precision": 1.0,
+      "recall": 1.0,
+      "split_metrics": {
+        "held_out": {
+          "fn": 0,
+          "fp": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "tn": 48,
+          "tp": 0
+        },
+        "selection": {
+          "fn": 0,
+          "fp": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "tn": 35,
+          "tp": 2
+        }
+      }
+    },
+    "inference_on_variant": {
+      "advisory": false,
+      "detected_by": "compiler",
+      "enforced": true,
+      "held_out": {
+        "fn": 0,
+        "fp": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "tn": 46,
+        "tp": 2
+      },
+      "precision": 1.0,
+      "recall": 1.0,
+      "split_metrics": {
+        "held_out": {
+          "fn": 0,
+          "fp": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "tn": 46,
+          "tp": 2
+        },
+        "selection": {
+          "fn": 0,
+          "fp": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "tn": 35,
+          "tp": 2
+        }
+      }
+    },
+    "int_as_enum_without_cast": {
+      "advisory": false,
+      "detected_by": "compiler",
+      "enforced": true,
+      "held_out": {
+        "fn": 0,
+        "fp": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "tn": 43,
+        "tp": 5
+      },
+      "precision": 1.0,
+      "recall": 1.0,
+      "split_metrics": {
+        "held_out": {
+          "fn": 0,
+          "fp": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "tn": 43,
+          "tp": 5
+        },
+        "selection": {
+          "fn": 0,
+          "fp": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "tn": 36,
+          "tp": 1
+        }
+      }
+    },
+    "integer_division": {
+      "advisory": false,
+      "detected_by": "compiler",
+      "enforced": true,
+      "held_out": {
+        "fn": 0,
+        "fp": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "tn": 42,
+        "tp": 6
+      },
+      "precision": 1.0,
+      "recall": 1.0,
+      "split_metrics": {
+        "held_out": {
+          "fn": 0,
+          "fp": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "tn": 42,
+          "tp": 6
+        },
+        "selection": {
+          "fn": 0,
+          "fp": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "tn": 37,
+          "tp": 0
+        }
+      }
+    },
+    "narrowing_conversion": {
+      "advisory": false,
+      "detected_by": "compiler",
+      "enforced": true,
+      "held_out": {
+        "fn": 0,
+        "fp": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "tn": 46,
+        "tp": 2
+      },
+      "precision": 1.0,
+      "recall": 1.0,
+      "split_metrics": {
+        "held_out": {
+          "fn": 0,
+          "fp": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "tn": 46,
+          "tp": 2
+        },
+        "selection": {
+          "fn": 0,
+          "fp": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "tn": 34,
+          "tp": 3
+        }
+      }
+    },
+    "return_value_discarded": {
+      "advisory": false,
+      "detected_by": "compiler",
+      "enforced": true,
+      "held_out": {
+        "fn": 0,
+        "fp": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "tn": 48,
+        "tp": 0
+      },
+      "precision": 1.0,
+      "recall": 1.0,
+      "split_metrics": {
+        "held_out": {
+          "fn": 0,
+          "fp": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "tn": 48,
+          "tp": 0
+        },
+        "selection": {
+          "fn": 0,
+          "fp": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "tn": 33,
+          "tp": 4
+        }
+      }
+    },
+    "shadowed_global_identifier": {
+      "advisory": false,
+      "detected_by": "compiler",
+      "enforced": true,
+      "held_out": {
+        "fn": 0,
+        "fp": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "tn": 44,
+        "tp": 4
+      },
+      "precision": 1.0,
+      "recall": 1.0,
+      "split_metrics": {
+        "held_out": {
+          "fn": 0,
+          "fp": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "tn": 44,
+          "tp": 4
+        },
+        "selection": {
+          "fn": 0,
+          "fp": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "tn": 37,
+          "tp": 0
+        }
+      }
+    },
+    "shadowed_variable": {
+      "advisory": false,
+      "detected_by": "compiler",
+      "enforced": true,
+      "held_out": {
+        "fn": 0,
+        "fp": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "tn": 45,
+        "tp": 3
+      },
+      "precision": 1.0,
+      "recall": 1.0,
+      "split_metrics": {
+        "held_out": {
+          "fn": 0,
+          "fp": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "tn": 45,
+          "tp": 3
+        },
+        "selection": {
+          "fn": 0,
+          "fp": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "tn": 35,
+          "tp": 2
+        }
+      }
+    },
+    "shadowed_variable_base_class": {
+      "advisory": false,
+      "detected_by": "compiler",
+      "enforced": true,
+      "held_out": {
+        "fn": 0,
+        "fp": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "tn": 44,
+        "tp": 4
+      },
+      "precision": 1.0,
+      "recall": 1.0,
+      "split_metrics": {
+        "held_out": {
+          "fn": 0,
+          "fp": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "tn": 44,
+          "tp": 4
+        },
+        "selection": {
+          "fn": 0,
+          "fp": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "tn": 37,
+          "tp": 0
+        }
+      }
+    },
+    "unused_local_constant": {
+      "advisory": false,
+      "detected_by": "compiler",
+      "enforced": true,
+      "held_out": {
+        "fn": 0,
+        "fp": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "tn": 48,
+        "tp": 0
+      },
+      "precision": 1.0,
+      "recall": 1.0,
+      "split_metrics": {
+        "held_out": {
+          "fn": 0,
+          "fp": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "tn": 48,
+          "tp": 0
+        },
+        "selection": {
+          "fn": 0,
+          "fp": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "tn": 34,
+          "tp": 3
+        }
+      }
+    },
+    "unused_parameter": {
+      "advisory": false,
+      "detected_by": "compiler",
+      "enforced": true,
+      "held_out": {
+        "fn": 0,
+        "fp": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "tn": 46,
+        "tp": 2
+      },
+      "precision": 1.0,
+      "recall": 1.0,
+      "split_metrics": {
+        "held_out": {
+          "fn": 0,
+          "fp": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "tn": 46,
+          "tp": 2
+        },
+        "selection": {
+          "fn": 0,
+          "fp": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "tn": 35,
+          "tp": 2
+        }
+      }
+    },
+    "unused_private_class_variable": {
+      "advisory": false,
+      "detected_by": "compiler",
+      "enforced": true,
+      "held_out": {
+        "fn": 0,
+        "fp": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "tn": 44,
+        "tp": 4
+      },
+      "precision": 1.0,
+      "recall": 1.0,
+      "split_metrics": {
+        "held_out": {
+          "fn": 0,
+          "fp": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "tn": 44,
+          "tp": 4
+        },
+        "selection": {
+          "fn": 0,
+          "fp": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "tn": 37,
+          "tp": 0
+        }
+      }
+    },
+    "unused_variable": {
+      "advisory": false,
+      "detected_by": "compiler",
+      "enforced": true,
+      "held_out": {
+        "fn": 0,
+        "fp": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "tn": 48,
+        "tp": 0
+      },
+      "precision": 1.0,
+      "recall": 1.0,
+      "split_metrics": {
+        "held_out": {
+          "fn": 0,
+          "fp": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "tn": 48,
+          "tp": 0
+        },
+        "selection": {
+          "fn": 0,
+          "fp": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "tn": 33,
+          "tp": 4
+        }
+      }
+    }
+  },
+  "enforced_categories": [
+    "inference_on_variant",
+    "int_as_enum_without_cast",
+    "integer_division",
+    "narrowing_conversion",
+    "return_value_discarded",
+    "shadowed_global_identifier",
+    "shadowed_variable",
+    "shadowed_variable_base_class",
+    "unused_local_constant",
+    "unused_parameter",
+    "unused_private_class_variable",
+    "unused_variable"
+  ],
+  "held_out_enforced_precision_min": 1.0,
+  "held_out_enforced_recall_min": 1.0,
+  "parser_path_attribution_accuracy": 1.0,
+  "positive_cases": 55,
+  "schema_version": 1,
+  "script_errors": []
+}

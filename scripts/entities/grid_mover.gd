@@ -12,6 +12,7 @@ var move_t: float = 0.0
 var moving: bool = false
 var move_dir: Vector2i = Vector2i.ZERO
 
+
 func reset(cell_pos: Vector2i) -> void:
 	cell = cell_pos
 	from_cell = cell_pos
@@ -20,12 +21,14 @@ func reset(cell_pos: Vector2i) -> void:
 	moving = false
 	move_dir = Vector2i.ZERO
 
+
 func begin_step(dir: Vector2i) -> void:
 	from_cell = cell
 	to_cell = cell + dir
 	move_t = 0.0
 	moving = true
 	move_dir = dir
+
 
 func reverse_step() -> void:
 	if not moving:
@@ -36,6 +39,7 @@ func reverse_step() -> void:
 	move_t = 1.0 - move_t
 	move_dir = -move_dir
 
+
 func advance_by(amount: float) -> bool:
 	if not moving:
 		return false
@@ -45,6 +49,7 @@ func advance_by(amount: float) -> bool:
 		return true
 	return false
 
+
 func finish_to_cell() -> void:
 	cell = to_cell
 	from_cell = to_cell
@@ -52,16 +57,20 @@ func finish_to_cell() -> void:
 	move_t = 0.0
 	move_dir = Vector2i.ZERO
 
+
 func cancel_at(cell_pos: Vector2i) -> void:
 	reset(cell_pos)
 
+
 func remaining() -> float:
 	return 1.0 - move_t
+
 
 func pos_for() -> Vector2:
 	if moving:
 		return Vector2(from_cell) + Vector2(move_dir) * move_t
 	return Vector2(cell)
+
 
 func reference_cell() -> Vector2i:
 	if moving and move_t < 0.5:

@@ -1,0 +1,117 @@
+{
+  "cases": [
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "valid_distinct",
+      "check": "fsm_transition_policy",
+      "expected_fire": false,
+      "fired": false
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "valid_restart",
+      "check": "fsm_transition_policy",
+      "expected_fire": false,
+      "fired": false
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "valid_sequential",
+      "check": "fsm_transition_policy",
+      "expected_fire": false,
+      "fired": false
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "valid_nested_chain_1",
+      "check": "fsm_transition_policy",
+      "expected_fire": false,
+      "fired": false
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "valid_nested_chain_4",
+      "check": "fsm_transition_policy",
+      "expected_fire": false,
+      "fired": false
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "valid_nested_chain_16",
+      "check": "fsm_transition_policy",
+      "expected_fire": false,
+      "fired": false
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "bad_inactive",
+      "check": "fsm_transition_policy",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "bad_unknown",
+      "check": "fsm_transition_policy",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "bad_same_key",
+      "check": "fsm_transition_policy",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "bad_nested_cycle_overflow",
+      "check": "fsm_transition_policy",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "bad_reentrant_storm",
+      "check": "fsm_transition_policy",
+      "expected_fire": true,
+      "fired": true
+    }
+  ],
+  "checks": {
+    "fsm_transition_policy": {
+      "axis": "TC-EXACT-CONTRACT",
+      "blocking": true,
+      "controls_clean": true,
+      "false_positive_rate": 0.0,
+      "fn": 0,
+      "fp": 0,
+      "known_bad_detected": true,
+      "passed": true,
+      "precision": 1.0,
+      "recall": 1.0,
+      "required_precision": 1.0,
+      "required_recall": 1.0,
+      "tn": 6,
+      "tp": 5
+    }
+  },
+  "constants": {
+    "MAX_DEFERRED_TRANSITIONS": 64
+  },
+  "driver_seconds_median": 1.0352988243103027,
+  "policy_files": {
+    "__combined__": "38c9c802698680e576d2195c84b8ee58e5223b2adeee2b2dcc9cb74e9b01b175",
+    "scripts/fsm_policy.gd": "774c1346c8fcf4562ce1395952fa273c283ec6cc74fca8486f6c9927e6858693"
+  },
+  "production_proof": {
+    "status": "candidate_model_only"
+  },
+  "production_verification": {
+    "cases": 9,
+    "cases_sha256": "a4cc5f2af1dd6105f1707429bc05552b1987b328be3c82833b811c3c29573b2a",
+    "ok": true
+  },
+  "report_id": "fsm-policy-v1",
+  "schema_version": 1
+}

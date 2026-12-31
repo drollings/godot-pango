@@ -1,0 +1,5 @@
+extends RefCounted
+
+func go_0() -> int:
+	var scratch_0 := 2
+	return 0

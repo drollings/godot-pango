@@ -1,0 +1,5 @@
+extends RefCounted
+
+func go_4() -> int:
+	var quotient_4: int = 11 / 6
+	return quotient_4

@@ -9,7 +9,8 @@ const ENTRIES: Array[Dictionary] = [
 		"id": "move_up",
 		"label": "Move Up",
 		"bindable": true,
-		"defaults": [
+		"defaults":
+		[
 			{"kind": "key", "code": KEY_UP},
 			{"kind": "key", "code": KEY_W},
 			{"kind": "joy_button", "code": JOY_BUTTON_DPAD_UP},
@@ -20,7 +21,8 @@ const ENTRIES: Array[Dictionary] = [
 		"id": "move_down",
 		"label": "Move Down",
 		"bindable": true,
-		"defaults": [
+		"defaults":
+		[
 			{"kind": "key", "code": KEY_DOWN},
 			{"kind": "key", "code": KEY_S},
 			{"kind": "joy_button", "code": JOY_BUTTON_DPAD_DOWN},
@@ -31,7 +33,8 @@ const ENTRIES: Array[Dictionary] = [
 		"id": "move_left",
 		"label": "Move Left",
 		"bindable": true,
-		"defaults": [
+		"defaults":
+		[
 			{"kind": "key", "code": KEY_LEFT},
 			{"kind": "key", "code": KEY_A},
 			{"kind": "joy_button", "code": JOY_BUTTON_DPAD_LEFT},
@@ -42,7 +45,8 @@ const ENTRIES: Array[Dictionary] = [
 		"id": "move_right",
 		"label": "Move Right",
 		"bindable": true,
-		"defaults": [
+		"defaults":
+		[
 			{"kind": "key", "code": KEY_RIGHT},
 			{"kind": "key", "code": KEY_D},
 			{"kind": "joy_button", "code": JOY_BUTTON_DPAD_RIGHT},
@@ -53,7 +57,8 @@ const ENTRIES: Array[Dictionary] = [
 		"id": "action_peck",
 		"label": "Peck Block",
 		"bindable": true,
-		"defaults": [
+		"defaults":
+		[
 			{"kind": "key", "code": KEY_SPACE},
 			{"kind": "key", "code": KEY_Z},
 			{"kind": "key", "code": KEY_X},
@@ -65,8 +70,10 @@ const ENTRIES: Array[Dictionary] = [
 		"id": "pause",
 		"label": "Pause",
 		"bindable": false,
-		"defaults": [
+		"defaults":
+		[
 			{"kind": "key", "code": KEY_P},
+			{"kind": "key", "code": KEY_ESCAPE},
 			{"kind": "joy_button", "code": JOY_BUTTON_START},
 		],
 	},
@@ -74,17 +81,20 @@ const ENTRIES: Array[Dictionary] = [
 		"id": "restart",
 		"label": "Restart",
 		"bindable": false,
-		"defaults": [
+		"defaults":
+		[
 			{"kind": "key", "code": KEY_R},
 		],
 	},
 ]
+
 
 static func all_actions() -> Array[String]:
 	var out: Array[String] = []
 	for row in ENTRIES:
 		out.append(String(row["id"]))
 	return out
+
 
 static func bindable_actions() -> Array[String]:
 	var out: Array[String] = []
@@ -93,11 +103,13 @@ static func bindable_actions() -> Array[String]:
 			out.append(String(row["id"]))
 	return out
 
+
 static func _row_for(action: String) -> Dictionary:
 	for row in ENTRIES:
 		if String(row["id"]) == action:
 			return row
 	return {}
+
 
 static func label_for(action: String) -> String:
 	var row := _row_for(action)
@@ -105,9 +117,11 @@ static func label_for(action: String) -> String:
 		return action.trim_prefix("action_").to_upper()
 	return String(row["label"])
 
+
 static func is_bindable(action: String) -> bool:
 	var row := _row_for(action)
 	return not row.is_empty() and bool(row["bindable"])
+
 
 static func default_events_for(action: String) -> Array:
 	var row := _row_for(action)
@@ -120,17 +134,17 @@ static func default_events_for(action: String) -> Array:
 			"key":
 				var ke := InputEventKey.new()
 				ke.device = -1
-				ke.physical_keycode = int(d["code"])
+				ke.physical_keycode = int(d["code"]) as Key
 				out.append(ke)
 			"joy_button":
 				var jb := InputEventJoypadButton.new()
 				jb.device = -1
-				jb.button_index = int(d["code"])
+				jb.button_index = int(d["code"]) as JoyButton
 				out.append(jb)
 			"joy_axis":
 				var jm := InputEventJoypadMotion.new()
 				jm.device = -1
-				jm.axis = int(d["axis"])
+				jm.axis = int(d["axis"]) as JoyAxis
 				jm.axis_value = float(d["value"])
 				out.append(jm)
 	return out

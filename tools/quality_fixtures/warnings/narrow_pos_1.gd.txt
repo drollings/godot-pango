@@ -1,0 +1,5 @@
+extends RefCounted
+
+func go_1(factor_1: float) -> int:
+	var whole_1: int = factor_1
+	return whole_1

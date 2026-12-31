@@ -1,0 +1,7 @@
+extends RefCounted
+
+func make_card_0(title_0: String) -> void:
+	var card_0 := Panel.new()
+	card_0.name = title_0
+	add_child(card_0)
+

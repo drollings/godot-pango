@@ -1,17 +1,10 @@
-.PHONY: all help init build assets sfx levels run shots clean test verify smoke profile profile-scenarios replay format export verify-headers repo-check boot-log-test clean-clone-check boundary-report quality-report quality-calibrate quality-verify lint
+.PHONY: all help init build assets sfx levels run shots clean test verify smoke profile profile-scenarios replay format format-check gd-lint quality-self-test export verify-headers repo-check boot-log-test clean-clone-check boundary-report quality-report quality-calibrate quality-verify lint perf-verify
 
 GODOT ?= godot
 PYTHON ?= python3
 EXPORT_PRESET ?= Linux
 PROJECT_DIR := $(shell dirname $(realpath $(firstword $(MAKEFILE_LIST))))
 BUILD_DIR := $(PROJECT_DIR)/build/linux
-
-VERIFY_SUITES := \
-	res://tools/verify_grid_and_blocks.gd \
-	res://tools/verify_ai_and_progression.gd \
-	res://tools/verify_smoke.gd \
-	res://tools/verify_determinism.gd \
-	res://tools/verify_characterization.gd
 
 # Fast between-milestone gate: build check only (headless boot, compile-checks
 # all scripts). No verification suites run here; heavyweight suites
@@ -32,7 +25,7 @@ help:
 	@echo "shots      - Capture showcase PNGs to /tmp/opencode/pango_shots (clean quit(0), ~3s)"
 	@echo "smoke      - Build check only: headless boot compile-check (~2s), no suites"
 	@echo "test       - Run all headless verification suites (alias: verify; comprehensive)"
-	@echo "verify     - Run all 5 deterministic/grid/AI/smoke/characterization suites"
+	@echo "verify     - Run all suites listed by tools/run_verification.py (process-isolated)"
 	@echo "profile    - Tick-time probe (tools/profile_ticks.gd, prints us/tick)"
 	@echo "replay     - Golden characterization replay (tools/verify_characterization.gd)"
 	@echo "profile-scenarios - Deterministic operation-counter profile scenarios"
@@ -41,7 +34,10 @@ help:
 	@echo "quality-report - Print quality/architecture/performance diagnostics"
 	@echo "quality-calibrate - Rebuild and verify labeled quality/performance calibration"
 	@echo "quality-verify - Verify existing calibration report freshness and schema"
-	@echo "lint       - Run exact and calibrated quality/architecture/performance gates"
+	@echo "lint       - Run exact and calibrated quality/architecture/performance/style gates"
+	@echo "format-check - Verify gdformat formatting (gdtoolkit)"
+	@echo "gd-lint    - Run gdlint style checks (gdtoolkit, .gdlintrc)"
+	@echo "quality-self-test - Fault-injection self-test for quality gates"
 	@echo "clean-clone-check - Export clean tree to temp dir, init, smoke, lint, and test"
 	@echo "verify-headers - Print Godot version (toolchain sanity)"
 	@echo "clean      - Remove .godot cache folder"
@@ -100,9 +96,22 @@ quality-calibrate:
 
 quality-verify:
 	$(PYTHON) $(PROJECT_DIR)/tools/check_quality.py verify
+	$(PYTHON) $(PROJECT_DIR)/tools/calibrate_gameplay_policy.py verify
 
 lint:
 	$(PYTHON) $(PROJECT_DIR)/tools/check_quality.py lint
+	$(PYTHON) $(PROJECT_DIR)/tools/performance_gate.py verify-calibration
+	$(PYTHON) $(PROJECT_DIR)/tools/calibrate_gameplay_policy.py verify
+	$(PYTHON) $(PROJECT_DIR)/tools/check_script_warnings.py check
+	$(PYTHON) $(PROJECT_DIR)/tools/quality_gate_self_test.py
+	$(PYTHON) $(PROJECT_DIR)/tools/check_repo_files.py --strict
+
+post-test-clean-check:
+	git diff --exit-code -- scripts tools scenes data project.godot
+	@test -z "$$(git status --porcelain --untracked-files=all -- scripts tools | grep '^??' || true)"
+
+perf-verify:
+	$(PYTHON) $(PROJECT_DIR)/tools/performance_gate.py gate
 
 boot-log-test:
 	$(PYTHON) $(PROJECT_DIR)/tools/check_boot_log.py --self-test
@@ -111,14 +120,14 @@ boot-log-test:
 clean-clone-check:
 	@tmp=$$(mktemp -d /tmp/pango-clean.XXXXXX); \
 		trap 'rm -rf "$$tmp"' EXIT; \
-		cd $(PROJECT_DIR); \
-		while IFS= read -r -d '' f; do \
-			if [ -e "$$f" ]; then mkdir -p "$$tmp/$$(dirname "$$f")"; cp -p "$$f" "$$tmp/$$f"; fi; \
-		done < <(git ls-files -z --cached --others --exclude-standard); \
+		$(PYTHON) $(PROJECT_DIR)/tools/make_clean_tree_snapshot.py --root $(PROJECT_DIR) --extract "$$tmp" && \
 		$(MAKE) -C "$$tmp" init >/dev/null && \
+		test -z "$$(git -C "$$tmp" status --porcelain)" && \
 		$(MAKE) -C "$$tmp" smoke && \
-		$(MAKE) -C "$$tmp" quality-calibrate && \
+		$(PYTHON) "$$tmp/tools/check_quality.py" verify && \
+		$(PYTHON) "$$tmp/tools/calibrate_gameplay_policy.py" verify && \
 		$(MAKE) -C "$$tmp" lint && \
+		$(PYTHON) "$$tmp/tools/check_repo_files.py" --strict && \
 		$(MAKE) -C "$$tmp" test
 
 profile:
@@ -133,17 +142,34 @@ replay:
 test: verify
 
 verify:
-	@set -e; for suite in $(VERIFY_SUITES); do \
-		echo ">>> Running $$suite"; \
-		$(GODOT) --headless --path $(PROJECT_DIR) --script $$suite; \
-	done
+	$(PYTHON) $(PROJECT_DIR)/tools/run_verification.py --root $(PROJECT_DIR)
 
 format:
 	@if command -v gdformat >/dev/null 2>&1; then \
-		find $(PROJECT_DIR)/scripts $(PROJECT_DIR)/tools -name "*.gd" -exec gdformat {} +; \
+		find $(PROJECT_DIR)/scripts $(PROJECT_DIR)/tools -name "*.gd" -exec gdformat --line-length 1000 {} +; \
 	else \
-		echo "gdformat not found; install gdtoolkit to enable formatting."; \
+		echo "gdformat not found; install gdtoolkit (see requirements-dev.txt) and re-run."; \
+		exit 1; \
 	fi
+
+format-check:
+	@if command -v gdformat >/dev/null 2>&1; then \
+		gdformat --check --line-length 1000 $(PROJECT_DIR)/scripts $(PROJECT_DIR)/tools; \
+	else \
+		echo "gdformat not found; install gdtoolkit (see requirements-dev.txt) and re-run."; \
+		exit 1; \
+	fi
+
+gd-lint:
+	@if command -v gdlint >/dev/null 2>&1; then \
+		gdlint $(PROJECT_DIR)/scripts $(PROJECT_DIR)/tools; \
+	else \
+		echo "gdlint not found; install gdtoolkit (see requirements-dev.txt) and re-run."; \
+		exit 1; \
+	fi
+
+quality-self-test:
+	$(PYTHON) $(PROJECT_DIR)/tools/quality_gate_self_test.py
 
 verify-headers:
 	@$(GODOT) --version | head -1

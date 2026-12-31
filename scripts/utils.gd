@@ -3,6 +3,7 @@ extends RefCounted
 
 ## Shared deterministic helpers (single implementations, reused everywhere).
 
+
 ## In-place Fisher-Yates shuffle with the caller's seeded RNG.
 ## Draw order (descending i, randi_range(0, i)) is contractual: layout and
 ## spawn generation hashes depend on it.
@@ -12,6 +13,7 @@ static func shuffle(rng: RandomNumberGenerator, arr: Array) -> void:
 		var tmp: Variant = arr[i]
 		arr[i] = arr[j]
 		arr[j] = tmp
+
 
 ## Ring scan: cells in expanding Chebyshev rings (r ascending, then dy, then
 ## dx), returning the first cell where `predicate` returns true, or the

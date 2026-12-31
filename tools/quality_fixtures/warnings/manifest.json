@@ -1,0 +1,515 @@
+{
+  "cases": [
+    {
+      "category": "integer_division",
+      "family": "intdiv_0",
+      "file": "intdiv_pos_0.gd.txt",
+      "id": "intdiv_pos_0"
+    },
+    {
+      "category": "integer_division",
+      "family": "intdiv_0",
+      "file": "intdiv_pos_1.gd.txt",
+      "id": "intdiv_pos_1"
+    },
+    {
+      "category": "integer_division",
+      "family": "intdiv_1",
+      "file": "intdiv_pos_2.gd.txt",
+      "id": "intdiv_pos_2"
+    },
+    {
+      "category": "integer_division",
+      "family": "intdiv_1",
+      "file": "intdiv_pos_3.gd.txt",
+      "id": "intdiv_pos_3"
+    },
+    {
+      "category": "integer_division",
+      "family": "intdiv_2",
+      "file": "intdiv_pos_4.gd.txt",
+      "id": "intdiv_pos_4"
+    },
+    {
+      "category": "integer_division",
+      "family": "intdiv_2",
+      "file": "intdiv_pos_5.gd.txt",
+      "id": "intdiv_pos_5"
+    },
+    {
+      "category": "int_as_enum_without_cast",
+      "family": "intenum_0",
+      "file": "intenum_pos_0.gd.txt",
+      "id": "intenum_pos_0"
+    },
+    {
+      "category": "int_as_enum_without_cast",
+      "family": "intenum_1",
+      "file": "intenum_pos_1.gd.txt",
+      "id": "intenum_pos_1"
+    },
+    {
+      "category": "int_as_enum_without_cast",
+      "family": "intenum_2",
+      "file": "intenum_pos_2.gd.txt",
+      "id": "intenum_pos_2"
+    },
+    {
+      "category": "int_as_enum_without_cast",
+      "family": "intenum_var_0",
+      "file": "intenum_var_pos_0.gd.txt",
+      "id": "intenum_var_pos_0"
+    },
+    {
+      "category": "int_as_enum_without_cast",
+      "family": "intenum_var_1",
+      "file": "intenum_var_pos_1.gd.txt",
+      "id": "intenum_var_pos_1"
+    },
+    {
+      "category": "int_as_enum_without_cast",
+      "family": "intenum_var_2",
+      "file": "intenum_var_pos_2.gd.txt",
+      "id": "intenum_var_pos_2"
+    },
+    {
+      "category": "narrowing_conversion",
+      "family": "narrow_0",
+      "file": "narrow_pos_0.gd.txt",
+      "id": "narrow_pos_0"
+    },
+    {
+      "category": "narrowing_conversion",
+      "family": "narrow_0",
+      "file": "narrow_pos_1.gd.txt",
+      "id": "narrow_pos_1"
+    },
+    {
+      "category": "narrowing_conversion",
+      "family": "narrow_1",
+      "file": "narrow_pos_2.gd.txt",
+      "id": "narrow_pos_2"
+    },
+    {
+      "category": "narrowing_conversion",
+      "family": "narrow_1",
+      "file": "narrow_pos_3.gd.txt",
+      "id": "narrow_pos_3"
+    },
+    {
+      "category": "narrowing_conversion",
+      "family": "narrow_2",
+      "file": "narrow_pos_4.gd.txt",
+      "id": "narrow_pos_4"
+    },
+    {
+      "category": "return_value_discarded",
+      "family": "ternary_0",
+      "file": "ternary_pos_0.gd.txt",
+      "id": "ternary_pos_0"
+    },
+    {
+      "category": "return_value_discarded",
+      "family": "ternary_0",
+      "file": "ternary_pos_1.gd.txt",
+      "id": "ternary_pos_1"
+    },
+    {
+      "category": "return_value_discarded",
+      "family": "ternary_1",
+      "file": "ternary_pos_2.gd.txt",
+      "id": "ternary_pos_2"
+    },
+    {
+      "category": "return_value_discarded",
+      "family": "ternary_1",
+      "file": "ternary_pos_3.gd.txt",
+      "id": "ternary_pos_3"
+    },
+    {
+      "category": "shadowed_variable",
+      "family": "shadow_param_0",
+      "file": "shadow_param_pos_0.gd.txt",
+      "id": "shadow_param_pos_0"
+    },
+    {
+      "category": "shadowed_variable",
+      "family": "shadow_param_1",
+      "file": "shadow_param_pos_1.gd.txt",
+      "id": "shadow_param_pos_1"
+    },
+    {
+      "category": "shadowed_variable",
+      "family": "shadow_param_2",
+      "file": "shadow_param_pos_2.gd.txt",
+      "id": "shadow_param_pos_2"
+    },
+    {
+      "category": "shadowed_variable",
+      "family": "shadow_local_0",
+      "file": "shadow_local_pos_0.gd.txt",
+      "id": "shadow_local_pos_0"
+    },
+    {
+      "category": "shadowed_variable",
+      "family": "shadow_local_1",
+      "file": "shadow_local_pos_1.gd.txt",
+      "id": "shadow_local_pos_1"
+    },
+    {
+      "category": "shadowed_variable_base_class",
+      "family": "shadow_tr_0",
+      "file": "shadow_tr_pos_0.gd.txt",
+      "id": "shadow_tr_pos_0"
+    },
+    {
+      "category": "shadowed_variable_base_class",
+      "family": "shadow_tr_0",
+      "file": "shadow_tr_pos_1.gd.txt",
+      "id": "shadow_tr_pos_1"
+    },
+    {
+      "category": "shadowed_variable_base_class",
+      "family": "shadow_tr_1",
+      "file": "shadow_tr_pos_2.gd.txt",
+      "id": "shadow_tr_pos_2"
+    },
+    {
+      "category": "shadowed_variable_base_class",
+      "family": "shadow_tr_1",
+      "file": "shadow_tr_pos_3.gd.txt",
+      "id": "shadow_tr_pos_3"
+    },
+    {
+      "category": "shadowed_global_identifier",
+      "family": "shadow_seed_0",
+      "file": "shadow_seed_pos_0.gd.txt",
+      "id": "shadow_seed_pos_0"
+    },
+    {
+      "category": "shadowed_global_identifier",
+      "family": "shadow_seed_1",
+      "file": "shadow_seed_pos_1.gd.txt",
+      "id": "shadow_seed_pos_1"
+    },
+    {
+      "category": "shadowed_global_identifier",
+      "family": "shadow_log_0",
+      "file": "shadow_log_pos_0.gd.txt",
+      "id": "shadow_log_pos_0"
+    },
+    {
+      "category": "shadowed_global_identifier",
+      "family": "shadow_state_0",
+      "file": "shadow_state_pos_0.gd.txt",
+      "id": "shadow_state_pos_0"
+    },
+    {
+      "category": "unused_private_class_variable",
+      "family": "unused_priv_0",
+      "file": "unused_priv_pos_0.gd.txt",
+      "id": "unused_priv_pos_0"
+    },
+    {
+      "category": "unused_private_class_variable",
+      "family": "unused_priv_0",
+      "file": "unused_priv_pos_1.gd.txt",
+      "id": "unused_priv_pos_1"
+    },
+    {
+      "category": "unused_private_class_variable",
+      "family": "unused_priv_1",
+      "file": "unused_priv_pos_2.gd.txt",
+      "id": "unused_priv_pos_2"
+    },
+    {
+      "category": "unused_private_class_variable",
+      "family": "unused_priv_1",
+      "file": "unused_priv_pos_3.gd.txt",
+      "id": "unused_priv_pos_3"
+    },
+    {
+      "category": "unused_variable",
+      "family": "unused_local_0",
+      "file": "unused_local_pos_0.gd.txt",
+      "id": "unused_local_pos_0"
+    },
+    {
+      "category": "unused_variable",
+      "family": "unused_local_0",
+      "file": "unused_local_pos_1.gd.txt",
+      "id": "unused_local_pos_1"
+    },
+    {
+      "category": "unused_variable",
+      "family": "unused_local_1",
+      "file": "unused_local_pos_2.gd.txt",
+      "id": "unused_local_pos_2"
+    },
+    {
+      "category": "unused_variable",
+      "family": "unused_local_1",
+      "file": "unused_local_pos_3.gd.txt",
+      "id": "unused_local_pos_3"
+    },
+    {
+      "category": "unused_local_constant",
+      "family": "unused_const_0",
+      "file": "unused_const_pos_0.gd.txt",
+      "id": "unused_const_pos_0"
+    },
+    {
+      "category": "unused_local_constant",
+      "family": "unused_const_1",
+      "file": "unused_const_pos_1.gd.txt",
+      "id": "unused_const_pos_1"
+    },
+    {
+      "category": "unused_local_constant",
+      "family": "unused_const_2",
+      "file": "unused_const_pos_2.gd.txt",
+      "id": "unused_const_pos_2"
+    },
+    {
+      "category": "unused_parameter",
+      "family": "unused_param_0",
+      "file": "unused_param_pos_0.gd.txt",
+      "id": "unused_param_pos_0"
+    },
+    {
+      "category": "unused_parameter",
+      "family": "unused_param_0",
+      "file": "unused_param_pos_1.gd.txt",
+      "id": "unused_param_pos_1"
+    },
+    {
+      "category": "unused_parameter",
+      "family": "unused_param_1",
+      "file": "unused_param_pos_2.gd.txt",
+      "id": "unused_param_pos_2"
+    },
+    {
+      "category": "unused_parameter",
+      "family": "unused_param_1",
+      "file": "unused_param_pos_3.gd.txt",
+      "id": "unused_param_pos_3"
+    },
+    {
+      "category": "inference_on_variant",
+      "family": "inference_0",
+      "file": "inference_pos_0.gd.txt",
+      "id": "inference_pos_0"
+    },
+    {
+      "category": "inference_on_variant",
+      "family": "inference_0",
+      "file": "inference_pos_1.gd.txt",
+      "id": "inference_pos_1"
+    },
+    {
+      "category": "inference_on_variant",
+      "family": "inference_1",
+      "file": "inference_pos_2.gd.txt",
+      "id": "inference_pos_2"
+    },
+    {
+      "category": "inference_on_variant",
+      "family": "inference_1",
+      "file": "inference_pos_3.gd.txt",
+      "id": "inference_pos_3"
+    },
+    {
+      "category": "empty_file",
+      "family": "empty_0",
+      "file": "empty_pos_0.gd.txt",
+      "id": "empty_pos_0"
+    },
+    {
+      "category": "empty_file",
+      "family": "empty_1",
+      "file": "empty_pos_1.gd.txt",
+      "id": "empty_pos_1"
+    },
+    {
+      "category": null,
+      "family": "clean_typed_dict",
+      "file": "clean_typed_dict.gd.txt",
+      "id": "clean_typed_dict"
+    },
+    {
+      "category": null,
+      "family": "clean_typed_callable",
+      "file": "clean_typed_callable.gd.txt",
+      "id": "clean_typed_callable"
+    },
+    {
+      "category": null,
+      "family": "clean_ignore_intdiv",
+      "file": "clean_ignore_intdiv.gd.txt",
+      "id": "clean_ignore_intdiv"
+    },
+    {
+      "category": null,
+      "family": "clean_ignore_shadow_seed",
+      "file": "clean_ignore_shadow_seed.gd.txt",
+      "id": "clean_ignore_shadow_seed"
+    },
+    {
+      "category": null,
+      "family": "clean_typed_board",
+      "file": "clean_typed_board.gd.txt",
+      "id": "clean_typed_board"
+    },
+    {
+      "category": null,
+      "family": "clean_enum_cast",
+      "file": "clean_enum_cast.gd.txt",
+      "id": "clean_enum_cast"
+    },
+    {
+      "category": null,
+      "family": "clean_float_division",
+      "file": "clean_float_division.gd.txt",
+      "id": "clean_float_division"
+    },
+    {
+      "category": null,
+      "family": "clean_int_conversion",
+      "file": "clean_int_conversion.gd.txt",
+      "id": "clean_int_conversion"
+    },
+    {
+      "category": null,
+      "family": "clean_used_private",
+      "file": "clean_used_private.gd.txt",
+      "id": "clean_used_private"
+    },
+    {
+      "category": null,
+      "family": "clean_used_parameter",
+      "file": "clean_used_parameter.gd.txt",
+      "id": "clean_used_parameter"
+    },
+    {
+      "category": null,
+      "family": "clean_underscore_param",
+      "file": "clean_underscore_param.gd.txt",
+      "id": "clean_underscore_param"
+    },
+    {
+      "category": null,
+      "family": "clean_used_local_const",
+      "file": "clean_used_local_const.gd.txt",
+      "id": "clean_used_local_const"
+    },
+    {
+      "category": null,
+      "family": "clean_ternary_assigned",
+      "file": "clean_ternary_assigned.gd.txt",
+      "id": "clean_ternary_assigned"
+    },
+    {
+      "category": null,
+      "family": "clean_no_shadow",
+      "file": "clean_no_shadow.gd.txt",
+      "id": "clean_no_shadow"
+    },
+    {
+      "category": null,
+      "family": "clean_typed_inference",
+      "file": "clean_typed_inference.gd.txt",
+      "id": "clean_typed_inference"
+    },
+    {
+      "category": null,
+      "family": "clean_used_local",
+      "file": "clean_used_local.gd.txt",
+      "id": "clean_used_local"
+    },
+    {
+      "category": null,
+      "family": "clean_signal_used",
+      "file": "clean_signal_used.gd.txt",
+      "id": "clean_signal_used"
+    },
+    {
+      "category": null,
+      "family": "clean_connect",
+      "file": "clean_connect.gd.txt",
+      "id": "clean_connect"
+    },
+    {
+      "category": null,
+      "family": "clean_typed_dict_0",
+      "file": "clean_typed_dict_0.gd.txt",
+      "id": "clean_typed_dict_0"
+    },
+    {
+      "category": null,
+      "family": "clean_intdiv_ignored_0",
+      "file": "clean_intdiv_ignored_0.gd.txt",
+      "id": "clean_intdiv_ignored_0"
+    },
+    {
+      "category": null,
+      "family": "clean_enum_cast_0",
+      "file": "clean_enum_cast_0.gd.txt",
+      "id": "clean_enum_cast_0"
+    },
+    {
+      "category": null,
+      "family": "clean_typed_dict_1",
+      "file": "clean_typed_dict_1.gd.txt",
+      "id": "clean_typed_dict_1"
+    },
+    {
+      "category": null,
+      "family": "clean_intdiv_ignored_1",
+      "file": "clean_intdiv_ignored_1.gd.txt",
+      "id": "clean_intdiv_ignored_1"
+    },
+    {
+      "category": null,
+      "family": "clean_enum_cast_1",
+      "file": "clean_enum_cast_1.gd.txt",
+      "id": "clean_enum_cast_1"
+    },
+    {
+      "category": null,
+      "family": "clean_typed_dict_2",
+      "file": "clean_typed_dict_2.gd.txt",
+      "id": "clean_typed_dict_2"
+    },
+    {
+      "category": null,
+      "family": "clean_intdiv_ignored_2",
+      "file": "clean_intdiv_ignored_2.gd.txt",
+      "id": "clean_intdiv_ignored_2"
+    },
+    {
+      "category": null,
+      "family": "clean_enum_cast_2",
+      "file": "clean_enum_cast_2.gd.txt",
+      "id": "clean_enum_cast_2"
+    },
+    {
+      "category": null,
+      "family": "clean_typed_dict_3",
+      "file": "clean_typed_dict_3.gd.txt",
+      "id": "clean_typed_dict_3"
+    },
+    {
+      "category": null,
+      "family": "clean_intdiv_ignored_3",
+      "file": "clean_intdiv_ignored_3.gd.txt",
+      "id": "clean_intdiv_ignored_3"
+    },
+    {
+      "category": null,
+      "family": "clean_enum_cast_3",
+      "file": "clean_enum_cast_3.gd.txt",
+      "id": "clean_enum_cast_3"
+    }
+  ],
+  "schema_version": 1
+}

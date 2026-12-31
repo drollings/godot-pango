@@ -1,0 +1,5 @@
+extends RefCounted
+
+func go_1(raw_1: int) -> void:
+	var key_1: Key = raw_1
+	print(key_1)

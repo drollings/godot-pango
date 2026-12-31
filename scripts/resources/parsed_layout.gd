@@ -11,6 +11,14 @@ var diamond_cells: Array[Vector2i] = []
 var hatch_cells: Array[Vector2i] = []
 var player_spawn: Vector2i = Vector2i.ZERO
 var enemy_spawns: Array[Vector2i] = []
+var block_kinds: Dictionary = {}
+
+
+func block_kind_at(cell: Vector2i, default_kind: int) -> int:
+	if block_kinds.has(cell):
+		return int(block_kinds[cell])
+	return default_kind
+
 
 func to_dictionary() -> Dictionary:
 	return {

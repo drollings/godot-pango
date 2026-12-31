@@ -28,7 +28,7 @@ func _run() -> void:
 			spin += sin(float(j) * 0.1)
 		b.step_ticks(1)
 	var elapsed := Time.get_ticks_usec() - t0
-	print("PROFILE ticks=%d total_usec=%d us_per_tick=%.1f board_last_tick_usec=%d bfs_recomputes=%d slow_fixture_spin=%.2f" % [n, elapsed, float(elapsed) / float(n), int(b.get("_last_tick_usec")), int(b.get("_bfs_recompute_count")), spin])
+	print("PROFILE ticks=%d total_usec=%d us_per_tick=%.1f board_last_tick_usec=%d bfs_recomputes=%d slow_fixture_spin=%.2f" % [n, elapsed, float(elapsed) / float(n), int(b.get_debug_stats()["last_tick_usec"]), int(b.get_debug_stats()["bfs_recompute_count"]), spin])
 	b.get_parent().remove_child(b)
 	b.free()
 	quit(0)

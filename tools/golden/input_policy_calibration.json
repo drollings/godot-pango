@@ -1,0 +1,1767 @@
+{
+  "case_counts": {
+    "config_field_guard": 108,
+    "keybinding_sanitizer": 41,
+    "layout_runtime_guard": 93
+  },
+  "cases": [
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "env_ok_0",
+      "check": "config_field_guard",
+      "expected_fire": false,
+      "fired": false
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "env_ok_1",
+      "check": "config_field_guard",
+      "expected_fire": false,
+      "fired": false
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "env_ok_2",
+      "check": "config_field_guard",
+      "expected_fire": false,
+      "fired": false
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "env_ok_3",
+      "check": "config_field_guard",
+      "expected_fire": false,
+      "fired": false
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "env_ok_4",
+      "check": "config_field_guard",
+      "expected_fire": false,
+      "fired": false
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "env_ok_5",
+      "check": "config_field_guard",
+      "expected_fire": false,
+      "fired": false
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "env_bad_0",
+      "check": "config_field_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "env_bad_1",
+      "check": "config_field_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "env_bad_2",
+      "check": "config_field_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "env_bad_3",
+      "check": "config_field_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "env_bad_4",
+      "check": "config_field_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "env_bad_5",
+      "check": "config_field_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "env_bad_6",
+      "check": "config_field_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "env_bad_7",
+      "check": "config_field_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "env_bad_8",
+      "check": "config_field_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "env_bad_9",
+      "check": "config_field_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "score_ok_0",
+      "check": "config_field_guard",
+      "expected_fire": false,
+      "fired": false
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "score_ok_1",
+      "check": "config_field_guard",
+      "expected_fire": false,
+      "fired": false
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "score_ok_12345",
+      "check": "config_field_guard",
+      "expected_fire": false,
+      "fired": false
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "score_ok_9007199254740991",
+      "check": "config_field_guard",
+      "expected_fire": false,
+      "fired": false
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "score_bad_{  }",
+      "check": "config_field_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "score_bad_[]",
+      "check": "config_field_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "score_bad_abc",
+      "check": "config_field_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "score_bad_true",
+      "check": "config_field_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "score_bad_-1",
+      "check": "config_field_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "score_bad_1.5",
+      "check": "config_field_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "score_bad_<null>",
+      "check": "config_field_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "score_bad_9007199254740992.0",
+      "check": "config_field_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "vol_ok_0.0",
+      "check": "config_field_guard",
+      "expected_fire": false,
+      "fired": false
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "vol_ok_0.2",
+      "check": "config_field_guard",
+      "expected_fire": false,
+      "fired": false
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "vol_ok_0.4",
+      "check": "config_field_guard",
+      "expected_fire": false,
+      "fired": false
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "vol_ok_0.6",
+      "check": "config_field_guard",
+      "expected_fire": false,
+      "fired": false
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "vol_ok_0.8",
+      "check": "config_field_guard",
+      "expected_fire": false,
+      "fired": false
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "vol_ok_1.0",
+      "check": "config_field_guard",
+      "expected_fire": false,
+      "fired": false
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "vol_ok_1",
+      "check": "config_field_guard",
+      "expected_fire": false,
+      "fired": false
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "vol_ok_0",
+      "check": "config_field_guard",
+      "expected_fire": false,
+      "fired": false
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "vol_bad_-0.1",
+      "check": "config_field_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "vol_bad_1.1",
+      "check": "config_field_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "vol_bad_loud",
+      "check": "config_field_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "vol_bad_{  }",
+      "check": "config_field_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "vol_bad_[]",
+      "check": "config_field_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "vol_bad_true",
+      "check": "config_field_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "vol_bad_<null>",
+      "check": "config_field_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "vol_bad_nan",
+      "check": "config_field_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "vol_bad_inf",
+      "check": "config_field_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "bool_ok_true",
+      "check": "config_field_guard",
+      "expected_fire": false,
+      "fired": false
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "bool_ok_false",
+      "check": "config_field_guard",
+      "expected_fire": false,
+      "fired": false
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "bool_bad_1",
+      "check": "config_field_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "bool_bad_0",
+      "check": "config_field_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "bool_bad_yes",
+      "check": "config_field_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "bool_bad_<null>",
+      "check": "config_field_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "bool_bad_{  }",
+      "check": "config_field_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "win_ok_0",
+      "check": "config_field_guard",
+      "expected_fire": false,
+      "fired": false
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "win_ok_1",
+      "check": "config_field_guard",
+      "expected_fire": false,
+      "fired": false
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "win_ok_2",
+      "check": "config_field_guard",
+      "expected_fire": false,
+      "fired": false
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "win_bad_3",
+      "check": "config_field_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "win_bad_-1",
+      "check": "config_field_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "win_bad_1.5",
+      "check": "config_field_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "win_bad_x",
+      "check": "config_field_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "win_bad_true",
+      "check": "config_field_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "res_ok_640",
+      "check": "config_field_guard",
+      "expected_fire": false,
+      "fired": false
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "res_ok_720",
+      "check": "config_field_guard",
+      "expected_fire": false,
+      "fired": false
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "res_ok_1280",
+      "check": "config_field_guard",
+      "expected_fire": false,
+      "fired": false
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "res_ok_1920",
+      "check": "config_field_guard",
+      "expected_fire": false,
+      "fired": false
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "res_ok_2560",
+      "check": "config_field_guard",
+      "expected_fire": false,
+      "fired": false
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "res_ok_3840",
+      "check": "config_field_guard",
+      "expected_fire": false,
+      "fired": false
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "res_ok_16384",
+      "check": "config_field_guard",
+      "expected_fire": false,
+      "fired": false
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "res_bad_639",
+      "check": "config_field_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "res_bad_0",
+      "check": "config_field_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "res_bad_-1",
+      "check": "config_field_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "res_bad_16385",
+      "check": "config_field_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "res_bad_1920",
+      "check": "config_field_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "res_bad_1080.5",
+      "check": "config_field_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "res_bad_true",
+      "check": "config_field_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "res_bad_{  }",
+      "check": "config_field_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "cross_score_bad_0",
+      "check": "config_field_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "cross_vol_bad_0",
+      "check": "config_field_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "cross_win_bad_0",
+      "check": "config_field_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "cross_res_bad_0",
+      "check": "config_field_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "cross_score_bad_1",
+      "check": "config_field_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "cross_vol_bad_1",
+      "check": "config_field_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "cross_win_bad_1",
+      "check": "config_field_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "cross_res_bad_1",
+      "check": "config_field_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "cross_score_bad_2",
+      "check": "config_field_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "cross_vol_bad_2",
+      "check": "config_field_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "cross_win_bad_2",
+      "check": "config_field_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "cross_res_bad_2",
+      "check": "config_field_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "cross_score_bad_3",
+      "check": "config_field_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "cross_vol_bad_3",
+      "check": "config_field_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "cross_win_bad_3",
+      "check": "config_field_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "cross_res_bad_3",
+      "check": "config_field_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "cross_score_bad_4",
+      "check": "config_field_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "cross_vol_bad_4",
+      "check": "config_field_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "cross_win_bad_4",
+      "check": "config_field_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "cross_res_bad_4",
+      "check": "config_field_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "cross_score_bad_5",
+      "check": "config_field_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "cross_vol_bad_5",
+      "check": "config_field_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "cross_win_bad_5",
+      "check": "config_field_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "cross_res_bad_5",
+      "check": "config_field_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "cross_score_bad_6",
+      "check": "config_field_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "cross_vol_bad_6",
+      "check": "config_field_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "cross_win_bad_6",
+      "check": "config_field_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "cross_res_bad_6",
+      "check": "config_field_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "cross_score_bad_7",
+      "check": "config_field_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "cross_vol_bad_7",
+      "check": "config_field_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "cross_win_bad_7",
+      "check": "config_field_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "cross_res_bad_7",
+      "check": "config_field_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "section_wrong_types_tolerated",
+      "check": "config_field_guard",
+      "expected_fire": false,
+      "fired": false
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "key_ok_0",
+      "check": "keybinding_sanitizer",
+      "expected_fire": false,
+      "fired": false
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "key_ok_1",
+      "check": "keybinding_sanitizer",
+      "expected_fire": false,
+      "fired": false
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "key_ok_2",
+      "check": "keybinding_sanitizer",
+      "expected_fire": false,
+      "fired": false
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "key_ok_3",
+      "check": "keybinding_sanitizer",
+      "expected_fire": false,
+      "fired": false
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "key_ok_4",
+      "check": "keybinding_sanitizer",
+      "expected_fire": false,
+      "fired": false
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "key_ok_5",
+      "check": "keybinding_sanitizer",
+      "expected_fire": false,
+      "fired": false
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "key_ok_6",
+      "check": "keybinding_sanitizer",
+      "expected_fire": false,
+      "fired": false
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "key_ok_7",
+      "check": "keybinding_sanitizer",
+      "expected_fire": false,
+      "fired": false
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "key_ok_all",
+      "check": "keybinding_sanitizer",
+      "expected_fire": false,
+      "fired": false
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "key_bad_0",
+      "check": "keybinding_sanitizer",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "key_bad_1",
+      "check": "keybinding_sanitizer",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "key_bad_2",
+      "check": "keybinding_sanitizer",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "key_bad_3",
+      "check": "keybinding_sanitizer",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "key_bad_4",
+      "check": "keybinding_sanitizer",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "key_bad_5",
+      "check": "keybinding_sanitizer",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "key_bad_6",
+      "check": "keybinding_sanitizer",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "key_bad_7",
+      "check": "keybinding_sanitizer",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "key_default_ok_move_up_4194320",
+      "check": "keybinding_sanitizer",
+      "expected_fire": false,
+      "fired": false
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "key_default_bad_move_up_4194320",
+      "check": "keybinding_sanitizer",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "key_default_ok_move_up_87",
+      "check": "keybinding_sanitizer",
+      "expected_fire": false,
+      "fired": false
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "key_default_bad_move_up_87",
+      "check": "keybinding_sanitizer",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "key_default_ok_move_down_4194322",
+      "check": "keybinding_sanitizer",
+      "expected_fire": false,
+      "fired": false
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "key_default_bad_move_down_4194322",
+      "check": "keybinding_sanitizer",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "key_default_ok_move_down_83",
+      "check": "keybinding_sanitizer",
+      "expected_fire": false,
+      "fired": false
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "key_default_bad_move_down_83",
+      "check": "keybinding_sanitizer",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "key_default_ok_move_left_4194319",
+      "check": "keybinding_sanitizer",
+      "expected_fire": false,
+      "fired": false
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "key_default_bad_move_left_4194319",
+      "check": "keybinding_sanitizer",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "key_default_ok_move_left_65",
+      "check": "keybinding_sanitizer",
+      "expected_fire": false,
+      "fired": false
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "key_default_bad_move_left_65",
+      "check": "keybinding_sanitizer",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "key_default_ok_move_right_4194321",
+      "check": "keybinding_sanitizer",
+      "expected_fire": false,
+      "fired": false
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "key_default_bad_move_right_4194321",
+      "check": "keybinding_sanitizer",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "key_default_ok_move_right_68",
+      "check": "keybinding_sanitizer",
+      "expected_fire": false,
+      "fired": false
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "key_default_bad_move_right_68",
+      "check": "keybinding_sanitizer",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "key_default_ok_action_peck_32",
+      "check": "keybinding_sanitizer",
+      "expected_fire": false,
+      "fired": false
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "key_default_bad_action_peck_32",
+      "check": "keybinding_sanitizer",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "key_default_ok_action_peck_90",
+      "check": "keybinding_sanitizer",
+      "expected_fire": false,
+      "fired": false
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "key_default_bad_action_peck_90",
+      "check": "keybinding_sanitizer",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "key_default_ok_action_peck_88",
+      "check": "keybinding_sanitizer",
+      "expected_fire": false,
+      "fired": false
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "key_default_bad_action_peck_88",
+      "check": "keybinding_sanitizer",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "key_bad_nonarray",
+      "check": "keybinding_sanitizer",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "key_bad_null",
+      "check": "keybinding_sanitizer",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "layout_catalog_1",
+      "check": "layout_runtime_guard",
+      "expected_fire": false,
+      "fired": false
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "layout_catalog_2",
+      "check": "layout_runtime_guard",
+      "expected_fire": false,
+      "fired": false
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "layout_catalog_3",
+      "check": "layout_runtime_guard",
+      "expected_fire": false,
+      "fired": false
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "layout_catalog_4",
+      "check": "layout_runtime_guard",
+      "expected_fire": false,
+      "fired": false
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "layout_catalog_5",
+      "check": "layout_runtime_guard",
+      "expected_fire": false,
+      "fired": false
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "layout_catalog_6",
+      "check": "layout_runtime_guard",
+      "expected_fire": false,
+      "fired": false
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "layout_catalog_7",
+      "check": "layout_runtime_guard",
+      "expected_fire": false,
+      "fired": false
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "layout_catalog_8",
+      "check": "layout_runtime_guard",
+      "expected_fire": false,
+      "fired": false
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "layout_catalog_9",
+      "check": "layout_runtime_guard",
+      "expected_fire": false,
+      "fired": false
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "layout_catalog_10",
+      "check": "layout_runtime_guard",
+      "expected_fire": false,
+      "fired": false
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "layout_catalog_11",
+      "check": "layout_runtime_guard",
+      "expected_fire": false,
+      "fired": false
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "layout_catalog_12",
+      "check": "layout_runtime_guard",
+      "expected_fire": false,
+      "fired": false
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "layout_catalog_13",
+      "check": "layout_runtime_guard",
+      "expected_fire": false,
+      "fired": false
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "layout_catalog_14",
+      "check": "layout_runtime_guard",
+      "expected_fire": false,
+      "fired": false
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "layout_endless_15",
+      "check": "layout_runtime_guard",
+      "expected_fire": false,
+      "fired": false
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "layout_endless_18",
+      "check": "layout_runtime_guard",
+      "expected_fire": false,
+      "fired": false
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "layout_endless_30",
+      "check": "layout_runtime_guard",
+      "expected_fire": false,
+      "fired": false
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "layout_endless_50",
+      "check": "layout_runtime_guard",
+      "expected_fire": false,
+      "fired": false
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "layout_endless_100",
+      "check": "layout_runtime_guard",
+      "expected_fire": false,
+      "fired": false
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "layout_endless_sweep_15",
+      "check": "layout_runtime_guard",
+      "expected_fire": false,
+      "fired": false
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "layout_endless_sweep_16",
+      "check": "layout_runtime_guard",
+      "expected_fire": false,
+      "fired": false
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "layout_endless_sweep_17",
+      "check": "layout_runtime_guard",
+      "expected_fire": false,
+      "fired": false
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "layout_endless_sweep_18",
+      "check": "layout_runtime_guard",
+      "expected_fire": false,
+      "fired": false
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "layout_endless_sweep_19",
+      "check": "layout_runtime_guard",
+      "expected_fire": false,
+      "fired": false
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "layout_endless_sweep_20",
+      "check": "layout_runtime_guard",
+      "expected_fire": false,
+      "fired": false
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "layout_endless_sweep_21",
+      "check": "layout_runtime_guard",
+      "expected_fire": false,
+      "fired": false
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "layout_endless_sweep_22",
+      "check": "layout_runtime_guard",
+      "expected_fire": false,
+      "fired": false
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "layout_endless_sweep_23",
+      "check": "layout_runtime_guard",
+      "expected_fire": false,
+      "fired": false
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "layout_endless_sweep_24",
+      "check": "layout_runtime_guard",
+      "expected_fire": false,
+      "fired": false
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "layout_endless_sweep_25",
+      "check": "layout_runtime_guard",
+      "expected_fire": false,
+      "fired": false
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "layout_endless_sweep_26",
+      "check": "layout_runtime_guard",
+      "expected_fire": false,
+      "fired": false
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "layout_endless_sweep_27",
+      "check": "layout_runtime_guard",
+      "expected_fire": false,
+      "fired": false
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "layout_endless_sweep_28",
+      "check": "layout_runtime_guard",
+      "expected_fire": false,
+      "fired": false
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "layout_endless_sweep_29",
+      "check": "layout_runtime_guard",
+      "expected_fire": false,
+      "fired": false
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "layout_endless_sweep_30",
+      "check": "layout_runtime_guard",
+      "expected_fire": false,
+      "fired": false
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "layout_endless_sweep_31",
+      "check": "layout_runtime_guard",
+      "expected_fire": false,
+      "fired": false
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "layout_endless_sweep_32",
+      "check": "layout_runtime_guard",
+      "expected_fire": false,
+      "fired": false
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "layout_endless_sweep_33",
+      "check": "layout_runtime_guard",
+      "expected_fire": false,
+      "fired": false
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "layout_endless_sweep_34",
+      "check": "layout_runtime_guard",
+      "expected_fire": false,
+      "fired": false
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "layout_endless_sweep_35",
+      "check": "layout_runtime_guard",
+      "expected_fire": false,
+      "fired": false
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "layout_endless_sweep_36",
+      "check": "layout_runtime_guard",
+      "expected_fire": false,
+      "fired": false
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "layout_endless_sweep_37",
+      "check": "layout_runtime_guard",
+      "expected_fire": false,
+      "fired": false
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "layout_endless_sweep_38",
+      "check": "layout_runtime_guard",
+      "expected_fire": false,
+      "fired": false
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "layout_endless_sweep_39",
+      "check": "layout_runtime_guard",
+      "expected_fire": false,
+      "fired": false
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "layout_endless_sweep_40",
+      "check": "layout_runtime_guard",
+      "expected_fire": false,
+      "fired": false
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "layout_ok_borderless",
+      "check": "layout_runtime_guard",
+      "expected_fire": false,
+      "fired": false
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "layout_ok_ragged",
+      "check": "layout_runtime_guard",
+      "expected_fire": false,
+      "fired": false
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "layout_ok_no_p",
+      "check": "layout_runtime_guard",
+      "expected_fire": false,
+      "fired": false
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "layout_ok_multi_p",
+      "check": "layout_runtime_guard",
+      "expected_fire": false,
+      "fired": false
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "layout_ok_all_chars",
+      "check": "layout_runtime_guard",
+      "expected_fire": false,
+      "fired": false
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "layout_ok_64x64",
+      "check": "layout_runtime_guard",
+      "expected_fire": false,
+      "fired": false
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "layout_bad_char_177636",
+      "check": "layout_runtime_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "layout_bad_char_177654",
+      "check": "layout_runtime_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "layout_bad_char_177663",
+      "check": "layout_runtime_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "layout_bad_char_177582",
+      "check": "layout_runtime_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "layout_bad_char_242856",
+      "check": "layout_runtime_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "layout_bad_char_177637",
+      "check": "layout_runtime_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "layout_bad_char_177610",
+      "check": "layout_runtime_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "layout_bad_char_177667",
+      "check": "layout_runtime_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "layout_bad_char_177611",
+      "check": "layout_runtime_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "layout_bad_char_177615",
+      "check": "layout_runtime_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "layout_bad_char_177613",
+      "check": "layout_runtime_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "layout_bad_char_177614",
+      "check": "layout_runtime_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "layout_bad_char_177616",
+      "check": "layout_runtime_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "layout_bad_char_177634",
+      "check": "layout_runtime_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "layout_bad_char_177664",
+      "check": "layout_runtime_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "layout_bad_char_177666",
+      "check": "layout_runtime_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "layout_bad_char_177696",
+      "check": "layout_runtime_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "layout_bad_char_177698",
+      "check": "layout_runtime_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "layout_bad_char_177632",
+      "check": "layout_runtime_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "layout_bad_char_177631",
+      "check": "layout_runtime_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "layout_bad_char_177612",
+      "check": "layout_runtime_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "layout_bad_char_177607",
+      "check": "layout_runtime_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "layout_bad_char_177665",
+      "check": "layout_runtime_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "layout_bad_char_177697",
+      "check": "layout_runtime_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "layout_bad_char_177699",
+      "check": "layout_runtime_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "layout_bad_char_177669",
+      "check": "layout_runtime_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "layout_bad_char_177617",
+      "check": "layout_runtime_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "layout_bad_char_177633",
+      "check": "layout_runtime_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "layout_bad_char_177635",
+      "check": "layout_runtime_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "layout_bad_char_177620",
+      "check": "layout_runtime_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "layout_bad_char_177670",
+      "check": "layout_runtime_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "layout_bad_char_177695",
+      "check": "layout_runtime_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "layout_bad_char_177621",
+      "check": "layout_runtime_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "layout_bad_char_177622",
+      "check": "layout_runtime_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "layout_bad_char_177609",
+      "check": "layout_runtime_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "layout_bad_char_177606",
+      "check": "layout_runtime_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "layout_bad_wide",
+      "check": "layout_runtime_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "layout_bad_tall",
+      "check": "layout_runtime_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "layout_bad_negative_width",
+      "check": "layout_runtime_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "layout_bad_grid_height",
+      "check": "layout_runtime_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "layout_bad_grid_width",
+      "check": "layout_runtime_guard",
+      "expected_fire": true,
+      "fired": true
+    },
+    {
+      "axis": "TC-EXACT-CONTRACT",
+      "case_id": "layout_bad_negative_height",
+      "check": "layout_runtime_guard",
+      "expected_fire": true,
+      "fired": true
+    }
+  ],
+  "checks": {
+    "config_field_guard": {
+      "axis": "TC-EXACT-CONTRACT",
+      "blocking": true,
+      "controls_clean": true,
+      "false_positive_rate": 0.0,
+      "fn": 0,
+      "fp": 0,
+      "known_bad_detected": true,
+      "passed": true,
+      "precision": 1.0,
+      "recall": 1.0,
+      "required_precision": 1.0,
+      "required_recall": 1.0,
+      "tn": 31,
+      "tp": 77
+    },
+    "keybinding_sanitizer": {
+      "axis": "TC-EXACT-CONTRACT",
+      "blocking": true,
+      "controls_clean": true,
+      "false_positive_rate": 0.0,
+      "fn": 0,
+      "fp": 0,
+      "known_bad_detected": true,
+      "passed": true,
+      "precision": 1.0,
+      "recall": 1.0,
+      "required_precision": 1.0,
+      "required_recall": 1.0,
+      "tn": 20,
+      "tp": 21
+    },
+    "layout_runtime_guard": {
+      "axis": "TC-EXACT-CONTRACT",
+      "blocking": true,
+      "controls_clean": true,
+      "false_positive_rate": 0.0,
+      "fn": 0,
+      "fp": 0,
+      "known_bad_detected": true,
+      "passed": true,
+      "precision": 1.0,
+      "recall": 1.0,
+      "required_precision": 1.0,
+      "required_recall": 1.0,
+      "tn": 51,
+      "tp": 42
+    }
+  },
+  "constants": {
+    "MAX_LAYOUT_CELLS": 4096,
+    "MAX_LAYOUT_DIMENSION": 64,
+    "MAX_SAFE_JSON_INT": 9007199254740991
+  },
+  "driver_seconds_median": 1.6866354942321777,
+  "policy_files": {
+    "__combined__": "cc9cf91711f56085665784a25f67621d9534c2c0822a00bcfa1c48e11bafb358",
+    "scripts/config_payload_schema.gd": "d8784df5144dd22dfbd46f38d0ef1d5d924f8b011001de46e39e49fb20bd75d5",
+    "scripts/config_value_result.gd": "f96265ac1073a8df723749dcb7029fcdcbb7f4c412040ee09a26e2fed3883fbe",
+    "scripts/resources/layout_rules.gd": "0a1aaa7d2f9b797c6bc04c26a5c7b33620d29d5a21dda02380df6e8349ca6104"
+  },
+  "report_id": "input-policy-v1",
+  "schema_version": 1
+}

@@ -1,101 +1,107 @@
 extends SceneTree
 
-## Dev tool: regenerates project.godot input/autoload/render settings and
-## default_bus_layout.tres deterministically. Run once or after changing bindings:
-##   godot --headless --path . --script res://tools/generate_project.gd
+## Dev tool: synchronizes only the managed [input] action blocks of
+## project.godot from ActionCatalog defaults, using Godot's own settings
+## serialization in a temp file. All other project.godot bytes and the
+## audio bus layout are left untouched.
+##   godot --headless --path . --script res://tools/generate_project.gd [-- --write|--check] [--out=<path>] [--target=<path>]
+
+const Sync := preload("res://tools/project_input_sync.gd")
+
+var _mode_check: bool = false
+var _out_path: String = ""
+var _target_path: String = ""
+
 
 func _initialize() -> void:
-	ProjectSettings.set_setting("application/config/name", "Pango")
-	ProjectSettings.set_setting("application/config/description", "Pango — warm retro block-maze arcade remake in Godot 4")
-	ProjectSettings.set_setting("application/run/main_scene", "res://scenes/main.tscn")
-	ProjectSettings.set_setting("application/config/features", PackedStringArray(["4.7", "GL Compatibility"]))
-	ProjectSettings.set_setting("application/config/icon", "res://icon.svg")
+	call_deferred("_run")
 
-	ProjectSettings.set_setting("autoload/DLog", "*res://scripts/dlog.gd")
-	ProjectSettings.set_setting("autoload/GameManager", "*res://scripts/game_manager.gd")
-	ProjectSettings.set_setting("autoload/SoundManager", "*res://scripts/sound_manager.gd")
-	ProjectSettings.set_setting("autoload/SvgManager", "*res://scripts/svg_manager.gd")
-	ProjectSettings.set_setting("autoload/EffectManager", "*res://scripts/effect_manager.gd")
-	ProjectSettings.set_setting("autoload/GraphicsSettings", "*res://scripts/graphics_settings.gd")
 
-	ProjectSettings.set_setting("audio/buses/default_bus_layout", "res://default_bus_layout.tres")
-
-	ProjectSettings.set_setting("display/window/size/viewport_width", 1280)
-	ProjectSettings.set_setting("display/window/size/viewport_height", 960)
-	ProjectSettings.set_setting("display/window/size/window_width_override", 1280)
-	ProjectSettings.set_setting("display/window/size/window_height_override", 960)
-	ProjectSettings.set_setting("display/window/size/mode", 0)
-	ProjectSettings.set_setting("display/window/stretch/mode", "canvas_items")
-	ProjectSettings.set_setting("display/window/stretch/aspect", "keep")
-
-	ProjectSettings.set_setting("rendering/textures/canvas_textures/default_texture_filter", 0)
-	ProjectSettings.set_setting("rendering/renderer/rendering_method", "gl_compatibility")
-	ProjectSettings.set_setting("rendering/renderer/rendering_method.mobile", "gl_compatibility")
-	ProjectSettings.set_setting("rendering/environment/defaults/default_clear_color", Color(0.016, 0.027, 0.05, 1.0))
-	ProjectSettings.set_setting("rendering/anti_aliasing/2d/use_aa_2d", true)
-	ProjectSettings.set_setting("physics/2d/default_gravity", 400.0)
-	ProjectSettings.set_setting("debug/gdscript/warnings/inference_on_variant", 1)
-
-	var actions := [
-		"move_up", "move_down", "move_left", "move_right",
-		"action_peck", "action_kick", "pause", "restart",
-	]
-	for action in actions:
-		var evs: Array = []
-		for e in GameManagerDefaultEvents.default_events(action):
-			e.device = -1
-			evs.append(e)
-		ProjectSettings.set_setting("input/" + action, {"deadzone": 0.35, "events": evs})
-
-	ProjectSettings.save_custom("res://project.godot")
-	print("Saved res://project.godot with input map & settings.")
-
-	# Build audio bus layout with Master -> SFX, Music.
-	while AudioServer.bus_count > 1:
-		AudioServer.remove_bus(AudioServer.bus_count - 1)
-	AudioServer.add_bus()
-	AudioServer.set_bus_name(1, "SFX")
-	AudioServer.set_bus_send(1, "Master")
-	AudioServer.add_bus()
-	AudioServer.set_bus_name(2, "Music")
-	AudioServer.set_bus_send(2, "Master")
-	var layout := AudioServer.generate_bus_layout()
-	ResourceSaver.save(layout, "res://default_bus_layout.tres")
-	print("Saved res://default_bus_layout.tres (SFX, Music).")
+func _run() -> void:
+	_target_path = ProjectSettings.globalize_path("res://project.godot")
+	for arg in OS.get_cmdline_user_args():
+		var a: String = String(arg)
+		if a == "--check":
+			_mode_check = true
+		elif a == "--write":
+			_mode_check = false
+		elif a.begins_with("--out="):
+			_out_path = a.substr(6)
+		elif a.begins_with("--target="):
+			_target_path = a.substr(9)
+	var managed: Array = Sync.managed_action_names()
+	# Snapshot original in-memory input settings to restore afterwards.
+	var saved: Dictionary = {}
+	for action in managed:
+		var setting_name: String = "input/" + String(action)
+		if ProjectSettings.has_setting(setting_name):
+			saved[setting_name] = ProjectSettings.get_setting(setting_name)
+	for action in managed:
+		(
+			ProjectSettings
+			. set_setting(
+				"input/" + String(action),
+				{
+					"deadzone": 0.35,
+					"events": ActionCatalog.default_events_for(String(action)),
+				}
+			)
+		)
+	var tmp_dir: String = OS.get_temp_dir().path_join("pango-project-sync")
+	DirAccess.make_dir_recursive_absolute(tmp_dir)
+	var tmp_path: String = tmp_dir.path_join("project.godot")
+	if tmp_path == _target_path:
+		push_error("generate_project: temp path must differ from target")
+		quit(2)
+		return
+	var save_err: int = ProjectSettings.save_custom(tmp_path)
+	for setting_name in saved:
+		ProjectSettings.set_setting(String(setting_name), saved[setting_name])
+	if save_err != OK:
+		push_error("generate_project: save_custom to temp failed: %d" % save_err)
+		quit(2)
+		return
+	var generated_text: String = FileAccess.get_file_as_string(tmp_path)
+	var target_text: String = FileAccess.get_file_as_string(_target_path)
+	if target_text.is_empty() and not FileAccess.file_exists(_target_path):
+		push_error("generate_project: target missing: " + _target_path)
+		quit(2)
+		return
+	var spliced: String = Sync.splice_project_input_text(target_text, generated_text, managed)
+	var retired_present: bool = Sync.has_retired_actions(target_text)
+	if _mode_check:
+		if spliced != target_text or retired_present:
+			print("generate_project --check: DRIFT detected in %s (retired=%s)" % [_target_path, str(retired_present)])
+			quit(1)
+			return
+		print("generate_project --check: project input in sync")
+		quit(0)
+		return
+	var dest: String = _out_path if _out_path != "" else _target_path
+	if _out_path != "":
+		DirAccess.make_dir_recursive_absolute(dest.get_base_dir())
+		var f := FileAccess.open(dest, FileAccess.WRITE)
+		if f == null:
+			push_error("generate_project: cannot write " + dest)
+			quit(2)
+			return
+		f.store_string(spliced)
+		f.close()
+		print("generate_project: wrote synchronized input to " + dest)
+		quit(0)
+		return
+	var tmp_write: String = dest + ".tmp-sync"
+	var wf := FileAccess.open(tmp_write, FileAccess.WRITE)
+	if wf == null:
+		push_error("generate_project: cannot open temp write path")
+		quit(2)
+		return
+	wf.store_string(spliced)
+	wf.close()
+	if DirAccess.rename_absolute(tmp_write, dest) != OK:
+		push_error("generate_project: atomic rename failed")
+		DirAccess.remove_absolute(tmp_write)
+		quit(2)
+		return
+	print("generate_project: synchronized [input] in " + dest)
 	quit(0)
-
-
-class GameManagerDefaultEvents:
-	static func _k(physical: Key) -> InputEventKey:
-		var e := InputEventKey.new()
-		e.physical_keycode = physical
-		return e
-
-	static func _b(btn: JoyButton) -> InputEventJoypadButton:
-		var e := InputEventJoypadButton.new()
-		e.button_index = btn
-		return e
-
-	static func _a(axis: JoyAxis, v: float) -> InputEventJoypadMotion:
-		var e := InputEventJoypadMotion.new()
-		e.axis = axis
-		e.axis_value = v
-		return e
-
-	static func default_events(action: String) -> Array:
-		match action:
-			"move_up":
-				return [_k(KEY_UP), _k(KEY_W), _b(JOY_BUTTON_DPAD_UP), _a(JOY_AXIS_LEFT_Y, -1.0)]
-			"move_down":
-				return [_k(KEY_DOWN), _k(KEY_S), _b(JOY_BUTTON_DPAD_DOWN), _a(JOY_AXIS_LEFT_Y, 1.0)]
-			"move_left":
-				return [_k(KEY_LEFT), _k(KEY_A), _b(JOY_BUTTON_DPAD_LEFT), _a(JOY_AXIS_LEFT_X, -1.0)]
-			"move_right":
-				return [_k(KEY_RIGHT), _k(KEY_D), _b(JOY_BUTTON_DPAD_RIGHT), _a(JOY_AXIS_LEFT_X, 1.0)]
-			"action_peck", "action_kick":
-				return [_k(KEY_SPACE), _k(KEY_Z), _k(KEY_X), _b(JOY_BUTTON_A), _b(JOY_BUTTON_X)]
-			"pause":
-				return [_k(KEY_P), _k(KEY_ESCAPE), _b(JOY_BUTTON_START)]
-			"restart":
-				return [_k(KEY_R)]
-		return []

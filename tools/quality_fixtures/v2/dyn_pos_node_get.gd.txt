@@ -1,0 +1,4 @@
+extends RefCounted
+
+func go(node: Node) -> Variant:
+	return node.get("waiting_for_key")

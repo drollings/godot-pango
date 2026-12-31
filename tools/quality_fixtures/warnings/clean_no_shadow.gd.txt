@@ -1,0 +1,5 @@
+extends RefCounted
+
+func go() -> int:
+	var result_value := 4
+	return result_value

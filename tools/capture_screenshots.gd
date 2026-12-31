@@ -22,6 +22,7 @@ var _boot_msec: int = 0
 var _quit_issued: bool = false
 const WATCHDOG_MS := 20000
 
+
 func _initialize() -> void:
 	_boot_msec = Time.get_ticks_msec()
 	var env_dir := OS.get_environment("PANGO_SHOT_DIR")
@@ -29,6 +30,7 @@ func _initialize() -> void:
 		_out_dir = env_dir
 	DirAccess.make_dir_recursive_absolute(_out_dir)
 	call_deferred("_boot")
+
 
 func _boot() -> void:
 	_h.backup_user_files()
@@ -60,8 +62,8 @@ func _boot() -> void:
 	gm.set("high_score", 128400)
 	gm.set("score", 0)
 
-	var MainScene := load("res://scenes/main.tscn") as PackedScene
-	_main = MainScene.instantiate()
+	var main_scene := load("res://scenes/main.tscn") as PackedScene
+	_main = main_scene.instantiate()
 	root.add_child(_main)
 	_main.manual_drive = true
 	_main.board.self_driven = false
@@ -71,11 +73,13 @@ func _boot() -> void:
 	gm.set("high_score", 128400)
 	gm.emit_signal("high_score_changed", 128400)
 
+
 func _reset_input_map_defaults(gm) -> void:
 	for action_name in ["move_up", "move_down", "move_left", "move_right", "action_peck", "pause", "restart"]:
 		InputMap.action_erase_events(action_name)
 		for ev in gm.call("default_events_for", action_name):
 			InputMap.action_add_event(action_name, ev)
+
 
 func _process(_delta: float) -> bool:
 	# Hard wall-clock safety net: never leave a window open beyond WATCHDOG_MS.
@@ -157,10 +161,19 @@ func _process(_delta: float) -> bool:
 				gm.set("current_round", 1)
 				gm.emit_signal("round_changed", 1)
 				var summary := {
-					"round": 1, "round_name": "Pango Alley", "round_time": 42.6,
-					"enemies_crushed": 6, "quota": 6, "crush_points": 3400,
-					"diamond_points": 6000, "diamond_bonuses": 1, "best_chain": 3, "blocks_shattered": 12,
-					"clear_bonus": 1000, "time_bonus": 1800, "total_bonus": 2800,
+					"round": 1,
+					"round_name": "Pango Alley",
+					"round_time": 42.6,
+					"enemies_crushed": 6,
+					"quota": 6,
+					"crush_points": 3400,
+					"diamond_points": 6000,
+					"diamond_bonuses": 1,
+					"best_chain": 3,
+					"blocks_shattered": 12,
+					"clear_bonus": 1000,
+					"time_bonus": 1800,
+					"total_bonus": 2800,
 					"score_after_bonus": 128400,
 				}
 				gm.set("score", 128400)
@@ -211,6 +224,7 @@ func _process(_delta: float) -> bool:
 			return true
 	return false
 
+
 func _finish_and_quit(code: int) -> void:
 	if _quit_issued:
 		return
@@ -222,12 +236,15 @@ func _finish_and_quit(code: int) -> void:
 	# Explicit SceneTree.quit() — clean, immediate exit without black-screen dwell.
 	quit(code)
 
+
 func _next_step() -> void:
 	_step_idx += 1
 	_frame_in_step = 0
 
+
 func _shot(filename: String) -> void:
 	_pending_shot = filename
+
 
 func _advance_real(dt: float) -> void:
 	var fx = root.get_node_or_null("EffectManager")
@@ -236,13 +253,16 @@ func _advance_real(dt: float) -> void:
 	if _main != null and is_instance_valid(_main) and _main.ui != null:
 		_main.ui._process(dt)
 
+
 func _tick_fx(dt: float) -> void:
 	_advance_real(dt)
+
 
 func _isolate_input(n: Node) -> void:
 	if n == null or not is_instance_valid(n):
 		return
 	_set_input_off_recursive(n)
+
 
 func _set_input_off_recursive(n: Node) -> void:
 	n.set_process_input(false)
@@ -252,27 +272,31 @@ func _set_input_off_recursive(n: Node) -> void:
 	for ch in n.get_children():
 		_set_input_off_recursive(ch)
 
+
 # ---------------------------------------------------------------------------
 # Scene staging helpers (natural gameplay setups on warm maze boards)
 # ---------------------------------------------------------------------------
 
+
 func _remove_block_silent(b: GridBoard, c: Vector2i) -> void:
 	if b.blocks.has(c):
 		var blk: Block = b.blocks[c]
-		b.blocks.erase(c)
+		b.state.stationary_remove(c)
 		if blk != null and is_instance_valid(blk):
-			b._state.unregister_block(blk.kind)
-			b._state.unmark_visual_active(blk)
+			b.state.unregister_block(blk.kind)
+			b.state.unmark_visual_active(blk)
 			if blk.get_parent() != null:
 				blk.get_parent().remove_child(blk)
 			blk.queue_free()
-	b._bfs_dirty = true
+	b.navigation.dirty = true
 	b.notify_readout_changed()
+
 
 func _clear_fx() -> void:
 	var fx = root.get_node_or_null("EffectManager")
 	if fx != null:
 		fx.call("clear_all")
+
 
 func _place_existing_bees(b: GridBoard, positions: Array[Vector2i], facings: Array[Vector2i]) -> void:
 	# Bring reinforcement bees into live list using board's real hatch API (keeps quota exact).
@@ -307,22 +331,23 @@ func _place_existing_bees(b: GridBoard, positions: Array[Vector2i], facings: Arr
 			e.facing = Vector2i.DOWN
 			e.fsm.transition_to(&"patrol")
 
+
 func _setup_peck_action_scene() -> void:
 	var b: GridBoard = _main.board
 	# Row y=7 is a straight 1-wide central corridor. Clear any blocks/diamonds on it cleanly.
 	for x in range(1, 14):
 		_remove_block_silent(b, Vector2i(x, 7))
 	# Bees positioned ahead on the lane so pecked block flies toward them.
-	_place_existing_bees(b, [Vector2i(10, 7), Vector2i(12, 7), Vector2i(12, 2), Vector2i(1, 1), Vector2i(13, 3)],
-		[Vector2i.LEFT, Vector2i.LEFT, Vector2i.DOWN, Vector2i.DOWN, Vector2i.DOWN])
+	_place_existing_bees(b, [Vector2i(10, 7), Vector2i(12, 7), Vector2i(12, 2), Vector2i(1, 1), Vector2i(13, 3)], [Vector2i.LEFT, Vector2i.LEFT, Vector2i.DOWN, Vector2i.DOWN, Vector2i.DOWN])
 	# Spawn the coral block to be pecked at (6,7); Pango stands at (5,7).
-	b._spawn_block_node(Vector2i(6, 7), Block.Kind.BLOCK, false)
+	b.block_system.spawn_block_at(Vector2i(6, 7), Block.Kind.BLOCK, false)
 	b.player.reset_for_spawn(Vector2i(5, 7), 0.0)
 	b.player.invuln_timer = 0.0
 	b.player.use_virtual_input = true
 	b.player.facing = Vector2i.RIGHT
 	_clear_fx()
-	_main.ui.show_banner("PECK BLOCK!", GameConfig.COLOR_HUD_GOLD, 2.5)
+	_main.ui.show_banner("PECK BLOCK!", GamePalette.COLOR_HUD_GOLD, 2.5)
+
 
 func _setup_directional_views_scene() -> void:
 	_main.start_new_game()
@@ -332,8 +357,7 @@ func _setup_directional_views_scene() -> void:
 	# Row y=7 and column x=7 are straight open corridors in MazeBuilder.
 	# Showcase Pango BACK view + bees in FRONT, SIDE (right & left), and BACK views cleanly.
 	_remove_block_silent(b, Vector2i(7, 9))
-	_place_existing_bees(b, [Vector2i(7, 5), Vector2i(3, 7), Vector2i(11, 7), Vector2i(7, 13), Vector2i(13, 1)],
-		[Vector2i.DOWN, Vector2i.RIGHT, Vector2i.LEFT, Vector2i.UP, Vector2i.DOWN])
+	_place_existing_bees(b, [Vector2i(7, 5), Vector2i(3, 7), Vector2i(11, 7), Vector2i(7, 13), Vector2i(13, 1)], [Vector2i.DOWN, Vector2i.RIGHT, Vector2i.LEFT, Vector2i.UP, Vector2i.DOWN])
 	# Re-apply exact facings AFTER patrol transition so poses are deterministic.
 	b.enemies[0].facing = Vector2i.DOWN
 	b.enemies[0].angry = true  # FRONT-view bee showcases the angry brows/frown.
@@ -347,7 +371,8 @@ func _setup_directional_views_scene() -> void:
 	_main.ui._callout_timer = 0.0
 	b.player.invuln_timer = 0.0
 	_clear_fx()
-	_main.ui.show_banner("PANGO & BEES: BACK / FRONT / SIDE VIEWS", GameConfig.COLOR_HUD_ACCENT, 3.0)
+	_main.ui.show_banner("PANGO & BEES: BACK / FRONT / SIDE VIEWS", GamePalette.COLOR_HUD_ACCENT, 3.0)
+
 
 func _setup_diamond_bonus_scene() -> void:
 	_main.start_new_game()
@@ -367,16 +392,16 @@ func _setup_diamond_bonus_scene() -> void:
 	for x in range(3, 12):
 		_remove_block_silent(b, Vector2i(x, 7))
 	for c in dcells:
-		b._spawn_block_node(c, Block.Kind.DIAMOND, false)
+		b.block_system.spawn_block_at(c, Block.Kind.DIAMOND, false)
 	# Put a couple of stunned bees away from center to show stun-all visual.
-	_place_existing_bees(b, [Vector2i(11, 3), Vector2i(2, 11), Vector2i(12, 11), Vector2i(1, 1)],
-		[Vector2i.DOWN, Vector2i.DOWN, Vector2i.DOWN, Vector2i.DOWN])
+	_place_existing_bees(b, [Vector2i(11, 3), Vector2i(2, 11), Vector2i(12, 11), Vector2i(1, 1)], [Vector2i.DOWN, Vector2i.DOWN, Vector2i.DOWN, Vector2i.DOWN])
 	var anchor: Block = b.blocks[dcells[0]]
-	b._check_diamond_alignment(anchor)
+	b.block_system._check_diamond_alignment(anchor)
 	_clear_fx()
 	_main.board.player.reset_for_spawn(Vector2i(7, 10), 0.0)
 	_main.board.player.invuln_timer = 0.0
 	_main.board.player.facing = Vector2i.UP
+
 
 func _setup_wall_shake_scene() -> void:
 	_main.start_new_game()
@@ -385,11 +410,10 @@ func _setup_wall_shake_scene() -> void:
 	_remove_block_silent(b, Vector2i(1, 8))
 	# Bees next to the kicked LEFT section (both stunned) + one against the RIGHT
 	# wall and one in the open center (neither stunned: wrong section / no wall).
-	_place_existing_bees(b, [Vector2i(1, 3), Vector2i(1, 13), Vector2i(13, 2), Vector2i(7, 8)],
-		[Vector2i.DOWN, Vector2i.DOWN, Vector2i.DOWN, Vector2i.DOWN])
+	_place_existing_bees(b, [Vector2i(1, 3), Vector2i(1, 13), Vector2i(13, 2), Vector2i(7, 8)], [Vector2i.DOWN, Vector2i.DOWN, Vector2i.DOWN, Vector2i.DOWN])
 	b.player.reset_for_spawn(Vector2i(1, 8), 0.0)
 	b.player.invuln_timer = 0.0
 	b.player.use_virtual_input = true
 	b.player.facing = Vector2i.LEFT
 	_clear_fx()
-	_main.ui.show_banner("PECK THE WALL!", GameConfig.COLOR_HUD_GOLD, 2.5)
+	_main.ui.show_banner("PECK THE WALL!", GamePalette.COLOR_HUD_GOLD, 2.5)
