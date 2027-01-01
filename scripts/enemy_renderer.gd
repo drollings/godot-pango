@@ -44,11 +44,6 @@ func draw_enemy() -> void:
 	# Upright floor shadow.
 	GameDrawing.draw_ellipse(canvas, Vector2(0, r * 1.02), Vector2(r * 0.88, r * 0.28), GamePalette.COLOR_ENEMY_SHADOW)
 
-	if model.state == Enemy.State.CHASE:
-		var chase_halo := GamePalette.COLOR_ENEMY_CHASE_HALO
-		chase_halo.a = 0.25 + 0.15 * sin(model.anim_clock * 12.0)
-		canvas.draw_arc(Vector2.ZERO, r + 4.0, 0, TAU, 32, chase_halo, 2.2, true)
-
 	var bob := -absf(sin(model.walk_phase)) * 2.0 if (model.moving and model.state != Enemy.State.STUNNED) else 0.0
 	var wob_x := sin(model.anim_clock * 32.0) * 2.2 if model.state == Enemy.State.STUNNED else 0.0
 	var origin := Vector2(wob_x, bob)
@@ -215,7 +210,9 @@ func draw_front_bee(r: float, col: Color) -> void:
 				canvas.draw_line(Vector2(sx * r * 0.54, -r * 0.52), Vector2(sx * r * 0.14, -r * 0.36), GamePalette.COLOR_OUTLINE, 3.2, true)
 
 		if model.state == Enemy.State.CHASE:
-			canvas.draw_line(Vector2(sx * r * 0.14, -r * 0.42), Vector2(sx * r * 0.52, -r * 0.26), GamePalette.COLOR_OUTLINE, 2.6, true)
+			# Mild chase glare: same downward-inward brow direction as the full
+			# angry brow, but lower and lighter (halfway to fully angry).
+			canvas.draw_line(Vector2(sx * r * 0.52, -r * 0.42), Vector2(sx * r * 0.14, -r * 0.26), GamePalette.COLOR_OUTLINE, 2.6, true)
 			canvas.draw_circle(Vector2(sx * r * 0.56, r * 0.12), r * 0.15, GamePalette.COLOR_ENEMY_CHASE_CHEEK_FRONT)
 
 	# Mouth / little proboscis beak (frown when model.angry).

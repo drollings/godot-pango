@@ -56,8 +56,8 @@ const ENTRIES: Array[Dictionary] = [
 		],
 	},
 	{
-		"id": "action_peck",
-		"label": "Peck Block",
+		"id": "action_kick",
+		"label": "Kick Block",
 		"bindable": true,
 		"defaults":
 		[

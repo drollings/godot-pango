@@ -1,8 +1,8 @@
 class_name PlayerRenderer
 extends RefCounted
 
-## Pango drawing subsystem: oblique SIDE / FRONT / BACK views, peck lean,
-## slow-push lunge, invulnerability rings, and the death animation timeline.
+## Pango drawing subsystem: oblique SIDE / FRONT / BACK views, stubby-leg kick
+## swing, slow-push lunge, invulnerability rings, and the death animation timeline.
 ## Invoked from Player._draw so draw commands stay on the player item; reads
 ## all state from the owning player.
 
@@ -34,25 +34,23 @@ func draw_player() -> void:
 
 	var bob: float = -absf(sin(model.walk_phase)) * 2.2 if model.moving else 0.0
 	var push_lunge: float = GameTuning.push_lunge_value(model.push_anim_timer) * 3.0
-	# Peck: the BODY leans forward toward the target block — head/upper body
-	# shifts forward (feet stay planted, beak shape unchanged; it does not grow).
-	var peck_ext := _current_peck_ext()
-	var peck_jab := peck_ext * 2.5
-	var lean := peck_ext * r * 0.34
+	# Kick: body stays planted while one short stubby leg swings out from below
+	# toward the target cell (beak/body pose itself does not jab forward).
+	var kick_ext: float = _current_kick_ext()
 	var mode: int = model.view_mode
 
 	match mode:
 		ObliqueView.View.SIDE:
 			var flip: float = -1.0 if model.facing.x < 0 else 1.0
 			# Pure horizontal mirror (unrotated vertical axis).
-			canvas.draw_set_transform(Vector2((push_lunge + peck_jab) * flip, bob), 0.0, Vector2(flip, 1.0))
-			_draw_side(r, lean)
+			canvas.draw_set_transform(Vector2(push_lunge * flip, bob), 0.0, Vector2(flip, 1.0))
+			_draw_side(r, kick_ext)
 		ObliqueView.View.FRONT:
-			canvas.draw_set_transform(Vector2(0, bob + peck_jab), 0.0, Vector2(1.0 + (0.08 if model.push_anim_timer > 0.0 else 0.0), 1.0))
-			_draw_front(r, push_lunge, lean)
+			canvas.draw_set_transform(Vector2(0, bob), 0.0, Vector2(1.0 + (0.08 if model.push_anim_timer > 0.0 else 0.0), 1.0))
+			_draw_front(r, push_lunge, kick_ext)
 		ObliqueView.View.BACK:
-			canvas.draw_set_transform(Vector2(0, bob - peck_jab), 0.0, Vector2(1.0, 1.0))
-			_draw_back(r, lean)
+			canvas.draw_set_transform(Vector2(0, bob), 0.0, Vector2(1.0, 1.0))
+			_draw_back(r, kick_ext)
 
 	canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
@@ -68,8 +66,21 @@ func _draw_foot_px(pos: Vector2, rx: float, ry: float) -> void:
 	GameDrawing.draw_ellipse(canvas, pos, Vector2(rx, ry), GamePalette.COLOR_PANGO_BEAK, GamePalette.COLOR_PLAYER_LINE, 1.6, 0.0, 16)
 
 
-func _draw_side(r: float, lean: float = 0.0) -> void:
-	# lean = forward (local +X) shift of head/upper body during a peck; feet/tail planted.
+func _draw_kick_leg(hip: Vector2, foot: Vector2, r: float) -> void:
+	var direction := foot - hip
+	var angle: float = direction.angle() if direction.length_squared() > 0.0001 else 0.0
+	# Short stubby yellow leg with a rounded oval foot pointing along the swing.
+	canvas.draw_line(hip, foot, GamePalette.COLOR_PLAYER_LINE, r * 0.42, true)
+	canvas.draw_line(hip, foot, GamePalette.COLOR_PANGO_BEAK, r * 0.28, true)
+	GameDrawing.draw_ellipse(canvas, foot, Vector2(r * 0.40, r * 0.22), GamePalette.COLOR_PANGO_BEAK, GamePalette.COLOR_PLAYER_LINE, 1.8, angle, 18)
+
+
+func _quadratic_arc(p0: Vector2, control: Vector2, p1: Vector2, t: float) -> Vector2:
+	var inv := 1.0 - t
+	return p0 * (inv * inv) + control * (2.0 * inv * t) + p1 * (t * t)
+
+
+func _draw_side(r: float, kick_ext: float = 0.0) -> void:
 	# Drawn facing +X (right); mirrored horizontally for left.
 	var step_off: float = sin(model.walk_phase) * 3.6 if model.moving else 0.0
 	# Little pale-yellow tail tuft at the back (-X) — signature Pango.jpg yellow tail accent.
@@ -83,26 +94,32 @@ func _draw_side(r: float, lean: float = 0.0) -> void:
 	canvas.draw_colored_polygon(tail, GamePalette.COLOR_PANGO_BEAK)
 	canvas.draw_polyline(PackedVector2Array([tail[0], tail[1], tail[2]]), GamePalette.COLOR_PLAYER_LINE, 1.5, true)
 
-	# Feet along bottom (stepping forward/back along X).
+	# Back foot stays planted; the front leg swings forward/up from below on a kick.
 	_draw_foot_px(Vector2(-r * 0.22 - step_off, r * 0.98), r * 0.34, r * 0.17)
-	_draw_foot_px(Vector2(r * 0.30 + step_off, r * 0.98), r * 0.34, r * 0.17)
+	var rest_foot := Vector2(r * 0.30 + step_off, r * 0.98)
+	if kick_ext > 0.001:
+		var target_foot := Vector2(r * 1.40, r * 0.50)
+		var control := Vector2(r * 0.72, r * 1.10)
+		_draw_kick_leg(Vector2(r * 0.12, r * 0.72), _quadratic_arc(rest_foot, control, target_foot, kick_ext), r)
+	else:
+		_draw_foot_px(rest_foot, r * 0.34, r * 0.17)
 
-	# Plump teardrop body (rounded head/belly, upright).
-	GameDrawing.draw_ellipse(canvas, Vector2(lean * 0.55, -r * 0.04), Vector2(r * 0.98, r * 1.04), GamePalette.COLOR_PANGO_GREEN, GamePalette.COLOR_PANGO_OUTLINE, 2.4, 0.0, 26)
+	# Plump teardrop body (rounded head/belly, upright; body stays planted on kicks).
+	GameDrawing.draw_ellipse(canvas, Vector2(0.0, -r * 0.04), Vector2(r * 0.98, r * 1.04), GamePalette.COLOR_PANGO_GREEN, GamePalette.COLOR_PANGO_OUTLINE, 2.4, 0.0, 26)
 	# Lighter upper-left sheen on head.
-	canvas.draw_arc(Vector2(-r * 0.12 + lean * 0.55, -r * 0.15), r * 0.66, -2.5, -1.3, 12, GamePalette.COLOR_PANGO_LIGHT, 2.4, true)
+	canvas.draw_arc(Vector2(-r * 0.12, -r * 0.15), r * 0.66, -2.5, -1.3, 12, GamePalette.COLOR_PANGO_LIGHT, 2.4, true)
 	# Belly shade on rear-lower side.
-	GameDrawing.draw_ellipse(canvas, Vector2(-r * 0.38 + lean * 0.45, r * 0.3), Vector2(r * 0.42, r * 0.46), GamePalette.COLOR_PANGO_DARK)
+	GameDrawing.draw_ellipse(canvas, Vector2(-r * 0.38, r * 0.3), Vector2(r * 0.42, r * 0.46), GamePalette.COLOR_PANGO_DARK)
 
 	# Flipper on side (swings with walk, thrusts forward on push).
 	var f_ext := GameTuning.push_lunge_value(model.push_anim_timer) * 1.4
 	if model.has_push_block:
 		f_ext += 5.0
-	var flipper_c: Vector2 = Vector2(-r * 0.05 + f_ext + lean * 0.7, r * 0.22 + (sin(model.walk_phase) * 1.8 if model.moving else 0.0))
+	var flipper_c: Vector2 = Vector2(-r * 0.05 + f_ext, r * 0.22 + (sin(model.walk_phase) * 1.8 if model.moving else 0.0))
 	GameDrawing.draw_ellipse(canvas, flipper_c, Vector2(r * 0.36, r * 0.2), GamePalette.COLOR_PANGO_DARK, GamePalette.COLOR_PANGO_OUTLINE, 1.6, 0.25, 16)
 
 	# Big eye (side profile -> single large eye) with a large cartoony round pupil.
-	var eye_p := Vector2(r * 0.34 + lean, -r * 0.30)
+	var eye_p := Vector2(r * 0.34, -r * 0.30)
 	canvas.draw_circle(eye_p, r * 0.39, GamePalette.COLOR_PANGO_OUTLINE)
 	canvas.draw_circle(eye_p, r * 0.32, GamePalette.COLOR_PANGO_BELLY)
 	var pupil_c := eye_p + Vector2(r * 0.07, r * 0.02)
@@ -112,8 +129,8 @@ func _draw_side(r: float, lean: float = 0.0) -> void:
 
 	# Warm yellow beak pointing forward (+X), opens on shove.
 	var open_amt := GameTuning.push_lunge_value(model.push_anim_timer) * 1.4
-	var b_base_x := r * 0.86 + lean  # shifted with the leaning head; beak length unchanged
-	var tip_x: float = r * (1.44 if model.push_anim_timer <= 0.0 else 1.52) + lean
+	var b_base_x := r * 0.86
+	var tip_x: float = r * (1.44 if model.push_anim_timer <= 0.0 else 1.52)
 	var top_pt := Vector2(b_base_x, -r * 0.10 - open_amt)
 	var bot_pt := Vector2(b_base_x, r * 0.20 + open_amt * 0.6)
 	var beak := PackedVector2Array([top_pt, bot_pt, Vector2(tip_x, r * 0.05)])
@@ -121,28 +138,34 @@ func _draw_side(r: float, lean: float = 0.0) -> void:
 	canvas.draw_polyline(PackedVector2Array([top_pt, Vector2(tip_x, r * 0.05), bot_pt]), GamePalette.COLOR_PLAYER_LINE, 1.8, true)
 
 
-func _draw_front(r: float, _push_lunge: float = 0.0, lean: float = 0.0) -> void:
-	# lean = downward (toward viewer/block) shift of head/upper body during a peck.
+func _draw_front(r: float, _push_lunge: float = 0.0, kick_ext: float = 0.0) -> void:
 	# Feet at bottom left/right, stepping slightly in/out with walk.
 	var step_a: float = cos(model.walk_phase) * 1.8 if model.moving else 0.0
 	_draw_foot_px(Vector2(-r * 0.40, r * 0.98 - step_a), r * 0.32, r * 0.17)
-	_draw_foot_px(Vector2(r * 0.40, r * 0.98 + step_a), r * 0.32, r * 0.17)
+	# Right leg swings down/forward toward a block below on a kick.
+	var rest_foot := Vector2(r * 0.40, r * 0.98 + step_a)
+	if kick_ext > 0.001:
+		var target_foot := Vector2(r * 0.30, r * 1.58)
+		var control := Vector2(r * 0.52, r * 1.18)
+		_draw_kick_leg(Vector2(r * 0.20, r * 0.72), _quadratic_arc(rest_foot, control, target_foot, kick_ext), r)
+	else:
+		_draw_foot_px(rest_foot, r * 0.32, r * 0.17)
 
 	# Flippers on left & right sides.
 	var flap: float = sin(model.walk_phase) * 0.15 if model.moving else 0.0
 	var push_out := GameTuning.push_lunge_value(model.push_anim_timer) * 3.5
-	GameDrawing.draw_ellipse(canvas, Vector2(-r * 0.96 - push_out * 0.3, r * 0.10 + lean * 0.5), Vector2(r * 0.22, r * 0.46), GamePalette.COLOR_PANGO_DARK, GamePalette.COLOR_PANGO_OUTLINE, 1.8, -0.35 - flap, 16)
-	GameDrawing.draw_ellipse(canvas, Vector2(r * 0.96 + push_out * 0.3, r * 0.10 + lean * 0.5), Vector2(r * 0.22, r * 0.46), GamePalette.COLOR_PANGO_DARK, GamePalette.COLOR_PANGO_OUTLINE, 1.8, 0.35 + flap, 16)
+	GameDrawing.draw_ellipse(canvas, Vector2(-r * 0.96 - push_out * 0.3, r * 0.10), Vector2(r * 0.22, r * 0.46), GamePalette.COLOR_PANGO_DARK, GamePalette.COLOR_PANGO_OUTLINE, 1.8, -0.35 - flap, 16)
+	GameDrawing.draw_ellipse(canvas, Vector2(r * 0.96 + push_out * 0.3, r * 0.10), Vector2(r * 0.22, r * 0.46), GamePalette.COLOR_PANGO_DARK, GamePalette.COLOR_PANGO_OUTLINE, 1.8, 0.35 + flap, 16)
 
 	# Plump round body.
-	GameDrawing.draw_ellipse(canvas, Vector2(0, -r * 0.04 + lean * 0.55), Vector2(r * 1.0, r * 1.04), GamePalette.COLOR_PANGO_GREEN, GamePalette.COLOR_PANGO_OUTLINE, 2.4, 0.0, 26)
-	canvas.draw_arc(Vector2(-r * 0.08, -r * 0.12 + lean * 0.55), r * 0.7, -2.5, -1.2, 14, GamePalette.COLOR_PANGO_LIGHT, 2.6, true)
+	GameDrawing.draw_ellipse(canvas, Vector2(0, -r * 0.04), Vector2(r * 1.0, r * 1.04), GamePalette.COLOR_PANGO_GREEN, GamePalette.COLOR_PANGO_OUTLINE, 2.4, 0.0, 26)
+	canvas.draw_arc(Vector2(-r * 0.08, -r * 0.12), r * 0.7, -2.5, -1.2, 14, GamePalette.COLOR_PANGO_LIGHT, 2.6, true)
 	# Subtle lighter lower chest patch.
-	GameDrawing.draw_ellipse(canvas, Vector2(0, r * 0.34 + lean * 0.5), Vector2(r * 0.62, r * 0.44), GamePalette.COLOR_PANGO_DARK.lerp(GamePalette.COLOR_PANGO_GREEN, 0.45))
+	GameDrawing.draw_ellipse(canvas, Vector2(0, r * 0.34), Vector2(r * 0.62, r * 0.44), GamePalette.COLOR_PANGO_DARK.lerp(GamePalette.COLOR_PANGO_GREEN, 0.45))
 
 	# Two big eyes with pale-yellow rings (toward camera), large cartoony round pupils.
 	for sx in [-1.0, 1.0]:
-		var ep := Vector2(sx * r * 0.35, -r * 0.24 + lean)
+		var ep := Vector2(sx * r * 0.35, -r * 0.24)
 		canvas.draw_circle(ep, r * 0.33, GamePalette.COLOR_PANGO_OUTLINE)
 		canvas.draw_circle(ep, r * 0.27, GamePalette.COLOR_PANGO_BELLY)
 		var pupil_c := ep + Vector2(0.0, r * 0.03)
@@ -154,37 +177,44 @@ func _draw_front(r: float, _push_lunge: float = 0.0, lean: float = 0.0) -> void:
 	var open_y := GameTuning.push_lunge_value(model.push_anim_timer) * 2.5
 	var beak := PackedVector2Array(
 		[
-			Vector2(-r * 0.30, r * 0.04 - open_y * 0.4 + lean),
-			Vector2(r * 0.30, r * 0.04 - open_y * 0.4 + lean),
-			Vector2(0, r * 0.36 + open_y + lean),
+			Vector2(-r * 0.30, r * 0.04 - open_y * 0.4),
+			Vector2(r * 0.30, r * 0.04 - open_y * 0.4),
+			Vector2(0, r * 0.36 + open_y),
 		]
 	)
 	canvas.draw_colored_polygon(beak, GamePalette.COLOR_PANGO_BEAK)
 	canvas.draw_polyline(PackedVector2Array([beak[0], beak[2], beak[1]]), GamePalette.COLOR_PLAYER_LINE, 1.8, true)
 
 
-func _draw_back(r: float, lean: float = 0.0) -> void:
-	# lean = upward (away from viewer/block) shift of head/upper body during a peck.
+func _draw_back(r: float, kick_ext: float = 0.0) -> void:
 	# Moving UP away from camera -> back of head & body, NO eyes, NO beak.
 	var step_a: float = cos(model.walk_phase) * 1.8 if model.moving else 0.0
 	_draw_foot_px(Vector2(-r * 0.38, r * 0.98 - step_a), r * 0.32, r * 0.17)
-	_draw_foot_px(Vector2(r * 0.38, r * 0.98 + step_a), r * 0.32, r * 0.17)
+	var rest_foot := Vector2(r * 0.38, r * 0.98 + step_a)
+	if kick_ext > 0.001:
+		# The kicking leg swings up from below behind the body and emerges toward
+		# the block above/right of the back silhouette.
+		var target_foot := Vector2(r * 0.78, -r * 1.18)
+		var control := Vector2(r * 0.95, r * 0.05)
+		_draw_kick_leg(Vector2(r * 0.20, r * 0.72), _quadratic_arc(rest_foot, control, target_foot, kick_ext), r)
+	else:
+		_draw_foot_px(rest_foot, r * 0.32, r * 0.17)
 
 	# Side flippers seen from behind.
-	GameDrawing.draw_ellipse(canvas, Vector2(-r * 0.95, r * 0.12 - lean * 0.5), Vector2(r * 0.21, r * 0.44), GamePalette.COLOR_PANGO_DARK, GamePalette.COLOR_PANGO_OUTLINE, 1.8, 0.28, 16)
-	GameDrawing.draw_ellipse(canvas, Vector2(r * 0.95, r * 0.12 - lean * 0.5), Vector2(r * 0.21, r * 0.44), GamePalette.COLOR_PANGO_DARK, GamePalette.COLOR_PANGO_OUTLINE, 1.8, -0.28, 16)
+	GameDrawing.draw_ellipse(canvas, Vector2(-r * 0.95, r * 0.12), Vector2(r * 0.21, r * 0.44), GamePalette.COLOR_PANGO_DARK, GamePalette.COLOR_PANGO_OUTLINE, 1.8, 0.28, 16)
+	GameDrawing.draw_ellipse(canvas, Vector2(r * 0.95, r * 0.12), Vector2(r * 0.21, r * 0.44), GamePalette.COLOR_PANGO_DARK, GamePalette.COLOR_PANGO_OUTLINE, 1.8, -0.28, 16)
 
 	# Round green back body with back highlight and soft back-of-head crest tufts.
-	GameDrawing.draw_ellipse(canvas, Vector2(0, -r * 0.04 - lean * 0.55), Vector2(r * 1.0, r * 1.04), GamePalette.COLOR_PANGO_GREEN, GamePalette.COLOR_PANGO_OUTLINE, 2.4, 0.0, 26)
+	GameDrawing.draw_ellipse(canvas, Vector2(0, -r * 0.04), Vector2(r * 1.0, r * 1.04), GamePalette.COLOR_PANGO_GREEN, GamePalette.COLOR_PANGO_OUTLINE, 2.4, 0.0, 26)
 	# Subtle darker back panel curve.
-	canvas.draw_arc(Vector2(0, r * 0.1 - lean * 0.55), r * 0.62, 0.35, PI - 0.35, 16, GamePalette.COLOR_PANGO_DARK, 3.0, true)
+	canvas.draw_arc(Vector2(0, r * 0.1), r * 0.62, 0.35, PI - 0.35, 16, GamePalette.COLOR_PANGO_DARK, 3.0, true)
 	# Top crest tufts on back of head.
 	for tx in [-r * 0.26, 0.0, r * 0.26]:
 		var tuft := PackedVector2Array(
 			[
-				Vector2(tx - r * 0.14, -r * 0.86 - lean),
-				Vector2(tx * 1.15, -r * 1.18 - lean),
-				Vector2(tx + r * 0.14, -r * 0.86 - lean),
+				Vector2(tx - r * 0.14, -r * 0.86),
+				Vector2(tx * 1.15, -r * 1.18),
+				Vector2(tx + r * 0.14, -r * 0.86),
 			]
 		)
 		canvas.draw_colored_polygon(tuft, GamePalette.COLOR_PANGO_GREEN)
@@ -193,21 +223,23 @@ func _draw_back(r: float, lean: float = 0.0) -> void:
 	# Signature pale-yellow tail patch at lower back (nod to Pango.jpg tail/leg).
 	var tail := PackedVector2Array(
 		[
-			Vector2(-r * 0.16, r * 0.55 - lean * 0.45),
-			Vector2(r * 0.16, r * 0.55 - lean * 0.45),
-			Vector2(r * 0.30, r * 0.86 - lean * 0.45),
-			Vector2(-r * 0.04, r * 0.86 - lean * 0.45),
+			Vector2(-r * 0.16, r * 0.55),
+			Vector2(r * 0.16, r * 0.55),
+			Vector2(r * 0.30, r * 0.86),
+			Vector2(-r * 0.04, r * 0.86),
 		]
 	)
 	canvas.draw_colored_polygon(tail, GamePalette.COLOR_PANGO_BEAK)
 	canvas.draw_polyline(PackedVector2Array([tail[0], tail[1], tail[2], tail[3]]), GamePalette.COLOR_PLAYER_LINE, 1.4, true)
 
 
-func _current_peck_ext() -> float:
-	if model == null or model.peck_anim_timer <= 0.0:
+func _current_kick_ext() -> float:
+	if model == null or model.kick_anim_timer <= 0.0:
 		return 0.0
-	var prog := 1.0 - clampf(model.peck_anim_timer / GameTuning.PECK_ANIM_DURATION, 0.0, 1.0)
-	return sin(clampf(prog * 1.35, 0.0, 1.0) * PI)
+	var prog := 1.0 - clampf(model.kick_anim_timer / GameTuning.KICK_ANIM_DURATION, 0.0, 1.0)
+	if prog < 0.45:
+		return sin((prog / 0.45) * PI * 0.5)
+	return maxf(0.0, cos(clampf((prog - 0.45) / 0.55, 0.0, 1.0) * PI * 0.5))
 
 
 func _draw_invuln_ring(r: float) -> void:

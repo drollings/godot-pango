@@ -12,7 +12,7 @@ var legend_chars: Array[String] = []
 var scene: PackedScene = null
 var sprite_name: String = ""
 var slow_pushable: bool = false
-var peckable: bool = false
+var kickable: bool = false
 var crackable: bool = false
 var enemy_diggable: bool = false
 var enemy_chewable: bool = false
@@ -31,7 +31,7 @@ func _init(
 	p_kind: int = 0,
 	p_legend_chars: Array = [],
 	p_slow_pushable: bool = false,
-	p_peckable: bool = false,
+	p_kickable: bool = false,
 	p_crackable: bool = false,
 	p_enemy_diggable: bool = false,
 	p_enemy_chewable: bool = false,
@@ -51,7 +51,7 @@ func _init(
 	for ch in p_legend_chars:
 		legend_chars.append(String(ch))
 	slow_pushable = p_slow_pushable
-	peckable = p_peckable
+	kickable = p_kickable
 	crackable = p_crackable
 	enemy_diggable = p_enemy_diggable
 	enemy_chewable = p_enemy_chewable

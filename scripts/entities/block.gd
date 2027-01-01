@@ -62,7 +62,7 @@ const CRACK_SEGMENTS: Array = [
 	[Vector2(-0.42, 0.12), Vector2(-0.55, -0.15), Vector2(-0.78, -0.05)],
 ]
 var _spec_slow_pushable: bool = true
-var _spec_peckable: bool = true
+var _spec_kickable: bool = true
 var _spec_standard_impact: bool = true
 var _spec_diamond_impact: bool = false
 var _spec_diamond_rule_member: bool = false
@@ -113,7 +113,7 @@ func setup_context(p_context: BoardEntityContext, cell_pos: Vector2i, p_kind: in
 func _cache_spec_capabilities(p_kind: int) -> void:
 	if spec != null:
 		_spec_slow_pushable = spec.slow_pushable
-		_spec_peckable = spec.peckable
+		_spec_kickable = spec.kickable
 		_spec_standard_impact = spec.impact_class == BlockSpec.ImpactClass.STANDARD
 		_spec_diamond_impact = spec.impact_class == BlockSpec.ImpactClass.DIAMOND
 		_spec_diamond_rule_member = spec.diamond_rule_member
@@ -126,7 +126,7 @@ func _cache_spec_capabilities(p_kind: int) -> void:
 		_spec_legacy_tile_type = spec.legacy_tile_type
 		return
 	_spec_slow_pushable = p_kind == Kind.BLOCK
-	_spec_peckable = p_kind == Kind.BLOCK or p_kind == Kind.DIAMOND
+	_spec_kickable = p_kind == Kind.BLOCK or p_kind == Kind.DIAMOND
 	_spec_standard_impact = p_kind == Kind.BLOCK
 	_spec_diamond_impact = p_kind == Kind.DIAMOND
 	_spec_diamond_rule_member = p_kind == Kind.DIAMOND
@@ -143,8 +143,8 @@ func spec_slow_pushable() -> bool:
 	return _spec_slow_pushable
 
 
-func spec_peckable() -> bool:
-	return _spec_peckable
+func spec_kickable() -> bool:
+	return _spec_kickable
 
 
 func spec_standard_impact() -> bool:

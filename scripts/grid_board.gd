@@ -10,7 +10,7 @@ extends Node2D
 ## - Fixed-timestep simulation (`FIXED_DT` = 1/120 s) advanced explicitly via
 ##   `advance_sim(delta)` (owner-driven; `self_driven = true` enables auto-physics
 ##   ticking when instantiated standalone).
-## - Peck/slide/crush/combo rules, block-on-block impact resolution, diamond
+## - Kick/slide/crush/combo rules, block-on-block impact resolution, diamond
 ##   behaviors, vibration stun, hatching/reinforcements, anti-softlock handling,
 ##   lives/respawn and round clear detection.
 
@@ -472,8 +472,8 @@ func is_slow_pushable_block(b) -> bool:
 	return block_system.is_slow_pushable_block(b)
 
 
-func is_peckable_block(b) -> bool:
-	return block_system.is_peckable_block(b)
+func is_kickable_block(b) -> bool:
+	return block_system.is_kickable_block(b)
 
 
 func can_slow_push_block(target, dir) -> bool:
@@ -488,8 +488,8 @@ func finish_slow_push(b, target_cell) -> void:
 	return block_system.finish_slow_push(b, target_cell)
 
 
-func peck_block_at(target, dir) -> String:
-	return block_system.peck_block_at(target, dir)
+func kick_block_at(target, dir) -> String:
+	return block_system.kick_block_at(target, dir)
 
 
 func shatter_block_at(cell_pos: Vector2i, cause: String = "backed_crush") -> bool:

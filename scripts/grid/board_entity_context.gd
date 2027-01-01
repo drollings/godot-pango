@@ -47,8 +47,8 @@ static func coerce(value: Variant) -> BoardEntityContext:
 	return null
 
 
-func peck_block_at(target: Vector2i, dir: Vector2i) -> String:
-	return block_system.peck_block_at(target, dir) if block_system != null else "invalid"
+func kick_block_at(target: Vector2i, dir: Vector2i) -> String:
+	return block_system.kick_block_at(target, dir) if block_system != null else "invalid"
 
 
 func begin_slow_push(b: Block, dir: Vector2i) -> void:

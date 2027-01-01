@@ -121,8 +121,8 @@ func _build_main_menu() -> void:
 	_content.add_child(UIKit.make_label("HIGH SCORE  %06d" % hs, Vector2(80, 4), 24, GamePalette.COLOR_HUD_GOLD, HORIZONTAL_ALIGNMENT_CENTER, 720, 3, 36))
 
 	# How-to-play strip
-	var peck_key := UIKit.action_primary_key_name("action_peck").to_upper()
-	_content.add_child(UIKit.make_wrapped_label("Peck blocks down maze lanes with %s to squash bees. Kick the WALL itself (or a block backed against it) to shake that wall section and stun every bee next to it — then walk over them! Diamonds: peck them flying (never push) and align all 3 for bonus." % peck_key, Vector2(74, 48), Vector2(732, 84), 16, GamePalette.COLOR_HUD_CREAM))
+	var kick_key := UIKit.action_primary_key_name("action_kick").to_upper()
+	_content.add_child(UIKit.make_wrapped_label("Kick blocks down maze lanes with %s to squash bees. Kick the WALL itself (or a block backed against it) to shake that wall section and stun every bee next to it — then walk over them! Diamonds: kick them flying (never push) and align all 3 for bonus." % kick_key, Vector2(74, 48), Vector2(732, 84), 16, GamePalette.COLOR_HUD_CREAM))
 
 	# Illustrative mini row: block -> Sno-Bee
 	var bx := 130.0
@@ -137,7 +137,7 @@ func _build_main_menu() -> void:
 	_content.add_child(gem_tr)
 
 	# Menu buttons (setup/control-pane rows)
-	_menu.add_entry("(%s) START GAME" % UIKit.action_primary_key_name("action_peck"), _do_start, GamePalette.COLOR_HUD_GREEN, _content, Vector2(220, 230), Vector2(440, 56), 26, true, [KEY_S])
+	_menu.add_entry("(%s) START GAME" % UIKit.action_primary_key_name("action_kick"), _do_start, GamePalette.COLOR_HUD_GREEN, _content, Vector2(220, 230), Vector2(440, 56), 26, true, [KEY_S])
 	_menu.add_entry(
 		"(1) CONFIGURE",
 		func():
@@ -323,9 +323,9 @@ func _quit_game() -> void:
 
 
 func _input(event: InputEvent) -> void:
-	# The peck action (whatever key/button it is bound to) starts the game from
+	# The kick action (whatever key/button it is bound to) starts the game from
 	# the title screen, replacing Enter. Works for keyboard and gamepad alike.
-	if current_mode == Mode.MAIN and not waiting_for_key and event.is_action_pressed("action_peck"):
+	if current_mode == Mode.MAIN and not waiting_for_key and event.is_action_pressed("action_kick"):
 		_play_click()
 		_do_start()
 		_consume_input_event()

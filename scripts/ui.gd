@@ -343,9 +343,9 @@ func _panel_divider(parent: Control, local_y: float) -> void:
 
 func _build_bottom_hint_text() -> String:
 	return (
-		"%s PECK  •  %s PAUSE"
+		"%s KICK  •  %s PAUSE"
 		% [
-			UIKit.action_primary_key_name("action_peck").to_upper(),
+			UIKit.action_primary_key_name("action_kick").to_upper(),
 			UIKit.action_primary_key_name("pause").to_upper(),
 		]
 	)
@@ -353,13 +353,13 @@ func _build_bottom_hint_text() -> String:
 
 func _build_controls_text() -> String:
 	return (
-		"MOVE   %s/%s/%s/%s\nPECK   %s\nPUSH   Walk into blocks\nPAUSE  %s\nRESTART %s\nDEBUG  F9"
+		"MOVE   %s/%s/%s/%s\nKICK   %s\nPUSH   Walk into blocks\nPAUSE  %s\nRESTART %s\nDEBUG  F9"
 		% [
 			UIKit.action_primary_key_name("move_up"),
 			UIKit.action_primary_key_name("move_down"),
 			UIKit.action_primary_key_name("move_left"),
 			UIKit.action_primary_key_name("move_right"),
-			UIKit.action_key_names("action_peck"),
+			UIKit.action_key_names("action_kick"),
 			UIKit.action_key_names("pause"),
 			UIKit.action_key_names("restart"),
 		]

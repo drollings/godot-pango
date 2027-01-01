@@ -115,11 +115,11 @@ func _can_grow_block_at(c: Vector2i, min_open_neighbors: int = 2) -> bool:
 # Shove, slide, impact & shatter mechanics
 # ---------------------------------------------------------------------------
 
-## Peck block at `target` in orthogonal direction `dir`.
+## Kick block at `target` in orthogonal direction `dir`.
 ## Returns one of: "slid", "shattered", "cracked", "anchored_bump", "hatch_locked", "no_block", "invalid".
 
 ## Diamond blocks may NEVER be slow-pushed (walking into one just bumps it);
-## only normal BLOCKs can be slow-pushed. Diamonds are moved solely by pecking.
+## only normal BLOCKs can be slow-pushed. Diamonds are moved solely by kicking.
 
 
 func is_slow_pushable_block(b: Block) -> bool:
@@ -128,13 +128,13 @@ func is_slow_pushable_block(b: Block) -> bool:
 	return b.spec_slow_pushable()
 
 
-## Any block a peck can send flying (normal blocks and diamonds in every mode).
+## Any block a kick can send flying (normal blocks and diamonds in every mode).
 
 
-func is_peckable_block(b: Block) -> bool:
+func is_kickable_block(b: Block) -> bool:
 	if b == null or not is_instance_valid(b) or b.destroyed or b.hatch_locked:
 		return false
-	return b.spec_peckable()
+	return b.spec_kickable()
 
 
 ## Can `target` block be slowly pushed one cell in `dir` into an open corridor cell?
@@ -162,7 +162,7 @@ func can_slow_push_block(target: Vector2i, dir: Vector2i) -> bool:
 
 func begin_slow_push(b: Block, dir: Vector2i) -> void:
 	if b == null or b.destroyed or not b.spec_slow_pushable():
-		return  ## Diamonds may not be pushed — they can only be pecked flying.
+		return  ## Diamonds may not be pushed — they can only be kicked flying.
 	state.stationary_remove(b.cell)
 	state.push_track(b)
 	b.state = Block.BlockState.PUSHING
@@ -209,7 +209,7 @@ func finish_slow_push(b: Block, target_cell: Vector2i) -> void:
 			common.emit_telemetry("block_landed_bump", {"cell": [target_cell.x, target_cell.y]})
 
 
-func peck_block_at(target: Vector2i, dir: Vector2i) -> String:
+func kick_block_at(target: Vector2i, dir: Vector2i) -> String:
 	if state.config == null or absi(dir.x) + absi(dir.y) != 1:
 		return "invalid"
 	if not state.has_block_at(target):
@@ -227,7 +227,7 @@ func peck_block_at(target: Vector2i, dir: Vector2i) -> String:
 
 	if b.spec_standard_impact():
 		if backed:
-			var breaks := b.apply_crack_damage(state.config.get_blocked_peck_damage())
+			var breaks := b.apply_crack_damage(state.config.get_blocked_kick_damage())
 			b.trigger_recoil(Vector2(dir))
 			if breaks:
 				_destroy_block_entity(b, "backed_crush")
@@ -236,7 +236,7 @@ func peck_block_at(target: Vector2i, dir: Vector2i) -> String:
 				common.request_shake(GameTuning.SHAKE_WALL_SHATTER * 0.6)
 				b.mark_visual_dirty()
 				common.emit_telemetry("block_cracked", {"cell": [b.cell.x, b.cell.y], "damage": b.damage})
-			# Pecking a block backed against the map's WALL kicks the wall itself:
+			# Kicking a block backed against the map's WALL kicks the wall itself:
 			# every bee next to a wall anywhere is stunned, period (see trigger_wall_vibration).
 			if wall_backed:
 				combat_system.trigger_wall_vibration(beyond)
@@ -244,7 +244,7 @@ func peck_block_at(target: Vector2i, dir: Vector2i) -> String:
 		_launch_block_slide(b, dir)
 		return "slid"
 
-	# Diamond block rules: diamonds may not be slow-pushed, but a peck sends
+	# Diamond block rules: diamonds may not be slow-pushed, but a kick sends
 	# them flying down an open lane in EVERY mode. A backed diamond has nowhere
 	# to fly: HIGH_VALUE_SHATTER shatters for bonus points; all other modes
 	# give an indestructible bump (clink + recoil, no wall-stun).

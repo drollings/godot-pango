@@ -2,7 +2,7 @@ class_name Player
 extends Node2D
 
 ## Pango — player controller with tight grid-aligned movement, input buffering,
-## forgiving cornering/reversal, slow-push walking, and peck-to-launch actions.
+## forgiving cornering/reversal, slow-push walking, and kick-to-launch actions.
 ##
 ## Logical position is driven exclusively by `step_sim(dt)` called from GridBoard.
 ## `pos` is continuous position in cell units (integer = exact tile center).
@@ -64,15 +64,15 @@ var dying: bool = false
 var death_anim_time: float = 0.0
 var dead: bool = false
 
-var peck_cooldown: float = 0.0
+var kick_cooldown: float = 0.0
 
 var shove_cooldown: float:
 	get:
-		return peck_cooldown
+		return kick_cooldown
 	set(value):
-		peck_cooldown = value
+		kick_cooldown = value
 var push_anim_timer: float = 0.0
-var peck_anim_timer: float = 0.0
+var kick_anim_timer: float = 0.0
 # Active slow push state (walking into pushable block slowly pushes it):
 var push_block_ref: Block = null
 var push_dir: Vector2i = Vector2i.ZERO
@@ -89,9 +89,9 @@ var held_dir: Vector2i = Vector2i.ZERO
 var buffered_dir: Vector2i = Vector2i.ZERO
 var buffer_timer: float = 0.0
 var _prev_held_dir: Vector2i = Vector2i.ZERO
-var _shove_action_pending: bool = false  ## Pending peck request (consumed by step_sim)
-var _prev_peck_held: bool = false
-var _ignore_peck_until_release: bool = false  ## Avoids a held menu-confirm peck firing on the first gameplay frame.
+var _shove_action_pending: bool = false  ## Pending kick request (consumed by step_sim)
+var _prev_kick_held: bool = false
+var _ignore_kick_until_release: bool = false  ## Avoids a held menu-confirm kick firing on the first gameplay frame.
 var _explicit_shove_dir: Vector2i = Vector2i.ZERO
 
 # Virtual input mode for tests / automated bots.
@@ -146,8 +146,8 @@ func _clear_pending_input() -> void:
 func _reset_input_state() -> void:
 	_clear_pending_input()
 	_prev_held_dir = Vector2i.ZERO
-	_prev_peck_held = false
-	_ignore_peck_until_release = Input.is_action_pressed("action_peck")
+	_prev_kick_held = false
+	_ignore_kick_until_release = Input.is_action_pressed("action_kick")
 
 
 func setup_context(p_context: BoardEntityContext, spawn_cell: Vector2i, cfg: LevelConfig) -> void:
@@ -171,13 +171,13 @@ func reset_for_spawn(spawn_cell: Vector2i, invuln_duration: float) -> void:
 	_visual_pending = false
 	_abort_slow_push()
 	push_block_ref = null
-	peck_anim_timer = 0.0
+	kick_anim_timer = 0.0
 	_reset_motion_pose(spawn_cell)
 	dying = false
 	dead = false
 	death_anim_time = 0.0
 	invuln_timer = invuln_duration
-	peck_cooldown = 0.0
+	kick_cooldown = 0.0
 	push_anim_timer = 0.0
 	_reset_input_state()
 	visible = true
@@ -244,15 +244,15 @@ func poll_input() -> void:
 
 	_prev_held_dir = raw
 	held_dir = raw
-	var peck_now := Input.is_action_pressed("action_peck")
-	if _ignore_peck_until_release:
-		if peck_now:
-			_prev_peck_held = true
+	var kick_now := Input.is_action_pressed("action_kick")
+	if _ignore_kick_until_release:
+		if kick_now:
+			_prev_kick_held = true
 			return
-		_ignore_peck_until_release = false
-	if (peck_now and not _prev_peck_held) or Input.is_action_just_pressed("action_peck"):
+		_ignore_kick_until_release = false
+	if (kick_now and not _prev_kick_held) or Input.is_action_just_pressed("action_kick"):
 		_shove_action_pending = true
-	_prev_peck_held = peck_now
+	_prev_kick_held = kick_now
 
 
 # ---------------------------------------------------------------------------
@@ -269,7 +269,7 @@ func set_virtual_held(dir: Vector2i) -> void:
 	held_dir = dir
 
 
-func trigger_virtual_peck(dir: Vector2i = Vector2i.ZERO) -> void:
+func trigger_virtual_kick(dir: Vector2i = Vector2i.ZERO) -> void:
 	use_virtual_input = true
 	if dir != Vector2i.ZERO:
 		facing = dir
@@ -278,20 +278,20 @@ func trigger_virtual_peck(dir: Vector2i = Vector2i.ZERO) -> void:
 
 
 func trigger_virtual_shove(dir: Vector2i = Vector2i.ZERO) -> void:
-	trigger_virtual_peck(dir)  ## Bot/test alias.
+	trigger_virtual_kick(dir)  ## Bot/test alias.
 
 
-## Suppresses peck edges while the menu-confirm peck key remains physically held.
-func suppress_peck_until_release() -> void:
-	_ignore_peck_until_release = true
-	_prev_peck_held = true
+## Suppresses kick edges while the menu-confirm kick key remains physically held.
+func suppress_kick_until_release() -> void:
+	_ignore_kick_until_release = true
+	_prev_kick_held = true
 	_shove_action_pending = false
 
 
 func clear_virtual_input() -> void:
 	_clear_pending_input()
 	_prev_held_dir = Vector2i.ZERO
-	_prev_peck_held = false
+	_prev_kick_held = false
 
 
 # ---------------------------------------------------------------------------
@@ -308,16 +308,16 @@ func step_sim(dt: float) -> void:
 		return
 
 	invuln_timer = maxf(0.0, invuln_timer - dt)
-	peck_cooldown = maxf(0.0, peck_cooldown - dt)
+	kick_cooldown = maxf(0.0, kick_cooldown - dt)
 	push_anim_timer = maxf(0.0, push_anim_timer - dt)
-	peck_anim_timer = maxf(0.0, peck_anim_timer - dt)
+	kick_anim_timer = maxf(0.0, kick_anim_timer - dt)
 	bump_timer = maxf(0.0, bump_timer - dt)
 	buffer_timer = maxf(0.0, buffer_timer - dt)
 	if use_virtual_input:
 		held_dir = virtual_held_dir
 
 	_step_walk(config.get_player_speed() * dt)
-	_step_peck_action()
+	_step_kick_action()
 	if _step_slow_push(dt):
 		return
 
@@ -387,25 +387,25 @@ func _step_walk(budget: float) -> void:
 		pos = mover.pos_for()
 
 
-func _step_peck_action() -> void:
-	# Peck action (`action_peck`, Space / Z / X) — Pango pecks blocks flying.
+func _step_kick_action() -> void:
+	# Kick action (`action_kick`, Space / Z / X) — Pango kicks blocks flying.
 	if _shove_action_pending:
 		_shove_action_pending = false
-		var peck_dir := _explicit_shove_dir if _explicit_shove_dir != Vector2i.ZERO else (held_dir if held_dir != Vector2i.ZERO else facing)
+		var kick_dir := _explicit_shove_dir if _explicit_shove_dir != Vector2i.ZERO else (held_dir if held_dir != Vector2i.ZERO else facing)
 		_explicit_shove_dir = Vector2i.ZERO
-		if peck_dir != Vector2i.ZERO:
+		if kick_dir != Vector2i.ZERO:
 			if push_block_ref != null:
 				_abort_slow_push()
-			_begin_peck_pose(peck_dir)
+			_begin_kick_pose(kick_dir)
 			var ref_c := get_reference_cell()
-			var target := ref_c + peck_dir
+			var target := ref_c + kick_dir
 			if context.state.has_block_at(target):
-				if peck_cooldown <= 0.0:
-					_perform_peck(target, peck_dir)
+				if kick_cooldown <= 0.0:
+					_perform_kick(target, kick_dir)
 			elif context.state.is_wall(target):
-				# Pecking the WALL directly kicks it: wave-shake + every wall-side bee stunned.
-				if peck_cooldown <= 0.0:
-					_perform_wall_peck(target, peck_dir)
+				# Kicking the WALL directly kicks it: wave-shake + every wall-side bee stunned.
+				if kick_cooldown <= 0.0:
+					_perform_wall_kick(target, kick_dir)
 			else:
 				_sfx(SfxCatalog.Event.PUSH, -12.0, 1.45)
 
@@ -446,26 +446,26 @@ func _begin_step(dir: Vector2i) -> void:
 	facing = dir
 
 
-func _begin_peck_pose(dir: Vector2i) -> void:
+func _begin_kick_pose(dir: Vector2i) -> void:
 	facing = dir
-	peck_anim_timer = GameTuning.PECK_ANIM_DURATION
+	kick_anim_timer = GameTuning.KICK_ANIM_DURATION
 
 
-func _start_peck_action(dir: Vector2i) -> void:
-	peck_cooldown = GameTuning.PECK_COOLDOWN
-	_begin_peck_pose(dir)
+func _start_kick_action(dir: Vector2i) -> void:
+	kick_cooldown = GameTuning.KICK_COOLDOWN
+	_begin_kick_pose(dir)
 	push_anim_timer = 0.0
 
 
-func _perform_peck(target: Vector2i, dir: Vector2i) -> void:
-	_start_peck_action(dir)
-	context.peck_block_at(target, dir)
+func _perform_kick(target: Vector2i, dir: Vector2i) -> void:
+	_start_kick_action(dir)
+	context.kick_block_at(target, dir)
 	_sfx(SfxCatalog.Event.KICK)
 	_sparkle(context.common.tile_to_world(target), GamePalette.COLOR_BLOCK_CREAM)
 
 
-func _perform_wall_peck(wall_cell: Vector2i, dir: Vector2i) -> void:
-	_start_peck_action(dir)
+func _perform_wall_kick(wall_cell: Vector2i, dir: Vector2i) -> void:
+	_start_kick_action(dir)
 	context.trigger_wall_vibration(wall_cell)
 	_sfx(SfxCatalog.Event.CLINK, NAN, 0.7)
 	_sparkle(context.common.tile_to_world(wall_cell), GamePalette.COLOR_BLOCK_CREAM)
@@ -550,7 +550,7 @@ func _fill_draw_model() -> void:
 	m.moving = moving
 	m.push_anim_timer = push_anim_timer
 	m.has_push_block = push_block_ref != null
-	m.peck_anim_timer = peck_anim_timer
+	m.kick_anim_timer = kick_anim_timer
 	m.facing = facing
 	m.view_mode = ObliqueView.mode_for(facing)
 	m.debug_hud = false

@@ -11,7 +11,7 @@ extends Resource
 ##                      Reinforcements telegraph inside it, then burst out.
 ##   'D'  DIAMOND_BLOCK Bonus diamond block. Never spawned touching a WALL or other block
 ##                      (all 4 orthogonal neighbors must be open floor; enforced by MazeBuilder & tests).
-##                      Diamond blocks may never be slow-pushed (peck them flying instead)
+##                      Diamond blocks may never be slow-pushed (kick them flying instead)
 ##                      and a level never contains more than 3 of them (extra 'D' cells
 ##                      in a layout parse as plain floor).
 ##   'P'  EMPTY         Player (Pango) start cell (exactly one recommended).
@@ -27,9 +27,9 @@ enum BlockImpactMode {
 }
 
 enum DiamondBehavior {
-	SLIDE_AND_ALIGN_BONUS,  ## Indestructible; peck to send flying (never slow-pushable); align N in a row/column for bonus + stun all.
-	INDESTRUCTIBLE_ANCHORED,  ## Legacy mode: indestructible, no align bonus; still peck-flyable in open lanes (never slow-pushable).
-	HIGH_VALUE_SHATTER,  ## Bonus block: peck to send flying; backed peck (nowhere to go) shatters for bonus points.
+	SLIDE_AND_ALIGN_BONUS,  ## Indestructible; kick to send flying (never slow-pushable); align N in a row/column for bonus + stun all.
+	INDESTRUCTIBLE_ANCHORED,  ## Legacy mode: indestructible, no align bonus; still kick-flyable in open lanes (never slow-pushable).
+	HIGH_VALUE_SHATTER,  ## Bonus block: kick to send flying; backed kick (nowhere to go) shatters for bonus points.
 }
 
 @export_group("Identity & Layout")
@@ -74,7 +74,7 @@ var block_catalog: BlockCatalog = null
 ## Player walking speed in cells per second (before round speed scale).
 @export var player_speed: float = GameTuning.PLAYER_SPEED_CELLS
 ## Slow push speed when walking into a pushable block (cells/s before round scale).
-## Walking into a block pushes it slowly at this speed; pecking sends it flying.
+## Walking into a block pushes it slowly at this speed; kicking sends it flying.
 ## (Diamond blocks are exempt: they can never be slow-pushed.)
 @export var push_speed: float = GameTuning.PUSH_SPEED_CELLS
 ## Base enemy movement speed in cells per second.
@@ -91,10 +91,10 @@ var block_catalog: BlockCatalog = null
 @export var shatter_block_points: int = GameTuning.SHATTER_BLOCK_POINTS
 ## Block toughness multiplier: a block tolerates block_durability * 1.0 raw normalized
 ## damage (damage taken on the block is normalized 0.0-1.0, destroyed at >= 1.0).
-## A blocked peck deals 0.70 damage in round 1, -0.02/round (see get_blocked_peck_damage).
+## A blocked kick deals 0.70 damage in round 1, -0.02/round (see get_blocked_kick_damage).
 @export var block_durability: int = 1
-## Resolution when a SLIDING block hits a stationary BLOCK. Default STOP so pecking
-## a block into another block NEVER crushes the far block (pecked block halts before it).
+## Resolution when a SLIDING block hits a stationary BLOCK. Default STOP so kicking
+## a block into another block NEVER crushes the far block (kicked block halts before it).
 @export var block_impact_mode: BlockImpactMode = BlockImpactMode.STOP
 ## If true, sliding-block impacts deal SLIDE_IMPACT_GRAZE_DAMAGE even in STOP mode.
 @export var crack_blocks_on_impact: bool = false
@@ -102,11 +102,11 @@ var block_catalog: BlockCatalog = null
 ## 4+ enemies for multi-kill combos. True: block halts after first enemy impact.
 @export var slide_stops_on_enemy: bool = GameTuning.CRUSH_STOPS_BLOCK_DEFAULT
 ## If true, a sliding block shatters when it reaches a wall/boundary after sliding.
-## Pecking a block with nowhere to go (wall or another block directly behind) always crushes it.
+## Kicking a block with nowhere to go (wall or another block directly behind) always crushes it.
 @export var shatter_on_wall_impact: bool = false
 
 @export_group("Vibration Stun")
-## Kicking the WALL (pecking it directly, or a block backed against it) stuns
+## Kicking the WALL (kicking it directly, or a block backed against it) stuns
 ## every bee next to THAT wall section only (classic Pengo wall-vibration
 ## stun) and that section visibly shakes in an outward wave.
 @export var stun_enabled: bool = true
@@ -178,9 +178,9 @@ func get_block_max_damage() -> float:
 	return GameTuning.block_durability_value(block_durability, true)
 
 
-## Normalized damage dealt by one player peck that finds the block blocked from flying.
-func get_blocked_peck_damage() -> float:
-	return GameTuning.blocked_peck_damage_for_round(round_number)
+## Normalized damage dealt by one player kick that finds the block blocked from flying.
+func get_blocked_kick_damage() -> float:
+	return GameTuning.blocked_kick_damage_for_round(round_number)
 
 
 ## Normalized damage dealt by one angry-bee chew bite this round.

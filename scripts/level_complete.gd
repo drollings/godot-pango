@@ -59,7 +59,7 @@ func _build() -> void:
 	var row_y := 164.0
 	_make_row(card, left_x, row_y, GamePalette.COLOR_HUD_TEXT, "BEES SQUISHED", "%d / %d" % [summary.enemies_crushed, summary.quota], GamePalette.COLOR_HUD_CREAM)
 	_make_row(card, left_x, row_y + 44.0, GamePalette.COLOR_HUD_TEXT, "SQUISH & COMBO POINTS", "+%d" % summary.crush_points, GamePalette.COLOR_HUD_CREAM)
-	_make_row(card, left_x, row_y + 88.0, GamePalette.COLOR_HUD_TEXT, "BEST PECK CHAIN", "x%d" % maxi(1, summary.best_chain), GamePalette.COLOR_HUD_GOLD)
+	_make_row(card, left_x, row_y + 88.0, GamePalette.COLOR_HUD_TEXT, "BEST KICK CHAIN", "x%d" % maxi(1, summary.best_chain), GamePalette.COLOR_HUD_GOLD)
 	_make_row(card, left_x, row_y + 132.0, GamePalette.COLOR_HUD_TEXT, "DIAMOND BONUS  (+%d)" % summary.diamond_points, "x%d" % summary.diamond_bonuses, GamePalette.COLOR_HUD_ACCENT)
 	_make_row(card, left_x, row_y + 176.0, GamePalette.COLOR_HUD_TEXT, "BLOCKS SHATTERED", "%d" % summary.blocks_shattered, GamePalette.COLOR_HUD_ACCENT)
 
@@ -103,7 +103,7 @@ func _build() -> void:
 
 	# Continue button & auto-advance bar
 	_menu = OverlayMenu.new()
-	_menu.add_entry("(%s) START ROUND %02d" % [UIKit.action_primary_key_name("action_peck"), nr], func(): _advance_now(), GamePalette.COLOR_HUD_GREEN, card, Vector2(190, 654), Vector2(560, 62), 23)
+	_menu.add_entry("(%s) START ROUND %02d" % [UIKit.action_primary_key_name("action_kick"), nr], func(): _advance_now(), GamePalette.COLOR_HUD_GREEN, card, Vector2(190, 654), Vector2(560, 62), 23)
 	_menu.build_buttons(_audio_port())
 	grab_first_focus(card)
 
@@ -155,9 +155,9 @@ func _advance_now() -> void:
 func _input(event: InputEvent) -> void:
 	if _done:
 		return
-	# The peck action (whatever key/button it is bound to) starts the next
+	# The kick action (whatever key/button it is bound to) starts the next
 	# round, replacing Enter/ui_accept. Works for keyboard and gamepad alike.
-	if event.is_action_pressed("action_peck"):
+	if event.is_action_pressed("action_kick"):
 		if not _done:
 			var select_audio := _audio_port()
 			if select_audio != null:

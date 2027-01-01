@@ -325,7 +325,7 @@ func _load_keybindings() -> void:
 		var applied := false
 		for action_name in RE_BINDABLE_ACTIONS:
 			var src_name := action_name
-			if action_name == "action_peck" and not (kb as Dictionary).has(action_name) and (kb as Dictionary).has("action_kick"):
+			if action_name == "action_kick" and not (kb as Dictionary).has(action_name) and (kb as Dictionary).has("action_kick"):
 				src_name = "action_kick"  ## Legacy saved keybinding migration.
 			if not (kb as Dictionary).has(src_name):
 				continue
@@ -344,7 +344,7 @@ func _load_keybindings() -> void:
 		for action_name in RE_BINDABLE_ACTIONS:
 			var pk := int(cfg.get_value("input", action_name + "_physical", 0))
 			var kc := int(cfg.get_value("input", action_name + "_keycode", 0))
-			if action_name == "action_peck" and pk == 0 and kc == 0:
+			if action_name == "action_kick" and pk == 0 and kc == 0:
 				pk = int(cfg.get_value("input", "action_kick_physical", 0))  ## Legacy migration.
 				kc = int(cfg.get_value("input", "action_kick_keycode", 0))
 			if (pk > 0 or kc > 0) and InputMap.has_action(action_name):

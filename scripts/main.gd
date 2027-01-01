@@ -27,7 +27,7 @@ var current_overlay: Node = null
 var overlay_kind: StringName = &""
 var loaded_round_num: int = 0
 
-var suppress_next_peck: bool = false  ## Arms one-frame peck suppression after a menu confirm.
+var suppress_next_kick: bool = false  ## Arms one-frame kick suppression after a menu confirm.
 var level_provider: Callable = Callable()  ## Optional test/extension seam; empty uses LevelCatalog.
 
 
@@ -141,7 +141,7 @@ func start_new_game() -> void:
 	if prep.parsed == null or not prep.parsed.is_ok():
 		return
 	_apply_prepared_start(prep, 1, true, true)
-	suppress_next_peck = true
+	suppress_next_kick = true
 	ports.run.start_playing()
 	ui.show_round_ready(1)
 	# FSM may already be active in playing (instant restart): ensure overlays closed.
@@ -158,7 +158,7 @@ func advance_to_next_round() -> void:
 	var next_r := ports.run.next_round()
 	assert(next_r == candidate_round)
 	_apply_prepared_start(prep, next_r, true, false)
-	suppress_next_peck = true
+	suppress_next_kick = true
 	ports.run.start_playing()
 	ui.show_round_ready(next_r)
 	_sync_to_game_state(&"playing")
@@ -269,9 +269,9 @@ func step_manual(delta: float) -> void:
 		ports.effects.set_sim_frozen(false)
 
 		if board.player != null and not board.player.use_virtual_input:
-			if suppress_next_peck:
-				suppress_next_peck = false
-				board.player.suppress_peck_until_release()
+			if suppress_next_kick:
+				suppress_next_kick = false
+				board.player.suppress_kick_until_release()
 			board.player.poll_input()
 		board.advance_sim(delta)
 

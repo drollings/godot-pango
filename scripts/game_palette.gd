@@ -75,7 +75,6 @@ const COLOR_ENEMY_STUN_HALO := Color(1.0, 0.88, 0.4, 1.0)
 const COLOR_ENEMY_SHELL_CRACK := Color(1, 0.97, 0.8, 0.92)
 const COLOR_ENEMY_SHELL_BG := Color(1.0, 0.48, 0.36, 1.0)
 const COLOR_ENEMY_SHELL_BORDER := Color(1.0, 0.94, 0.6, 0.92)
-const COLOR_ENEMY_CHASE_HALO := Color(1.0, 0.55, 0.12, 1.0)
 const COLOR_DEBUG_OUTLINE := Color(0, 0, 0, 0.9)
 const COLOR_EFFECT_TEXT_OUTLINE := Color(0.01, 0.03, 0.06, 0.92)
 

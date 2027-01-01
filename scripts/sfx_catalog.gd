@@ -48,7 +48,7 @@ const SPECS: Array[Dictionary] = [
 
 ## Alternate names resolved onto canonical ordinals.
 const ALIASES: Dictionary = {
-	"PECK": Event.KICK,  ## Peck reuses the crisp kick stream.
+	"KICK": Event.KICK,  ## Kick reuses the crisp kick stream.
 }
 
 static var _shared: SfxCatalog = null

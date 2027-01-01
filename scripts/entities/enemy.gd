@@ -293,7 +293,7 @@ func step_sim(dt: float) -> void:
 			if context.state.blocks.has(dig_target_cell):
 				var blk = context.state.blocks[dig_target_cell]
 				if is_instance_valid(blk) and not blk.destroyed and blk.spec_enemy_diggable():
-					# Calm dig uses the same normalized damage model as pecks and chews;
+					# Calm dig uses the same normalized damage model as kicks and chews;
 					# relocate failsafe (unstuck_timer) is deliberately not reset on a partial dig.
 					if blk.apply_crack_damage(GameTuning.ENEMY_DIG_DAMAGE):
 						context.shatter_block_at(dig_target_cell, "enemy_dig")

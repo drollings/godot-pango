@@ -9,11 +9,11 @@ static func diamond_rule_summary(cfg: LevelConfig) -> String:
 		return ""
 	match cfg.diamond_behavior:
 		LevelConfig.DiamondBehavior.SLIDE_AND_ALIGN_BONUS:
-			return "Peck diamonds flying (no slow push). Align %d in a row/col: +%d & stun all!" % [cfg.diamond_align_count, cfg.diamond_align_points]
+			return "Kick diamonds flying (no slow push). Align %d in a row/col: +%d & stun all!" % [cfg.diamond_align_count, cfg.diamond_align_points]
 		LevelConfig.DiamondBehavior.INDESTRUCTIBLE_ANCHORED:
-			return "Peck diamonds flying (no slow push). Indestructible, no align bonus."
+			return "Kick diamonds flying (no slow push). Indestructible, no align bonus."
 		LevelConfig.DiamondBehavior.HIGH_VALUE_SHATTER:
-			return "Peck diamonds flying (no slow push). Backed peck shatters for +%d!" % cfg.diamond_shatter_points
+			return "Kick diamonds flying (no slow push). Backed kick shatters for +%d!" % cfg.diamond_shatter_points
 	return ""
 
 

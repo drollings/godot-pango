@@ -70,9 +70,9 @@ static func next_volume_step(cur: float) -> float:
 const MAX_LIVES_CAP := 8  ## Max lives (HUD shows up to 2 rows x 4 icons).
 const MAX_QUOTA_BEES := 16  ## Max bees in a level quota (HUD shows up to 16 bee icons).
 const PLAYER_SPEED_CELLS := 7.6
-const PECK_COOLDOWN := 0.13
+const KICK_COOLDOWN := 0.13
 const PUSH_ANIM_DURATION := 0.20
-const PECK_ANIM_DURATION := 0.26
+const KICK_ANIM_DURATION := 0.26
 const PUSH_SPEED_CELLS := 4.2  ## Base slow-push speed in cells/s (before round speed pacing).
 const INPUT_BUFFER_TIME := 0.22
 const CORNER_SNAP_CELLS := 0.30
@@ -98,9 +98,9 @@ static func round_speed_scale(round_num: int) -> float:
 	return INITIAL_SPEED_FACTOR + SPEED_FACTOR_PER_ROUND * float(maxi(1, round_num) - 1)
 
 
-## Normalized blocked-peck damage: 0.70 in round 1, -0.02 per round, floored at BLOCKED_PECK_DAMAGE_MIN.
-static func blocked_peck_damage_for_round(round_num: int) -> float:
-	return maxf(BLOCKED_PECK_DAMAGE_MIN, BLOCKED_PECK_DAMAGE_BASE - BLOCKED_PECK_DAMAGE_PER_ROUND * float(maxi(1, round_num) - 1))
+## Normalized blocked-kick damage: 0.70 in round 1, -0.02 per round, floored at BLOCKED_KICK_DAMAGE_MIN.
+static func blocked_kick_damage_for_round(round_num: int) -> float:
+	return maxf(BLOCKED_KICK_DAMAGE_MIN, BLOCKED_KICK_DAMAGE_BASE - BLOCKED_KICK_DAMAGE_PER_ROUND * float(maxi(1, round_num) - 1))
 
 
 ## Normalized chew damage per bite: 0.25 in round 1, +0.05 per round.
@@ -173,10 +173,10 @@ const SHAKE_MAX_OFFSET := 18.0
 const HIT_STOP_PER_EXTRA_KILL := 0.045
 const HIT_STOP_MAX := 0.13
 const HIT_STOP_REQUEST_CAP := 0.25
-const WALL_SHAKE_DURATION := 0.85  ## Seconds the wall wave-shake animation plays after a wall peck.
-const BLOCKED_PECK_DAMAGE_BASE := 0.70  ## Normalized damage (0.0-1.0 scale) a blocked-from-flying player peck deals in round 1.
-const BLOCKED_PECK_DAMAGE_PER_ROUND := 0.02  ## Player blocked-peck damage lost per round after round 1.
-const BLOCKED_PECK_DAMAGE_MIN := 0.20  ## Floor for player blocked-peck damage, keeping late-round break times bounded.
+const WALL_SHAKE_DURATION := 0.85  ## Seconds the wall wave-shake animation plays after a wall kick.
+const BLOCKED_KICK_DAMAGE_BASE := 0.70  ## Normalized damage (0.0-1.0 scale) a blocked-from-flying player kick deals in round 1.
+const BLOCKED_KICK_DAMAGE_PER_ROUND := 0.02  ## Player blocked-kick damage lost per round after round 1.
+const BLOCKED_KICK_DAMAGE_MIN := 0.20  ## Floor for player blocked-kick damage, keeping late-round break times bounded.
 const CHEW_DAMAGE_BASE := 0.25  ## Normalized damage an angry bee deals per chew bite in round 1.
 const CHEW_DAMAGE_PER_ROUND := 0.05  ## Bee chew damage gained per round after round 1.
 const CHEW_DAMAGE_MAX := 1.0  ## Cap on bee chew damage so late rounds cannot one-shot durable blocks.

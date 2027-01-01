@@ -133,7 +133,7 @@ func _is_stun_enabled() -> bool:
 	return common.is_stun_enabled_global()
 
 
-## The player kicked/pecked the WALL facing it (either directly, or a block backed
+## The player kicked/kicked the WALL facing it (either directly, or a block backed
 ## against it). ONLY the kicked section (top/bottom/left/right) of the wall
 ## visibly shakes, in a wave rippling outward from `impact_cell` along that side,
 ## and every bee NEXT TO THAT SECTION is stunned — period: no distance limit

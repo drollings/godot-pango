@@ -58,11 +58,11 @@ func _build() -> void:
 	card.add_child(stats_panel)
 	UIKit.make_stat_row(stats_panel, "ROUND REACHED", "%02d" % rnd, Rect2(28, 14, 240, 36), Rect2(280, 14, 200, 38), 17, 19, GamePalette.COLOR_HUD_ACCENT, GamePalette.COLOR_HUD_ACCENT)
 	UIKit.make_stat_row(stats_panel, "BEES SQUISHED", "%d" % crushed, Rect2(28, 56, 240, 36), Rect2(280, 56, 200, 38), 17, 19, GamePalette.COLOR_HUD_ACCENT, GamePalette.COLOR_HUD_CREAM)
-	UIKit.make_stat_row(stats_panel, "BEST PECK CHAIN", "x%d" % maxi(1, best_chain), Rect2(28, 98, 240, 36), Rect2(280, 98, 200, 38), 17, 19, GamePalette.COLOR_HUD_ACCENT, GamePalette.COLOR_HUD_GOLD)
+	UIKit.make_stat_row(stats_panel, "BEST KICK CHAIN", "x%d" % maxi(1, best_chain), Rect2(28, 98, 240, 36), Rect2(280, 98, 200, 38), 17, 19, GamePalette.COLOR_HUD_ACCENT, GamePalette.COLOR_HUD_GOLD)
 	UIKit.make_stat_row(stats_panel, "DIAMOND BONUSES", "%d" % dia, Rect2(28, 140, 240, 36), Rect2(280, 140, 200, 38), 17, 19, GamePalette.COLOR_HUD_ACCENT, GamePalette.COLOR_HUD_ACCENT)
 
 	_menu = OverlayMenu.new()
-	_menu.add_entry("(%s) PLAY AGAIN" % UIKit.action_primary_key_name("action_peck"), func(): _restart(), GamePalette.COLOR_HUD_GREEN, card, Vector2(110, 536), Vector2(460, 60), 23)
+	_menu.add_entry("(%s) PLAY AGAIN" % UIKit.action_primary_key_name("action_kick"), func(): _restart(), GamePalette.COLOR_HUD_GREEN, card, Vector2(110, 536), Vector2(460, 60), 23)
 	_menu.add_entry("(ESC) QUIT TO MAIN", func(): _to_title(), GamePalette.COLOR_HUD_ACCENT, card, Vector2(110, 614), Vector2(460, 56), 21, true, [KEY_Q, KEY_ESCAPE], HORIZONTAL_ALIGNMENT_CENTER, -1, false)
 	_menu.build_buttons(_audio_port())
 	grab_first_focus(card)
@@ -89,9 +89,9 @@ func _to_title() -> void:
 
 
 func _input(event: InputEvent) -> void:
-	# The peck action (whatever key/button it is bound to) plays again,
+	# The kick action (whatever key/button it is bound to) plays again,
 	# replacing R/Enter/ui_accept. Works for keyboard and gamepad alike.
-	if event.is_action_pressed("action_peck"):
+	if event.is_action_pressed("action_kick"):
 		_restart()
 		_consume_input_event()
 		return
