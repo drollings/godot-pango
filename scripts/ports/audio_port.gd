@@ -4,6 +4,7 @@ extends RefCounted
 ## Typed audio role port. Canonical playback takes typed overrides; the
 ## dictionary override form converts through decode_overrides exactly once.
 
+
 class OverrideValues:
 	var volume_db: float = NAN
 	var pitch: float = NAN

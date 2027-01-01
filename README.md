@@ -21,6 +21,7 @@ make lint      # exact + calibrated quality/architecture/performance gates
 make repo-check      # verify project sources/UID sidecars are tracked
 make boot-log-test   # control tests for startup script/parse error detection
 make clean-clone-check # clean temp tree: init, smoke, verify, lint, strict, test
+make release   # full ordered release cycle (clean-clone, format-check, gd-lint, lint, perf-verify, test)
 make perf-verify # calibrated performance policy gate
 make format-check # verify gdformat formatting (see requirements-dev.txt)
 make gd-lint     # gdlint style checks (.gdlintrc)

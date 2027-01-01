@@ -12,6 +12,7 @@ var state: MatchState:
 	get:
 		return common.state if common != null else null
 
+
 func configure(p_common: BoardCommon, p_combat: CombatSystem) -> void:
 	common = p_common
 	combat_system = p_combat
@@ -116,7 +117,6 @@ func _can_grow_block_at(c: Vector2i, min_open_neighbors: int = 2) -> bool:
 
 ## Peck block at `target` in orthogonal direction `dir`.
 ## Returns one of: "slid", "shattered", "cracked", "anchored_bump", "hatch_locked", "no_block", "invalid".
-
 
 ## Diamond blocks may NEVER be slow-pushed (walking into one just bumps it);
 ## only normal BLOCKs can be slow-pushed. Diamonds are moved solely by pecking.

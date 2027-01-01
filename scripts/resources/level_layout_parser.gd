@@ -35,17 +35,23 @@ static func parse(cfg: LevelConfig) -> LayoutParseResult:
 	if cfg == null:
 		return LayoutParseResult.invalid("null LevelConfig")
 	if cfg.schema_version > LevelConfig.SCHEMA_VERSION:
-		return LayoutParseResult.invalid(
-			"schema_version %d is newer than supported %d" % [cfg.schema_version, LevelConfig.SCHEMA_VERSION],
-			LayoutParseResult.Status.FUTURE_VERSION_REFUSED,
+		return (
+			LayoutParseResult
+			. invalid(
+				"schema_version %d is newer than supported %d" % [cfg.schema_version, LevelConfig.SCHEMA_VERSION],
+				LayoutParseResult.Status.FUTURE_VERSION_REFUSED,
+			)
 		)
 	var guard: ConfigValueResult = LayoutRules.validate_runtime_layout(cfg)
 	if not guard.ok:
 		return LayoutParseResult.invalid(guard.reason)
 	if not cfg._migrate_schema():
-		return LayoutParseResult.invalid(
-			"schema_version %d is newer than supported %d" % [cfg.schema_version, LevelConfig.SCHEMA_VERSION],
-			LayoutParseResult.Status.FUTURE_VERSION_REFUSED,
+		return (
+			LayoutParseResult
+			. invalid(
+				"schema_version %d is newer than supported %d" % [cfg.schema_version, LevelConfig.SCHEMA_VERSION],
+				LayoutParseResult.Status.FUTURE_VERSION_REFUSED,
+			)
 		)
 	var result := LayoutParseResult.new()
 	var shape: LayoutShape = _build_shape(cfg)

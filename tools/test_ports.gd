@@ -286,13 +286,16 @@ class FakeAudioPort:
 	var apply_from_settings_calls: int = 0
 
 	func play_sfx(event_id: int, volume_db_override: float = NAN, pitch_override: float = NAN, extra_volume_db: float = 0.0) -> void:
-		sfx_calls.append(
-			{
-				"event": event_id,
-				"volume_db": volume_db_override,
-				"pitch": pitch_override,
-				"extra_volume_db": extra_volume_db,
-			}
+		(
+			sfx_calls
+			. append(
+				{
+					"event": event_id,
+					"volume_db": volume_db_override,
+					"pitch": pitch_override,
+					"extra_volume_db": extra_volume_db,
+				}
+			)
 		)
 
 	func play_sfx_overrides(event_id: int, overrides: Dictionary) -> void:

@@ -333,7 +333,7 @@ func _test_backup_suffix_recovery() -> void:
 			DirAccess.remove_absolute(p)
 	_write_text_file(bak_a, JSON.stringify({"app": "pango", "version": 1, "settings": {"high_score": 11}}) + "\n")
 	var result_a: ConfigReadResult = GameConfigPersistence.new(path_a).read_result()
-	h.expect(result_a.is_ok() and int(((result_a.payload.get("settings", {}) as Dictionary)).get("high_score", 0)) == 11, "Backup recovery: legacy .bak recovers payload")
+	h.expect(result_a.is_ok() and int((result_a.payload.get("settings", {}) as Dictionary).get("high_score", 0)) == 11, "Backup recovery: legacy .bak recovers payload")
 	h.expect(FileAccess.file_exists(abs_a) and not FileAccess.file_exists(bak_a), "Backup recovery: legacy .bak restored to target path")
 	# Suffixed crash-window backup recovery.
 	var path := "user://cleanup_backup_probe.json"

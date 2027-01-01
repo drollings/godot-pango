@@ -346,10 +346,7 @@ func _test_enemy_fsm_and_reinforcements() -> void:
 
 func _test_enemy_fsm_state_synchronization() -> void:
 	print("-- Enemy FSM state synchronization and signal timing --")
-	var cfg := _make_config(
-		{Vector2i(7, 12): "P", Vector2i(3, 3): "E"},
-		{"initial_enemies": 1, "enemy_count": 1, "spawn_telegraph_duration": 1.0, "min_blocks": 0}
-	)
+	var cfg := _make_config({Vector2i(7, 12): "P", Vector2i(3, 3): "E"}, {"initial_enemies": 1, "enemy_count": 1, "spawn_telegraph_duration": 1.0, "min_blocks": 0})
 	var b := _spawn_board(cfg)
 	var e: Enemy = b.enemies[0]
 	h.expect_eq(e.state, Enemy.State.SPAWNING, "Enemy setup bootstraps SPAWNING state")

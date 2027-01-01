@@ -562,4 +562,3 @@ func _draw() -> void:
 	_visual_pending = false
 	_fill_draw_model()
 	_get_renderer().draw_player()
-

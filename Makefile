@@ -1,4 +1,4 @@
-.PHONY: all help init build assets sfx levels run shots clean test verify smoke profile profile-scenarios replay format format-check gd-lint quality-self-test export verify-headers repo-check boot-log-test clean-clone-check boundary-report quality-report quality-calibrate quality-verify lint perf-verify
+.PHONY: all help init build assets sfx levels run shots clean test verify smoke profile profile-scenarios replay format format-check gd-lint quality-self-test export verify-headers repo-check boot-log-test clean-clone-check boundary-report quality-report quality-calibrate quality-verify lint perf-verify release release-deps
 
 GODOT ?= godot
 PYTHON ?= python3
@@ -39,6 +39,8 @@ help:
 	@echo "gd-lint    - Run gdlint style checks (gdtoolkit, .gdlintrc)"
 	@echo "quality-self-test - Fault-injection self-test for quality gates"
 	@echo "clean-clone-check - Export clean tree to temp dir, init, smoke, lint, and test"
+	@echo "release    - Run full release validation cycle in order (clean-clone, format, style, lint, perf, tests)"
+	@echo "release-deps - Verify external tools required by make release"
 	@echo "verify-headers - Print Godot version (toolchain sanity)"
 	@echo "clean      - Remove .godot cache folder"
 	@echo "export     - Export Linux release build to build/linux/pango.x86_64"
@@ -167,6 +169,22 @@ gd-lint:
 		echo "gdlint not found; install gdtoolkit (see requirements-dev.txt) and re-run."; \
 		exit 1; \
 	fi
+
+release-deps:
+	@for tool in $(GODOT) $(PYTHON) git gdformat gdlint; do \
+		if ! command -v "$$tool" >/dev/null 2>&1; then \
+			echo "release: missing required tool '$$tool' (install gdtoolkit via requirements-dev.txt for gdformat/gdlint)" >&2; \
+			exit 1; \
+		fi; \
+	done
+
+release: release-deps
+	$(MAKE) --no-print-directory clean-clone-check
+	$(MAKE) --no-print-directory format-check
+	$(MAKE) --no-print-directory gd-lint
+	$(MAKE) --no-print-directory lint
+	$(MAKE) --no-print-directory perf-verify
+	$(MAKE) --no-print-directory test
 
 quality-self-test:
 	$(PYTHON) $(PROJECT_DIR)/tools/quality_gate_self_test.py

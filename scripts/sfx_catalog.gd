@@ -166,12 +166,15 @@ func _append_record(record: Dictionary) -> void:
 	_by_name[String(record["name"])] = rec_id
 	_by_stem[String(record["stem"])] = rec_id
 	_ids_in_order.append(rec_id)
-	var mix := SfxMixConfig.new(
-		float(record["volume_db_min"]) if record.has("volume_db_min") else 0.0,
-		float(record["volume_db_max"]) if record.has("volume_db_max") else 0.0,
-		float(record["pitch_min"]) if record.has("pitch_min") else 1.0,
-		float(record["pitch_max"]) if record.has("pitch_max") else 1.0,
-		int(record["max_polyphony"]) if record.has("max_polyphony") else 4,
+	var mix := (
+		SfxMixConfig
+		. new(
+			float(record["volume_db_min"]) if record.has("volume_db_min") else 0.0,
+			float(record["volume_db_max"]) if record.has("volume_db_max") else 0.0,
+			float(record["pitch_min"]) if record.has("pitch_min") else 1.0,
+			float(record["pitch_max"]) if record.has("pitch_max") else 1.0,
+			int(record["max_polyphony"]) if record.has("max_polyphony") else 4,
+		)
 	)
 	_mix_configs[rec_id] = mix
 	_config_dicts[rec_id] = mix.to_dictionary()

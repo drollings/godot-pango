@@ -603,7 +603,6 @@ func _test_grid_state_systems() -> void:
 	_live_boards.pop_back()
 
 
-
 func _test_entity_motion_and_drawing() -> void:
 	print("-- Entity motion, oblique view, AI registry, and shared drawing primitives --")
 	# Canonical AI state registry: enum values, derived order, lookup helpers, preloaded scripts.
@@ -1205,7 +1204,6 @@ func _test_registries_settings_and_ui() -> void:
 	h.expect_eq(tp_pause.audio.sfx_calls.size(), 1, "PauseMenu keyboard volume shortcut keeps one click")
 	root.remove_child(pm)
 	pm.free()
-
 
 
 class TitleStateForTest:

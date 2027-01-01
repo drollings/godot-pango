@@ -2181,15 +2181,15 @@
   ],
   "performance": {
     "advisory_reason": "Wall-clock measurements vary with host load; kept advisory/report-only after calibration.",
-    "baseline_max_us_per_tick": 199.2,
-    "baseline_median_us_per_tick": 168.1,
-    "baseline_p95_us_per_tick": 199.2,
+    "baseline_max_us_per_tick": 152.5,
+    "baseline_median_us_per_tick": 149.0,
+    "baseline_p95_us_per_tick": 152.5,
     "baseline_runs_us_per_tick": [
-      149.5,
-      147.9,
-      168.1,
-      185.6,
-      199.2
+      145.4,
+      146.1,
+      150.2,
+      149.0,
+      152.5
     ],
     "blocking": false,
     "calibrated_ok": true,
@@ -2212,8 +2212,8 @@
           "resolution_scans": 0,
           "ticks": 120,
           "timing_samples": 120,
-          "total_us": 10652,
-          "us_per_tick": 88.8
+          "total_us": 5408,
+          "us_per_tick": 45.1
         },
         "noop_idle": {
           "active_blocks": 0,
@@ -2225,8 +2225,8 @@
           "resolution_scans": 0,
           "ticks": 30,
           "timing_samples": 30,
-          "total_us": 649,
-          "us_per_tick": 21.6
+          "total_us": 594,
+          "us_per_tick": 19.8
         },
         "round14_crowded": {
           "active_blocks": 0,
@@ -2238,8 +2238,8 @@
           "resolution_scans": 0,
           "ticks": 600,
           "timing_samples": 600,
-          "total_us": 218568,
-          "us_per_tick": 364.3
+          "total_us": 133936,
+          "us_per_tick": 223.2
         },
         "round1_effects": {
           "active_blocks": 0,
@@ -2251,8 +2251,8 @@
           "resolution_scans": 0,
           "ticks": 600,
           "timing_samples": 600,
-          "total_us": 130284,
-          "us_per_tick": 217.1
+          "total_us": 80774,
+          "us_per_tick": 134.6
         },
         "round1_idle": {
           "active_blocks": 0,
@@ -2264,8 +2264,8 @@
           "resolution_scans": 0,
           "ticks": 600,
           "timing_samples": 600,
-          "total_us": 137059,
-          "us_per_tick": 228.4
+          "total_us": 87565,
+          "us_per_tick": 145.9
         },
         "round6_angry": {
           "active_blocks": 0,
@@ -2277,19 +2277,19 @@
           "resolution_scans": 0,
           "ticks": 600,
           "timing_samples": 600,
-          "total_us": 131829,
-          "us_per_tick": 219.7
+          "total_us": 95228,
+          "us_per_tick": 158.7
         }
       }
     },
     "errors": [],
     "regression_detection_rate": 1.0,
     "regression_fixture_runs_us_per_tick": [
-      1940.4,
-      1896.3,
-      1808.4
+      1316.4,
+      1361.9,
+      1299.1
     ],
-    "threshold_us_per_tick": 398.4
+    "threshold_us_per_tick": 305.0
   },
   "policy_calibrated": true,
   "policy_rules_sha256": "64728ee63a20656001a8c60229cd2405441edd2ffd60e079fa4170c5ed5b3b81",

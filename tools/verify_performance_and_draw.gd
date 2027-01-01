@@ -181,14 +181,23 @@ func _test_ring_scan_order_preserving_optimization() -> void:
 	var visit_fast := [0]
 	var visit_ref := [0]
 	var origin2 := Vector2i(4, 4)
-	var pred_count := func(c: Vector2i) -> bool:
-		return c == Vector2i(12, 12)
-	var f1 := Utils.ring_scan(origin2, 10, Vector2i(-1, -1), func(c: Vector2i) -> bool:
-		visit_fast[0] += 1
-		return pred_count.call(c))
-	var r1 := _reference_ring_scan(origin2, 10, Vector2i(-1, -1), func(c: Vector2i) -> bool:
-		visit_ref[0] += 1
-		return pred_count.call(c))
+	var pred_count := func(c: Vector2i) -> bool: return c == Vector2i(12, 12)
+	var f1 := Utils.ring_scan(
+		origin2,
+		10,
+		Vector2i(-1, -1),
+		func(c: Vector2i) -> bool:
+			visit_fast[0] += 1
+			return pred_count.call(c)
+	)
+	var r1 := _reference_ring_scan(
+		origin2,
+		10,
+		Vector2i(-1, -1),
+		func(c: Vector2i) -> bool:
+			visit_ref[0] += 1
+			return pred_count.call(c)
+	)
 	h.expect_eq(f1, r1, "ring_scan optimized and reference agree on far match")
 	h.expect(visit_fast[0] < visit_ref[0], "ring_scan skips already-visited interior cells")
 

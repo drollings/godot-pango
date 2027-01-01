@@ -9,6 +9,7 @@ var state: MatchState:
 	get:
 		return common.state if common != null else null
 
+
 func configure(p_common: BoardCommon) -> void:
 	common = p_common
 

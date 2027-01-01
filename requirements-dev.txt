@@ -1,0 +1,2 @@
+# Pinned developer tools (tested with gdformat/gdlint 4.8.0).
+gdtoolkit==4.8.0

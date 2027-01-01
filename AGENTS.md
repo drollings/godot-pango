@@ -14,6 +14,7 @@ Contributor notes for maintaining and extending Pango (Godot 4.7, GDScript). Arc
 - `make quality-calibrate` — rebuild and validate `tools/golden/quality_gate_calibration.json` from labeled controls and known-bad fixtures (rerun after changing checks, thresholds, or fixtures).
 - `make quality-verify` — verify the existing calibration report schema/freshness.
 - `make lint` — exact TC gates + live-calibrated v2 PC gates + strict production warning gate + gameplay/performance calibration verification + repo/UID strict check.
+- `make release` — verify release tooling (`release-deps`), then run the ordered full cycle: `clean-clone-check`, `format-check`, `gd-lint`, `lint`, `perf-verify`, `test`.
 - `make perf-verify` — calibrated performance policy gate (`tools/performance_gate.py`).
 - `make format-check` / `make gd-lint` — gdformat/gdlint style gates (pinned `gdtoolkit` in `requirements-dev.txt`, project rules in `.gdlintrc`).
 - `make quality-verify` also runs gameplay policy verification. Calibrated reports keep axes separate: PC (`PC-STATIC`, `PC-INSTRUMENTED`) measures producer confidence only and never waives TC (`TC-OUTCOME`, `TC-EXACT-CONTRACT`) failures; tuned parameters are chosen on a selection split and judged on held-out data.

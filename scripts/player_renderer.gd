@@ -121,7 +121,6 @@ func _draw_side(r: float, lean: float = 0.0) -> void:
 	canvas.draw_polyline(PackedVector2Array([top_pt, Vector2(tip_x, r * 0.05), bot_pt]), GamePalette.COLOR_PLAYER_LINE, 1.8, true)
 
 
-
 func _draw_front(r: float, _push_lunge: float = 0.0, lean: float = 0.0) -> void:
 	# lean = downward (toward viewer/block) shift of head/upper body during a peck.
 	# Feet at bottom left/right, stepping slightly in/out with walk.

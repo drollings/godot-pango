@@ -2864,12 +2864,12 @@
     }
   },
   "input_file_hashes": {
-    "__combined__": "8a6742857c08e100c020bc61677587343c4a6432594b0adeb5e78cd0f15ea855",
+    "__combined__": "c2e77b23c6f49b2ede264c3f1558ff99dc53d591be170661688235b574937721",
     "scripts/entities/enemy.gd": "a38cd3f190ca3378c9f238b4362d2ef439c55aac86f3aa1fe85faa6ea94b943b",
     "scripts/game_tuning.gd": "d426897f54ea8787e1545ef6a4e2389c38315f47e765f02ad9d16cf277507450",
-    "scripts/grid/block_system.gd": "4877a1265b9634b1a1e0ea943b101a932f9050bb59650f85ff84ce74f58f61cf",
-    "scripts/grid/combat_system.gd": "f82f6571e354cdc7cc74c1e434e36977967ff0619a1df0e3023dee164756e005",
-    "scripts/grid/round_director.gd": "5ca7316f81b3f50d423b1b4951bd1a72ad33370aaf9b0c7b4fc2f9a319db0edf",
+    "scripts/grid/block_system.gd": "0cc2922a78232f784df5664b4c280d0c0b372cab5fd0af9e182f07200ad21f20",
+    "scripts/grid/combat_system.gd": "0f36623ce287e319ef2e47dccf42251f2622e8dffea6f620beda1cbe16fbf1ed",
+    "scripts/grid/round_director.gd": "199d88411354cae1c42f03ce48816f34bdccbcfdc37ddd6e3616e01547801d5d",
     "tools/arcade_bot.gd": "16a82ef472055026c010b17d0b59a253b02c7450e9fe387cc7bb862b03231b48",
     "tools/board_test_fixture.gd": "79081d4ec2528c2bc18477036e348b36de5ff33aa37bc2df6f5de72ce88f874c",
     "tools/bot_seeds.gd": "a45582c3f761c719a61b58214aa85cd09aa2efa43aeee083ea697f485cc8f4d1",
@@ -2886,12 +2886,12 @@
     "trials_k": 2
   },
   "policy_files": {
-    "__combined__": "8a6742857c08e100c020bc61677587343c4a6432594b0adeb5e78cd0f15ea855",
+    "__combined__": "c2e77b23c6f49b2ede264c3f1558ff99dc53d591be170661688235b574937721",
     "scripts/entities/enemy.gd": "a38cd3f190ca3378c9f238b4362d2ef439c55aac86f3aa1fe85faa6ea94b943b",
     "scripts/game_tuning.gd": "d426897f54ea8787e1545ef6a4e2389c38315f47e765f02ad9d16cf277507450",
-    "scripts/grid/block_system.gd": "4877a1265b9634b1a1e0ea943b101a932f9050bb59650f85ff84ce74f58f61cf",
-    "scripts/grid/combat_system.gd": "f82f6571e354cdc7cc74c1e434e36977967ff0619a1df0e3023dee164756e005",
-    "scripts/grid/round_director.gd": "5ca7316f81b3f50d423b1b4951bd1a72ad33370aaf9b0c7b4fc2f9a319db0edf",
+    "scripts/grid/block_system.gd": "0cc2922a78232f784df5664b4c280d0c0b372cab5fd0af9e182f07200ad21f20",
+    "scripts/grid/combat_system.gd": "0f36623ce287e319ef2e47dccf42251f2622e8dffea6f620beda1cbe16fbf1ed",
+    "scripts/grid/round_director.gd": "199d88411354cae1c42f03ce48816f34bdccbcfdc37ddd6e3616e01547801d5d",
     "tools/arcade_bot.gd": "16a82ef472055026c010b17d0b59a253b02c7450e9fe387cc7bb862b03231b48",
     "tools/board_test_fixture.gd": "79081d4ec2528c2bc18477036e348b36de5ff33aa37bc2df6f5de72ce88f874c",
     "tools/bot_seeds.gd": "a45582c3f761c719a61b58214aa85cd09aa2efa43aeee083ea697f485cc8f4d1",

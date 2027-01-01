@@ -12,6 +12,7 @@ var state: MatchState:
 	get:
 		return common.state if common != null else null
 
+
 func configure(p_common: BoardCommon, p_blocks: BlockSystem, p_combat: CombatSystem) -> void:
 	common = p_common
 	block_system = p_blocks

@@ -207,13 +207,33 @@ func _build_keys_menu() -> void:
 	var paging_y := 54.0 + float(visible_count) * 68.0
 	if page_count > 1:
 		if _keys_page > 0:
-			_menu.add_entry("(B) PREVIOUS PAGE", func():
-				_keys_page -= 1
-				_rebuild_content(), GamePalette.COLOR_HUD_ACCENT, _content, Vector2(170, paging_y), Vector2(260, 48), 18, true, [KEY_B])
+			_menu.add_entry(
+				"(B) PREVIOUS PAGE",
+				func():
+					_keys_page -= 1
+					_rebuild_content(),
+				GamePalette.COLOR_HUD_ACCENT,
+				_content,
+				Vector2(170, paging_y),
+				Vector2(260, 48),
+				18,
+				true,
+				[KEY_B]
+			)
 		if _keys_page < page_count - 1:
-			_menu.add_entry("(N) NEXT PAGE", func():
-				_keys_page += 1
-				_rebuild_content(), GamePalette.COLOR_HUD_ACCENT, _content, Vector2(450, paging_y), Vector2(260, 48), 18, true, [KEY_N])
+			_menu.add_entry(
+				"(N) NEXT PAGE",
+				func():
+					_keys_page += 1
+					_rebuild_content(),
+				GamePalette.COLOR_HUD_ACCENT,
+				_content,
+				Vector2(450, paging_y),
+				Vector2(260, 48),
+				18,
+				true,
+				[KEY_N]
+			)
 		paging_y += 58.0
 
 	var reset_y: float = maxf(412.0, paging_y + 18.0)

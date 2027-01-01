@@ -24,7 +24,6 @@ const SAVE_PATH := "user://save.cfg"  ## Legacy settings file (migration source 
 const LEGACY_KEYBINDINGS_CFG := "user://keybindings.cfg"
 const GAME_STATE_MACHINE_SCRIPT := preload("res://scripts/states/game/game_state_machine.gd")
 
-
 static var RE_BINDABLE_ACTIONS: Array[String] = ActionCatalog.bindable_actions()
 
 var game_fsm: StateMachine = null

@@ -10,7 +10,6 @@ const SoundScript := preload("res://scripts/sound_manager.gd")
 const ManagerScript := preload("res://scripts/game_manager.gd")
 const TestPorts := preload("res://tools/test_ports.gd")
 
-
 var h = Harness.new()
 
 

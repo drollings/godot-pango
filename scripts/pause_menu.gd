@@ -110,5 +110,3 @@ func _input(event: InputEvent) -> void:
 	# Handling KEY_P here too double-toggles within one press (see main.gd).
 	if _menu != null and _menu.handle_key_event(ke):
 		_consume_input_event()
-
-
