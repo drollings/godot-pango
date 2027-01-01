@@ -8,7 +8,7 @@ extends RefCounted
 
 static func ensure_action(action_name: String) -> void:
 	if not InputMap.has_action(action_name):
-		InputMap.add_action(action_name, 0.35)
+		InputMap.add_action(action_name, ActionCatalog.ACTION_DEADZONE)
 
 
 static func replace_keyboard_events(action_name: String, keyboard_events: Array) -> void:

@@ -25,7 +25,7 @@ POLICY_FUNCTIONS = [
     ("scripts/sfx_catalog.gd", "register_spec"),
     ("scripts/sfx_catalog.gd", "ordinal_for_name"),
     ("scripts/sound_manager.gd", "play_sfx_config"),
-    ("scripts/sound_manager.gd", "resolve_spec_stream_paths"),
+    ("scripts/sfx_catalog.gd", "stream_paths_for_spec"),
 ]
 REQUIRED = {
     "sfx_name_guard": {"precision": 1.0, "recall": 1.0},

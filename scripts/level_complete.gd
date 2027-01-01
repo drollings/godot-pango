@@ -6,12 +6,13 @@ extends GameOverlay
 signal next_level
 signal back_to_title
 
-## Set by Main before add_child (mirrors reference project's bonus_info pattern).
-var summary: Dictionary = {}
+## Set by Main before add_child via typed OverlayContext.
+var summary: RoundSummary = null
+var _next_config: LevelConfig = null
+var _menu: OverlayMenu = null
 
 var _elapsed: float = 0.0
 var _done: bool = false
-var _next_config: LevelConfig = null
 var _preview: LevelPreviewWidget = null
 var _next_info_label: Label
 var _tally_bar: UIBarWidget = null
@@ -20,6 +21,7 @@ var _tally_bar: UIBarWidget = null
 func setup_overlay_context(context: OverlayContext) -> void:
 	if context != null:
 		summary = context.summary
+		_next_config = context.next_config
 
 
 func signal_bindings() -> Array[OverlayBinding]:
@@ -35,47 +37,49 @@ func _ready() -> void:
 
 
 func _build() -> void:
-	if summary.is_empty():
-		summary = _get_services().get_last_round_summary()
+	if summary == null:
+		var run_port := _run_port()
+		if run_port != null:
+			summary = RoundSummary.from_dictionary(run_port.get_last_round_summary())
+	if summary == null:
+		summary = RoundSummary.new()
 
-	_next_config = LevelCatalog.get_round_config(_next_round_number())
-
-	var card := UIKit.make_overlay_shell(self, Rect2(170, 74, 940, 812), GamePalette.COLOR_HUD_GOLD, Color(0.05, 0.032, 0.018, 0.98), Color(0.03, 0.02, 0.005, 0.78), 16)
+	var card := UIKit.make_overlay_shell(self, Rect2(170, 74, 940, 812), GamePalette.COLOR_HUD_GOLD, GamePalette.COLOR_UI_LEVEL_BG, GamePalette.COLOR_UI_LEVEL_DIM, 16)
 
 	card.add_child(UIKit.make_label("ROUND CLEAR!", Vector2(120, 22), 58, GamePalette.COLOR_HUD_GREEN, HORIZONTAL_ALIGNMENT_CENTER, 700, 7, 74))
 	card.add_child(UIKit.make_icon_rect("pango_icon", Vector2(74, 74), Vector2(32, 24), true))
 	card.add_child(UIKit.make_icon_rect("diamond_gem", Vector2(70, 70), Vector2(card.size.x - 102, 26), true))
 
-	var rnum := int(summary.get("round", 1))
-	var rname := String(summary.get("round_name", ""))
+	var rnum := summary.round_number
+	var rname := summary.round_name
 	card.add_child(UIKit.make_label("ROUND %02d  —  %s" % [rnum, rname], Vector2(60, 104), 22, GamePalette.COLOR_HUD_TEXT, HORIZONTAL_ALIGNMENT_CENTER, 820, 3, 32))
 
 	# Left tally column inside card (local coords)
 	var left_x := 56.0
 	var row_y := 164.0
-	_add_row(card, left_x, row_y, GamePalette.COLOR_HUD_TEXT, "BEES SQUISHED", "%d / %d" % [int(summary.get("enemies_crushed", 0)), int(summary.get("quota", 0))], GamePalette.COLOR_HUD_CREAM)
-	_add_row(card, left_x, row_y + 44.0, GamePalette.COLOR_HUD_TEXT, "SQUISH & COMBO POINTS", "+%d" % int(summary.get("crush_points", 0)), GamePalette.COLOR_HUD_CREAM)
-	_add_row(card, left_x, row_y + 88.0, GamePalette.COLOR_HUD_TEXT, "BEST PECK CHAIN", "x%d" % maxi(1, int(summary.get("best_chain", 1))), GamePalette.COLOR_HUD_GOLD)
-	_add_row(card, left_x, row_y + 132.0, GamePalette.COLOR_HUD_TEXT, "DIAMOND BONUS  (+%d)" % int(summary.get("diamond_points", 0)), "x%d" % int(summary.get("diamond_bonuses", 0)), GamePalette.COLOR_HUD_ACCENT)
-	_add_row(card, left_x, row_y + 176.0, GamePalette.COLOR_HUD_TEXT, "BLOCKS SHATTERED", "%d" % int(summary.get("blocks_shattered", 0)), GamePalette.COLOR_HUD_ACCENT)
+	_make_row(card, left_x, row_y, GamePalette.COLOR_HUD_TEXT, "BEES SQUISHED", "%d / %d" % [summary.enemies_crushed, summary.quota], GamePalette.COLOR_HUD_CREAM)
+	_make_row(card, left_x, row_y + 44.0, GamePalette.COLOR_HUD_TEXT, "SQUISH & COMBO POINTS", "+%d" % summary.crush_points, GamePalette.COLOR_HUD_CREAM)
+	_make_row(card, left_x, row_y + 88.0, GamePalette.COLOR_HUD_TEXT, "BEST PECK CHAIN", "x%d" % maxi(1, summary.best_chain), GamePalette.COLOR_HUD_GOLD)
+	_make_row(card, left_x, row_y + 132.0, GamePalette.COLOR_HUD_TEXT, "DIAMOND BONUS  (+%d)" % summary.diamond_points, "x%d" % summary.diamond_bonuses, GamePalette.COLOR_HUD_ACCENT)
+	_make_row(card, left_x, row_y + 176.0, GamePalette.COLOR_HUD_TEXT, "BLOCKS SHATTERED", "%d" % summary.blocks_shattered, GamePalette.COLOR_HUD_ACCENT)
 
 	# Bonus sub-panel
 	var bonus_box := Panel.new()
 	bonus_box.position = Vector2(left_x - 14, row_y + 232.0)
 	bonus_box.size = Vector2(490, 176)
-	bonus_box.add_theme_stylebox_override("panel", GameDrawing.make_card_style(Color(0.06, 0.04, 0.02, 0.92), GamePalette.COLOR_PANEL_EDGE_GOLD, 10, 2))
+	bonus_box.add_theme_stylebox_override("panel", GameDrawing.make_card_style(GamePalette.COLOR_UI_BONUS_BG, GamePalette.COLOR_PANEL_EDGE_GOLD, 10, 2))
 	bonus_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	card.add_child(bonus_box)
 
-	_add_row(bonus_box, 18, 12, GamePalette.COLOR_HUD_ACCENT, "ROUND CLEAR BONUS", "+%d" % int(summary.get("clear_bonus", 0)), GamePalette.COLOR_HUD_GREEN)
-	_add_row(bonus_box, 18, 52, GamePalette.COLOR_HUD_ACCENT, "TIME BONUS  (%.1fs)" % float(summary.get("round_time", 0.0)), "+%d" % int(summary.get("time_bonus", 0)), GamePalette.COLOR_HUD_GREEN)
-	_add_row(bonus_box, 18, 102, GamePalette.COLOR_HUD_TEXT, "TOTAL SCORE", "%06d" % int(summary.get("score_after_bonus", 0)), GamePalette.COLOR_HUD_GOLD, 24)
+	_make_row(bonus_box, 18, 12, GamePalette.COLOR_HUD_ACCENT, "ROUND CLEAR BONUS", "+%d" % summary.clear_bonus, GamePalette.COLOR_HUD_GREEN)
+	_make_row(bonus_box, 18, 52, GamePalette.COLOR_HUD_ACCENT, "TIME BONUS  (%.1fs)" % summary.round_time, "+%d" % summary.time_bonus, GamePalette.COLOR_HUD_GREEN)
+	_make_row(bonus_box, 18, 102, GamePalette.COLOR_HUD_TEXT, "TOTAL SCORE", "%06d" % summary.score_after_bonus, GamePalette.COLOR_HUD_GOLD, 24)
 
 	# Right preview panel inside card
 	var pv_panel := Panel.new()
 	pv_panel.position = Vector2(578, row_y)
 	pv_panel.size = Vector2(312, 428)
-	pv_panel.add_theme_stylebox_override("panel", GameDrawing.make_card_style(Color(0.055, 0.036, 0.02, 0.96), GamePalette.COLOR_PANEL_EDGE, 10, 2))
+	pv_panel.add_theme_stylebox_override("panel", GameDrawing.make_card_style(GamePalette.COLOR_UI_PREVIEW_BG, GamePalette.COLOR_PANEL_EDGE, 10, 2))
 	pv_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	card.add_child(pv_panel)
 
@@ -98,32 +102,27 @@ func _build() -> void:
 	pv_panel.add_child(_next_info_label)
 
 	# Continue button & auto-advance bar
-	var next_cb := func(): _advance_now()
-	var audio_port: AudioPort = audio if audio != null else LegacyGameServicesPorts.audio_bridge(_get_services())
-	var next_btn := UIKit.make_button_with_audio("(%s) START ROUND %02d" % [UIKit.action_primary_key_name("action_peck"), nr], Rect2(190, 654, 560, 62), 23, GamePalette.COLOR_HUD_GREEN, next_cb, audio_port, true)
-	card.add_child(next_btn)
-	if next_btn.is_inside_tree():
-		next_btn.grab_focus()
-	else:
-		next_btn.call_deferred("grab_focus")
+	_menu = OverlayMenu.new()
+	_menu.add_entry("(%s) START ROUND %02d" % [UIKit.action_primary_key_name("action_peck"), nr], func(): _advance_now(), GamePalette.COLOR_HUD_GREEN, card, Vector2(190, 654), Vector2(560, 62), 23)
+	_menu.build_buttons(_audio_port())
+	grab_first_focus(card)
 
-	_tally_bar = UIKit.make_bar_widget(Rect2(290, 730, 360, 10), Color(0.08, 0.14, 0.18))
+	_tally_bar = UIKit.make_bar_widget(Rect2(290, 730, 360, 10), GamePalette.COLOR_UI_TALLY_BG)
 	card.add_child(_tally_bar.bg)
 	_tally_bar.bg.visible = GameTuning.AUTO_ADVANCE_TALLY_SECONDS > 0.0
 
 
 func _next_round_number() -> int:
-	var svc := _get_services()
-	if svc.is_game_manager_available():
-		return svc.get_current_round() + 1
-	return int(summary.get("round", 1)) + 1
+	if _next_config != null:
+		return _next_config.round_number
+	var run_port := _run_port()
+	if run_port != null and run_port.has_run_state():
+		return run_port.get_current_round() + 1
+	return summary.round_number + 1
 
 
-func _add_row(parent: Control, x: float, y: float, caption_col: Color, caption: String, value: String, val_col: Color, fsize: int = 18) -> void:
-	var region_w := 440.0
-	parent.add_child(UIKit.make_label(caption, Vector2(x, y), fsize, caption_col, HORIZONTAL_ALIGNMENT_LEFT, 280, 2, 32))
-	var vl := UIKit.make_label(value, Vector2(x + region_w - 180.0, y), fsize, val_col, HORIZONTAL_ALIGNMENT_RIGHT, 180, 3, 32)
-	parent.add_child(vl)
+func _make_row(parent: Control, x: float, y: float, caption_col: Color, caption: String, value: String, val_col: Color, fsize: int = 18) -> void:
+	UIKit.make_stat_row(parent, caption, value, Rect2(x, y, 280, 32), Rect2(x + 260.0, y, 180, 32), fsize, fsize, caption_col, val_col)
 
 
 func _process(delta: float) -> void:
@@ -132,13 +131,17 @@ func _process(delta: float) -> void:
 	if _elapsed < 0.65:
 		var tick_phase := int(_elapsed * 14.0)
 		if tick_phase != int((_elapsed - delta) * 14.0):
-			_get_services().play_sfx_named("TALLY", {"volume_db": -8.0})
+			var tally_audio := _audio_port()
+			if tally_audio != null:
+				tally_audio.play_sfx(SfxCatalog.Event.TALLY, -8.0)
 	if GameTuning.AUTO_ADVANCE_TALLY_SECONDS > 0.0 and not _done:
 		var frac := clampf(_elapsed / GameTuning.AUTO_ADVANCE_TALLY_SECONDS, 0.0, 1.0)
 		if _tally_bar != null and is_instance_valid(_tally_bar.fill):
 			_tally_bar.set_fraction(frac)
 		if _elapsed >= GameTuning.AUTO_ADVANCE_TALLY_SECONDS:
-			_get_services().play_sfx_named("UI_SELECT")
+			var select_audio := _audio_port()
+			if select_audio != null:
+				select_audio.play_sfx(SfxCatalog.Event.UI_SELECT)
 			_advance_now()
 
 
@@ -156,17 +159,18 @@ func _input(event: InputEvent) -> void:
 	# round, replacing Enter/ui_accept. Works for keyboard and gamepad alike.
 	if event.is_action_pressed("action_peck"):
 		if not _done:
-			_get_services().play_sfx_named("UI_SELECT")
+			var select_audio := _audio_port()
+			if select_audio != null:
+				select_audio.play_sfx(SfxCatalog.Event.UI_SELECT)
 		_advance_now()
 		_consume_input_event()
 		return
 	if event is InputEventKey:
 		var ke := event as InputEventKey
-		if ke.pressed and not ke.is_echo():
-			if ke.keycode == KEY_T:
-				_done = true
-				emit_signal("back_to_title")
-				_consume_input_event()
+		if ke.pressed and not ke.is_echo() and ke.keycode == KEY_T:
+			_done = true
+			emit_signal("back_to_title")
+			_consume_input_event()
 
 
 class LevelPreviewWidget:
@@ -200,7 +204,3 @@ class LevelPreviewWidget:
 			draw_circle(origin + (Vector2(ec) + Vector2(0.5, 0.5)) * cs, cs * 0.3, GamePalette.BEE_COLOR)
 		var pc := _layout.player_spawn
 		draw_circle(origin + (Vector2(pc) + Vector2(0.5, 0.5)) * cs, cs * 0.36, GamePalette.COLOR_PANGO_GREEN)
-
-
-func _consume_input_event() -> void:
-	UIKit.consume_input_event(self)

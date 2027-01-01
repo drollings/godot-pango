@@ -4,16 +4,9 @@ extends SceneTree
 
 const Harness := preload("res://tools/test_harness.gd")
 const Fixture := preload("res://tools/board_test_fixture.gd")
+const TestPorts := preload("res://tools/test_ports.gd")
 
 var h = Harness.new()
-
-
-class FakeAudioServices:
-	extends GameServices
-	var music_calls: Array = []
-
-	func play_music(track: String, fade: float = 0.25) -> void:
-		music_calls.append([track, fade])
 
 
 class RecordingState:
@@ -50,12 +43,13 @@ func _run() -> void:
 	_test_nested_and_overflow_transitions_are_bounded_and_ordered()
 	_test_restart_current_state_has_clean_lifecycle_and_timer_reset()
 	_test_inactive_tick_does_not_update_and_initialize_keeps_bootstrap_silent()
-	_test_runtime_layout_invalid_and_legacy_normalization_controls()
+	_test_layout_normalization_table()
 	_test_failed_load_round_preserves_live_board_byte_for_byte()
 	_test_main_rejects_invalid_round_without_run_or_fsm_mutation()
 	_test_game_mode_catalog_specs_and_overlay_context()
-	_test_state_audio_port_uses_injected_services_bridge()
+	_test_state_audio_port_uses_injected_port()
 	_test_round_director_phase_order()
+	_test_round_summary_and_explicit_hatch_conflicts()
 	# (maze property tests live in the extension suite)
 	h.restore_user_files()
 	quit(h.report("VERIFY STATE AND ROUND FLOW"))
@@ -95,7 +89,17 @@ func _layout_cfg(rows: PackedStringArray) -> LevelConfig:
 	return cfg
 
 
-func _test_runtime_layout_invalid_and_legacy_normalization_controls() -> void:
+func _test_layout_normalization_table() -> void:
+	var validate_cases: Array[Dictionary] = [
+		{"name": "borderless", "rows": PackedStringArray(["...", ".P.", "..."]), "ok": true},
+		{"name": "ragged", "rows": PackedStringArray(["#####", "#P.#", "###"]), "ok": true},
+		{"name": "missing_p", "rows": PackedStringArray(["###", "#.#", "###"]), "ok": true},
+		{"name": "unknown_char", "rows": PackedStringArray(["#####", "#P?#", "#####"]), "ok": false},
+	]
+	for vc in validate_cases:
+		var cfg := _layout_cfg(vc["rows"] as PackedStringArray)
+		h.expect_eq(LayoutRules.validate_runtime_layout(cfg).ok, bool(vc["ok"]), "Layout normalization validate: %s" % String(vc["name"]))
+
 	var borderless := _layout_cfg(PackedStringArray(["...", ".P.", "..."]))
 	var parsed: LayoutParseResult = borderless.parse_layout_typed()
 	h.expect(parsed.is_ok(), "Layout: borderless layout parses with border wrap")
@@ -103,8 +107,21 @@ func _test_runtime_layout_invalid_and_legacy_normalization_controls() -> void:
 		var dict: Dictionary = parsed.layout.to_dictionary()
 		h.expect_eq(int(dict.get("width", 0)), 5, "Layout: borderless wrap adds outer ring width")
 		h.expect_eq(parsed.layout.player_spawn, Vector2i(2, 2), "Layout: borderless P offset by wrap border")
+		h.expect_eq(dict, borderless.parse_layout(), "Layout: typed borderless result matches compatibility dictionary")
+	var inner := PackedStringArray(
+		[
+			"PX" + ".".repeat(13),
+			".".repeat(15),
+			".".repeat(15),
+		]
+	)
+	var inner_cfg := LevelConfig.new()
+	inner_cfg.layout = inner
+	var inner_typed: LayoutParseResult = inner_cfg.parse_layout_typed()
+	h.expect(inner_typed.is_ok() and inner_typed.layout.width == 17 and inner_typed.layout.height == 5, "Layout: typed borderless layout auto-wraps border")
+	h.expect_eq(inner_typed.layout.to_dictionary(), inner_cfg.parse_layout(), "Layout: typed borderless result matches compatibility dictionary")
 	var ragged := _layout_cfg(PackedStringArray(["#####", "#P.#", "###"]))
-	h.expect(ragged.parse_layout_typed().is_ok(), "Layout: ragged rows parse (legacy normalization)")
+	h.expect(ragged.parse_layout_typed().is_ok(), "Layout: ragged rows parse")
 	var no_p := _layout_cfg(PackedStringArray(["###", "#.#", "###"]))
 	h.expect(no_p.parse_layout_typed().is_ok(), "Layout: missing P parses (runtime fallback)")
 	for ch in ["?", "Q", "Z"]:
@@ -114,8 +131,7 @@ func _test_runtime_layout_invalid_and_legacy_normalization_controls() -> void:
 		h.expect(not result.is_ok() and result.status == LayoutParseResult.Status.INVALID and result.layout == null and not result.error.is_empty(), "Layout: unknown char %s rejected INVALID with error" % ch)
 		h.expect_eq(bad.schema_version, 0, "Layout: schema_version unchanged on INVALID failure")
 	var wide := _layout_cfg(PackedStringArray(["#".repeat(100), "#P#", "###"]))
-	var wide_result: LayoutParseResult = wide.parse_layout_typed()
-	h.expect(wide_result.status == LayoutParseResult.Status.INVALID, "Layout: over-cap dimension rejected INVALID")
+	h.expect(wide.parse_layout_typed().status == LayoutParseResult.Status.INVALID, "Layout: over-cap dimension rejected INVALID")
 	var negative := _layout_cfg(PackedStringArray(["###", "#P#", "###"]))
 	negative.grid_width = -2
 	h.expect(negative.parse_layout_typed().status == LayoutParseResult.Status.INVALID, "Layout: negative grid_width rejected INVALID")
@@ -126,6 +142,12 @@ func _test_runtime_layout_invalid_and_legacy_normalization_controls() -> void:
 	future.schema_version = 2
 	var future_result: LayoutParseResult = future.parse_layout_typed()
 	h.expect(future_result.status == LayoutParseResult.Status.FUTURE_VERSION_REFUSED and future.schema_version == 2, "Layout: future schema refused with version unchanged")
+	var first_p := _layout_cfg(PackedStringArray(["#####", "#P.P#", "#####"]))
+	var first_p_result: LayoutParseResult = first_p.parse_layout_typed()
+	h.expect(first_p_result.is_ok() and first_p_result.layout.player_spawn == Vector2i(1, 1), "Layout: first P marker wins spawn")
+	var four_d := _layout_cfg(PackedStringArray(["######", "#D.DD#", "#..D.#", "#P...#", "######"]))
+	var cap_result: LayoutParseResult = four_d.parse_layout_typed()
+	h.expect(cap_result.is_ok() and cap_result.layout.diamond_cells.size() == GameTuning.MAX_DIAMOND_BLOCKS_PER_LEVEL, "Layout: 4th diamond marker capped at MAX_DIAMOND_BLOCKS_PER_LEVEL")
 
 
 func _board_snapshot(board: GridBoard) -> Dictionary:
@@ -264,24 +286,28 @@ func _test_game_mode_catalog_specs_and_overlay_context() -> void:
 	h.expect(catalog.spec_for_key(&"paused") != null and catalog.spec_for_key(&"paused").overlay_scene != null, "Catalog: paused spec has overlay scene")
 	h.expect(catalog.spec_for_key(&"playing") != null and catalog.spec_for_key(&"playing").overlay_scene == null, "Catalog: playing spec has no overlay")
 	h.expect(catalog.spec_for_key(&"level_complete").uses_round_summary, "Catalog: level_complete uses round summary")
+	h.expect(catalog.spec_for_key(&"level_complete").overlay_kind == &"level_complete", "Catalog: level_complete overlay kind is authoritative")
+	h.expect(catalog.spec_for_key(&"paused").side_panels_visible and not catalog.spec_for_key(&"title").side_panels_visible, "Catalog: side-panel visibility comes from mode specs")
+	h.expect(catalog.spec_for_key(&"title").state_script != null and catalog.spec_for_key(&"title").node_name == "Title", "Catalog: state script and node name are present")
 	var fresh: GameModeCatalog = GameModeCatalog.with_builtins()
 	h.expect(not fresh.register_spec(fresh.state_specs()[0]), "Catalog: duplicate key registration rejected on fresh instance")
 	h.expect(fresh.register_spec(GameModeSpec.new(&"custom_mode", "Custom", null, null)), "Catalog: new key registers on fresh instance")
-	var ctx_a := OverlayContext.new({"score": 1})
+	var summary_a := RoundSummary.new()
+	summary_a.round_number = 1
+	var ctx_a := OverlayContext.new(summary_a)
 	var ctx_b := OverlayContext.new()
-	ctx_a.summary["score"] = 99
-	h.expect_eq(int(ctx_b.summary.get("score", 0)), 0, "OverlayContext: summaries are not shared between instances")
+	ctx_a.summary.round_number = 99
+	h.expect_eq(ctx_b.summary.round_number, 1, "OverlayContext: summaries are not shared between instances")
 
 
-func _test_state_audio_port_uses_injected_services_bridge() -> void:
+func _test_state_audio_port_uses_injected_port() -> void:
 	var title_script := preload("res://scripts/states/game/title_state.gd") as GDScript
 	var state_node := title_script.new() as State
-	h.expect(state_node.get_services() == null, "State: get_services returns injected field only (no global lookup)")
-	h.expect(state_node.audio_port() == null, "State: audio_port null without injected audio or services")
-	var fake := FakeAudioServices.new()
-	state_node.services = fake
+	h.expect(state_node.audio_port() == null, "State: audio_port null without injected audio port")
+	var tp = TestPorts.make()
+	state_node.audio = tp.audio
 	state_node.enter()
-	h.expect_eq(fake.music_calls, [["title", 0.45]], "State: title enter plays title music via legacy bridge")
+	h.expect_eq(tp.audio.music_calls, [["title", 0.45]], "State: title enter plays title music via injected audio port")
 
 
 class PhaseSpy:
@@ -537,3 +563,34 @@ func _test_inactive_tick_does_not_update_and_initialize_keeps_bootstrap_silent()
 	if is_instance_valid(game_fsm):
 		Engine.get_main_loop().root.remove_child(game_fsm)
 		game_fsm.free()
+
+
+func _test_round_summary_and_explicit_hatch_conflicts() -> void:
+	var source := {
+		"round": 3,
+		"round_name": "Probe",
+		"round_time": 12.5,
+		"enemies_crushed": 4,
+		"quota": 6,
+		"crush_points": 900,
+		"shatter_points": 0,
+		"diamond_points": 5000,
+		"diamond_bonuses": 1,
+		"best_chain": 3,
+		"blocks_shattered": 2,
+		"clear_bonus": 1000,
+		"time_bonus": 250,
+		"total_bonus": 1250,
+		"score_before_bonus": 7000,
+		"score_after_bonus": 8250,
+	}
+	var summary := RoundSummary.from_dictionary(source)
+	h.expect_eq(summary.to_dictionary(), source, "RoundSummary: dictionary round-trip preserves every boundary key")
+	var cfg := _layout_cfg(PackedStringArray(["#####", "#D..#", "#P..#", "#...#", "#####"]))
+	cfg.hatch_spawn_cells = [Vector2i(1, 1), Vector2i(3, 3)]
+	var parsed := cfg.parse_layout_typed()
+	h.expect(parsed.is_ok(), "Explicit hatch conflict fixture parses")
+	if parsed.is_ok():
+		h.expect(not parsed.layout.hatch_cells.has(Vector2i(1, 1)), "Explicit hatch on diamond cell is ignored")
+		h.expect(parsed.layout.hatch_cells.has(Vector2i(3, 3)), "Valid explicit hatch cell is merged")
+		h.expect(parsed.layout.block_cells.has(Vector2i(3, 3)), "Valid explicit hatch cell becomes a block cell")

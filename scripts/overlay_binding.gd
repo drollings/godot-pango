@@ -18,7 +18,3 @@ var action: int = Action.START_GAME
 func _init(p_signal_name: StringName = &"", p_action: int = Action.START_GAME) -> void:
 	signal_name = p_signal_name
 	action = p_action
-
-
-static func create(p_signal_name: StringName, p_action: int) -> OverlayBinding:
-	return OverlayBinding.new(p_signal_name, p_action)

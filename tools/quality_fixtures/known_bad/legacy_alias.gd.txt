@@ -1,0 +1,4 @@
+extends Node
+
+func old_peck(board: Node, target: Vector2i, dir: Vector2i) -> void:
+	board.shove_block_at(target, dir)

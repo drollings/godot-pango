@@ -9,10 +9,10 @@ signal settings_changed
 
 enum WindowMode { WINDOWED, BORDERLESS, FULLSCREEN }
 
-const DEFAULT_WINDOW_MODE := WindowMode.WINDOWED
-const DEFAULT_RESOLUTION_X := 1280
-const DEFAULT_RESOLUTION_Y := 960
-const MIN_RESOLUTION_X := 640
+const DEFAULT_WINDOW_MODE := ConfigPayloadSchema.DEFAULT_GRAPHICS_WINDOW_MODE
+const DEFAULT_RESOLUTION_X := ConfigPayloadSchema.DEFAULT_GRAPHICS_RESOLUTION_X
+const DEFAULT_RESOLUTION_Y := ConfigPayloadSchema.DEFAULT_GRAPHICS_RESOLUTION_Y
+const MIN_RESOLUTION_X := ConfigPayloadSchema.MIN_RESOLUTION_DIMENSION
 const MIN_RESOLUTION_Y := 480
 const LEGACY_GRAPHICS_PATH := "user://graphics.cfg"
 
@@ -107,14 +107,8 @@ func _load_settings() -> void:
 	if result.payload.has(graphics_key):
 		var raw_graphics: Variant = result.payload[graphics_key]
 		if raw_graphics is Dictionary:
-			var gd := raw_graphics as Dictionary
-			var mode_decoded: ConfigValueResult = ConfigPayloadSchema.decode_int(gd["window_mode"] if gd.has("window_mode") else null, 0, 2)
-			var mode: int = int(mode_decoded.value) if mode_decoded.ok else DEFAULT_WINDOW_MODE
-			var x_decoded: ConfigValueResult = ConfigPayloadSchema.decode_int(gd["resolution_x"] if gd.has("resolution_x") else null, ConfigPayloadSchema.MIN_RESOLUTION_DIMENSION, ConfigPayloadSchema.MAX_RESOLUTION_DIMENSION)
-			var res_x: int = int(x_decoded.value) if x_decoded.ok else DEFAULT_RESOLUTION_X
-			var y_decoded: ConfigValueResult = ConfigPayloadSchema.decode_int(gd["resolution_y"] if gd.has("resolution_y") else null, ConfigPayloadSchema.MIN_RESOLUTION_DIMENSION, ConfigPayloadSchema.MAX_RESOLUTION_DIMENSION)
-			var res_y: int = int(y_decoded.value) if y_decoded.ok else DEFAULT_RESOLUTION_Y
-			_apply_graphics_values(mode, res_x, res_y)
+			var graphics_values: Dictionary = ConfigPayloadSchema.decode_graphics_section(raw_graphics)
+			_apply_graphics_values(int(graphics_values["window_mode"]), int(graphics_values["resolution_x"]), int(graphics_values["resolution_y"]))
 			return
 	# Legacy read-only migration when the unified JSON has no graphics section.
 	var cfg := ConfigFile.new()

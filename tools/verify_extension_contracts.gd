@@ -8,67 +8,7 @@ const Oracle := preload("res://tools/simulation_oracle.gd")
 const ProjectSync := preload("res://tools/project_input_sync.gd")
 const SoundScript := preload("res://scripts/sound_manager.gd")
 const ManagerScript := preload("res://scripts/game_manager.gd")
-
-
-class FakePortServices:
-	extends GameServices
-	var sfx_calls: Array = []
-	var effect_calls: Array = []
-	var score_calls: Array = []
-	var telemetry_calls: Array = []
-	var debug_hud_flag: bool = false
-
-	func play_sfx_named(event_name: String, overrides: Dictionary = {}) -> void:
-		sfx_calls.append([event_name, overrides])
-
-	func spawn_effect(method: String, args: Array = []) -> void:
-		effect_calls.append([method, args])
-
-	func spawn_crush_burst(pos: Vector2, col: Color, chain: int = 1) -> void:
-		spawn_effect("spawn_crush_burst", [pos, col, chain])
-
-	func log_event(kind: String, data: Dictionary = {}, source: String = "pango") -> void:
-		telemetry_calls.append([kind, data, source])
-
-	func add_score(points: int) -> void:
-		score_calls.append(points)
-
-	func is_debug_hud() -> bool:
-		return debug_hud_flag
-
-	func is_game_manager_available() -> bool:
-		return true
-
-
-class FakeSettingsServices:
-	extends GameServices
-	var sfx_volume: float = 0.8
-	var music_volume: float = 0.4
-	var stun_enabled: bool = true
-	var save_ok: bool = true
-	var save_calls: int = 0
-
-	func get_sound_fx_volume() -> float:
-		return sfx_volume
-
-	func set_sfx_volume(linear: float) -> void:
-		sfx_volume = linear
-
-	func get_music_volume() -> float:
-		return music_volume
-
-	func set_music_volume(linear: float) -> void:
-		music_volume = linear
-
-	func is_stun_enabled_global() -> bool:
-		return stun_enabled
-
-	func set_stun_enabled_global(value: bool) -> void:
-		stun_enabled = value
-
-	func save_game() -> bool:
-		save_calls += 1
-		return save_ok
+const TestPorts := preload("res://tools/test_ports.gd")
 
 
 var h = Harness.new()
@@ -82,13 +22,11 @@ func _run() -> void:
 	h.backup_user_files()
 	print("=== VERIFY EXTENSION CONTRACTS ===")
 	_test_builtin_registries_validate()
-	_test_unwired_audio_policy_candidate_controls()
-	_test_sfx_instance_catalog_custom_registration_and_legacy_statics()
-	_test_sound_manager_loads_custom_catalog_stream_on_real_instance()
 	_test_unknown_sfx_does_not_play_step()
 	_test_volume_zero_mutes_bus_and_positive_unmutes()
+	_test_music_stop_kills_tweens_and_music_volume_owner()
 	_test_settings_controller_persistence_failure_signal()
-	_test_legacy_fake_services_polymorphism_via_bridges()
+	_test_typed_port_composition_and_recording()
 	_test_enemy_ai_state_metadata_and_custom_registry()
 	_test_entity_context_is_typed_and_shared()
 	_test_typed_port_signals_forward_once()
@@ -103,84 +41,16 @@ func _run() -> void:
 	quit(h.report("VERIFY EXTENSION CONTRACTS"))
 
 
-func _test_unwired_audio_policy_candidate_controls() -> void:
-	var catalog: SfxCatalog = SfxCatalog.with_builtins()
-	h.expect_eq(catalog.validate_registry(), "", "Candidate SFX registry validates clean")
-	h.expect_eq(catalog.ordinal_for_name("PECK"), catalog.ordinal_for_name("KICK"), "Candidate PECK alias resolves to KICK")
-	h.expect_eq(catalog.ordinal_for_name("no_such_sfx"), -1, "Candidate unknown SFX ordinal is -1")
-	h.expect_eq(catalog.ordinal_for_name("kick"), -1, "Candidate lowercase SFX name is unknown (case-sensitive)")
-	for ord in catalog.event_ids():
-		h.expect_eq(catalog.config_for_ordinal(ord), SfxCatalog.config_for_event(ord), "Candidate config matches static for ordinal %d" % ord)
-	h.expect(GameTuning.is_muted_linear(0.0), "Candidate volume 0.0 mutes")
-	h.expect(not GameTuning.is_muted_linear(0.2), "Candidate volume 0.2 does not mute")
-	h.expect_eq(GameTuning.DEFAULT_MUSIC_VOLUME, 0.4, "Canonical default music volume is 0.4")
-	h.expect_eq(GameTuning.DEFAULT_MUSIC_FADE, 0.25, "Canonical music fade default is 0.25")
-	h.expect_eq(GameTuning.LEGACY_MUSIC_FALLBACK_VOLUME, 0.35, "Legacy music fallback volume is 0.35")
-
-
-func _test_sfx_instance_catalog_custom_registration_and_legacy_statics() -> void:
-	var catalog: SfxCatalog = SfxCatalog.with_builtins()
-	var custom: Dictionary = {
-		"id": 101,
-		"name": "TEST_CHIME",
-		"stem": "test_chime",
-		"stream_paths": ["res://assets/sounds/step.wav"],
-		"volume_db_min": -2.0,
-		"volume_db_max": 0.0,
-		"pitch_min": 1.0,
-		"pitch_max": 1.0,
-		"max_polyphony": 2,
-	}
-	h.expect(catalog.register_spec(custom), "Custom spec registers on non-shared catalog")
-	h.expect_eq(catalog.ordinal_for_name("TEST_CHIME"), 101, "Custom ordinal resolves")
-	h.expect(not catalog.register_spec(custom), "Duplicate custom spec rejected")
-	h.expect(not SfxCatalog.shared().register_spec(custom), "Shared catalog refuses registration")
-	h.expect_eq(SfxCatalog.ordinal_of("KICK"), SfxCatalog.Event.KICK, "Legacy ordinal_of KICK unchanged")
-	h.expect_eq(SfxCatalog.ordinal_of("PECK"), SfxCatalog.Event.KICK, "Legacy ordinal_of PECK alias unchanged")
-	h.expect_eq(SfxCatalog.ordinal_of("NO_SUCH_EVENT_XYZ"), -1, "Legacy ordinal_of unknown is -1")
-	h.expect_eq(SfxCatalog.validate(), "", "Legacy validate still clean after delegation")
-
-
-func _test_sound_manager_loads_custom_catalog_stream_on_real_instance() -> void:
-	var catalog: SfxCatalog = SfxCatalog.with_builtins()
-	(
-		catalog
-		. register_spec(
-			{
-				"id": 101,
-				"name": "TEST_CHIME",
-				"stem": "test_chime",
-				"stream_paths": ["res://assets/sounds/step.wav"],
-				"volume_db_min": -2.0,
-				"volume_db_max": 0.0,
-				"pitch_min": 1.0,
-				"pitch_max": 1.0,
-				"max_polyphony": 2,
-			}
-		)
-	)
-	var manager = SoundScript.new()
-	manager.name = "AudioExtensionProbe"
-	root.add_child(manager)
-	manager.set("catalog", catalog)
-	manager.call("reload_streams")
-	h.expect(bool(manager.call("has_stream_for_event", 101)), "Custom catalog event 101 has a loaded stream")
-	h.expect(not (manager.call("stream_variants_for_event", 101) as Array).is_empty(), "Custom catalog event variants non-empty")
-	h.expect(bool(manager.call("has_stream_for_event", SfxCatalog.Event.STEP)), "Built-in streams still loaded after catalog reload")
-	manager.set("_silent_driver", true)
-	manager.call("play_sfx", 101)
-	h.expect(true, "Silent play_sfx on custom event safely no-ops")
-	root.remove_child(manager)
-	manager.free()
-
-
 func _test_unknown_sfx_does_not_play_step() -> void:
-	var services: GameServices = GameServices.from_tree()
-	h.expect_eq(SfxCatalog.ordinal_of("NO_SUCH_EVENT_XYZ"), -1, "Unknown SFX ordinal is -1 (no STEP fallback)")
-	h.expect_eq(SfxCatalog.ordinal_of("PECK"), SfxCatalog.Event.KICK, "Valid PECK control resolves to KICK")
-	services.play_sfx_named("NO_SUCH_EVENT_XYZ")
-	services.play_sfx_named("NO_SUCH_EVENT_XYZ")
-	h.expect_eq((services.get("_warned_unknown_sfx") as Dictionary).size(), 1, "Unknown SFX warning recorded once per name")
+	var sound := root.get_node_or_null("SoundManager")
+	h.expect(sound != null, "SoundManager autoload present")
+	if sound != null:
+		h.expect(not sound.has_stream_for_event(-1), "Unknown SFX event has no stream mapping")
+		(sound.get("_warned_unknown_events") as Dictionary).clear()
+		sound.call("play_sfx_config", 9999)
+		sound.call("play_sfx_config", 9999)
+		h.expect(not sound.has_stream_for_event(9999), "Unknown event playback stays unmapped and no-ops")
+		h.expect_eq((sound.get("_warned_unknown_events") as Dictionary).size(), 1, "Unknown SFX event warns exactly once")
 
 
 func _test_volume_zero_mutes_bus_and_positive_unmutes() -> void:
@@ -202,39 +72,39 @@ func _test_volume_zero_mutes_bus_and_positive_unmutes() -> void:
 
 
 func _test_settings_controller_persistence_failure_signal() -> void:
-	var fake := FakeSettingsServices.new()
-	var controller := SettingsController.new(fake)
+	var tp = TestPorts.make()
+	tp.settings.save_ok = false
+	var controller := SettingsController.new(tp.settings, tp.graphics)
 	var seen: Array = []
 	controller.persistence_changed.connect(func(ok: bool, section: StringName) -> void: seen.append([ok, String(section)]))
-	fake.save_ok = false
 	h.expect_eq(controller.cycle_sfx_volume(), 1.0, "Failed save still returns new in-memory SFX volume")
-	h.expect_eq(fake.save_calls, 1, "SFX cycle saves exactly once")
+	h.expect_eq(tp.settings.save_calls, 1, "SFX cycle saves exactly once")
 	h.expect_eq(controller.cycle_music_volume(), 0.6, "Failed save still returns new in-memory music volume")
 	h.expect_eq(controller.toggle_stun_rule(), false, "Failed save still returns new in-memory stun value")
-	h.expect_eq(fake.save_calls, 3, "Each operation saves exactly once")
+	h.expect_eq(tp.settings.save_calls, 3, "Each operation saves exactly once")
 	h.expect_eq(seen.size(), 3, "Persistence signal emitted once per operation")
 	h.expect(not controller.last_save_succeeded(), "last_save_succeeded is false after failed saves")
-	fake.save_ok = true
+	tp.settings.save_ok = true
 	controller.cycle_sfx_volume()
 	h.expect(controller.last_save_succeeded(), "last_save_succeeded true after successful save")
 	h.expect_eq(seen.size(), 4, "Success also emits persistence signal")
 
 
-func _test_legacy_fake_services_polymorphism_via_bridges() -> void:
-	var fake := FakePortServices.new()
-	var ports: AppPorts = LegacyGameServicesPorts.wrap(fake)
-	ports.audio.play_sfx(SfxCatalog.Event.PUSH, NAN, NAN, 0.0)
-	h.expect_eq(fake.sfx_calls.size(), 1, "Bridge audio play reaches fake play_sfx_named")
-	if fake.sfx_calls.size() == 1:
-		h.expect_eq(str(fake.sfx_calls[0][0]), "PUSH", "Bridge audio records canonical name PUSH")
+func _test_typed_port_composition_and_recording() -> void:
+	var tp = TestPorts.make()
+	var ports: AppPorts = tp.to_app_ports()
+	ports.audio.play_sfx(SfxCatalog.Event.PUSH)
+	h.expect_eq(tp.audio.sfx_calls.size(), 1, "Typed audio port records play_sfx")
+	if tp.audio.sfx_calls.size() == 1:
+		h.expect_eq(int(tp.audio.sfx_calls[0]["event"]), SfxCatalog.Event.PUSH, "Typed audio port records canonical event ordinal")
 	ports.effects.spawn_crush_burst(Vector2(10, 20), Color.RED, 2)
-	h.expect_eq(fake.effect_calls.size(), 1, "Bridge effects reach fake spawn_effect funnel")
-	if fake.effect_calls.size() == 1:
-		h.expect_eq(str(fake.effect_calls[0][0]), "spawn_crush_burst", "Bridge effects record method name")
+	h.expect_eq(tp.effects.calls.size(), 1, "Typed effects port records crush burst")
+	if tp.effects.calls.size() == 1:
+		h.expect_eq(str(tp.effects.calls[0]["kind"]), "crush_burst", "Typed effects port records effect kind")
 	ports.log_port.log_event("probe", {"x": 1})
-	h.expect_eq(fake.telemetry_calls.size(), 1, "Bridge log records telemetry even with debug off")
+	h.expect_eq(tp.log_port.log_calls.size(), 1, "Typed log port records telemetry")
 	ports.run.add_score(25)
-	h.expect_eq(fake.score_calls, [25], "Bridge run add_score reaches fake override")
+	h.expect_eq(tp.run.add_score_calls, [25], "Typed run port records add_score")
 	# Real from_tree composition builds usable concrete ports.
 	var tree_ports: AppPorts = AppPorts.for_tree(Engine.get_main_loop() as SceneTree)
 	h.expect(tree_ports.run != null and tree_ports.run.has_run_state(), "for_tree run port has run state from autoload")
@@ -488,20 +358,26 @@ func _test_sfx_registry_extension_loads_and_dispatches_real_stream() -> void:
 		)
 	)
 	h.expect(ok, "Custom SFX spec registers on isolated catalog")
+	h.expect(not catalog.register_spec({"id": 101, "name": "DUP", "stem": "dup", "stream_paths": ["res://assets/sounds/step.wav"], "volume_db_min": -2.0, "volume_db_max": 0.0, "pitch_min": 1.0, "pitch_max": 1.0, "max_polyphony": 2}), "Duplicate custom spec rejected")
+	h.expect(not SfxCatalog.shared().register_spec({"id": 101, "name": "DUP", "stem": "dup", "stream_paths": ["res://assets/sounds/step.wav"], "volume_db_min": -2.0, "volume_db_max": 0.0, "pitch_min": 1.0, "pitch_max": 1.0, "max_polyphony": 2}), "Shared SFX catalog refuses registration")
 	h.expect(not SfxCatalog.shared().is_registered(101), "Shared SFX catalog unaffected by isolated registration")
 	var manager = SoundScript.new()
 	manager.name = "AudioExtensionProbe"
 	root.add_child(manager)
 	manager.set("catalog", catalog)
-	manager.call("reload_streams")
+	manager.call("load_streams")
 	var expected_stream: AudioStream = ResourceLoader.load("res://assets/sounds/step.wav") as AudioStream
 	var got: AudioStream = manager.call("stream_for_event", 101) as AudioStream
 	h.expect(got != null and got == expected_stream, "Custom event resolves the real loaded stream")
+	h.expect(bool(manager.call("has_stream_for_event", 101)), "Custom event has a loaded stream")
+	h.expect(not (manager.call("stream_variants_for_event", 101) as Array).is_empty(), "Custom event variants non-empty")
+	manager.set("_silent_driver", true)
+	manager.call("play_sfx_config", 101)
 	manager.set("_silent_driver", false)
 	(manager.get("_recent_events") as Dictionary).clear()
-	manager.call("play_sfx", 101)
+	manager.call("play_sfx_config", 101)
 	var dispatched: bool = false
-	for player in manager.get("_fallback_players"):
+	for player in manager.get("_one_shot_players"):
 		var asp := player as AudioStreamPlayer
 		if asp != null and asp.stream == expected_stream and asp.playing:
 			dispatched = true
@@ -592,6 +468,39 @@ func _test_music_defaults_and_legacy_fallback_policy() -> void:
 	gm.call("load_game")
 
 
+func _test_music_stop_kills_tweens_and_music_volume_owner() -> void:
+	var manager = SoundScript.new()
+	manager.name = "AudioTweenProbe"
+	root.add_child(manager)
+	manager.set("_silent_driver", false)
+	manager.set("_initialized", true)
+	manager.call("apply_music_volume", 0.5)
+	var music_bus_idx: int = AudioServer.get_bus_index(&"Music")
+	var music_bus_mute_before: bool = AudioServer.is_bus_mute(music_bus_idx) if music_bus_idx >= 0 else false
+	manager.call("play_music", "title", 0.5)
+	var active: AudioStreamPlayer = manager.call("active_music_player") as AudioStreamPlayer
+	h.expect(active != null and is_equal_approx(active.volume_db, linear_to_db(0.5)), "Music volume applies per-player target dB")
+	manager.call("apply_music_volume", 0.0)
+	h.expect(active != null and active.volume_db <= -79.0, "Music volume 0 mutes active player dB")
+	manager.call("apply_music_volume", 0.4)
+	h.expect(active != null and is_equal_approx(active.volume_db, linear_to_db(0.4)), "Music volume positive restores player dB")
+	if music_bus_idx >= 0:
+		h.expect_eq(AudioServer.is_bus_mute(music_bus_idx), music_bus_mute_before, "Music volume owner does not toggle Music bus")
+	manager.call("play_music", "title", 0.5)
+	h.expect(manager.get("_music_fade_tween") != null, "Music transition creates fade tween")
+	manager.call("stop_music")
+	h.expect(manager.get("_music_fade_tween") == null, "stop_music kills active fade tween")
+	h.expect_eq(str(manager.call("current_track")), "", "stop_music clears current track")
+	h.expect(active == null or not active.playing, "stop_music stops active player")
+	manager.call("play_music", "title", 0.0)
+	manager.call("pause_music", 0.5)
+	h.expect(manager.get("_music_pause_tween") != null, "pause_music creates pause tween")
+	manager.call("stop_music")
+	h.expect(manager.get("_music_pause_tween") == null, "stop_music kills active pause tween")
+	root.remove_child(manager)
+	manager.free()
+
+
 func _write_text_file(path: String, text: String) -> void:
 	var f := FileAccess.open(path, FileAccess.WRITE)
 	f.store_string(text)
@@ -603,6 +512,26 @@ func _test_builtin_registries_validate() -> void:
 	h.expect_eq(sfx_error, "", "SfxCatalog.validate reports no errors")
 	h.expect(SfxCatalog.ordinal_of("STEP") >= 0, "SfxCatalog resolves STEP")
 	h.expect(SfxCatalog.ordinal_of("PECK") >= 0, "SfxCatalog resolves PECK alias")
+	h.expect_eq(SfxCatalog.ordinal_of("PECK"), SfxCatalog.Event.KICK, "Canonical PECK alias matches KICK")
+	h.expect_eq(SfxCatalog.ordinal_of("kick"), -1, "SFX names are case-sensitive")
+	h.expect_eq(SfxCatalog.ordinal_of("NO_SUCH_EVENT_XYZ"), -1, "Unknown SFX ordinal is -1 (no STEP fallback)")
+	h.expect(GameTuning.is_muted_linear(0.0), "Volume 0.0 mutes")
+	h.expect(not GameTuning.is_muted_linear(0.2), "Volume 0.2 does not mute")
+	h.expect_eq(GameTuning.DEFAULT_MUSIC_VOLUME, 0.4, "Canonical default music volume is 0.4")
+	h.expect_eq(GameTuning.DEFAULT_MUSIC_FADE, 0.25, "Canonical music fade default is 0.25")
+	h.expect_eq(GameTuning.LEGACY_MUSIC_FALLBACK_VOLUME, 0.35, "Legacy music fallback volume is 0.35")
+	var registry: SfxCatalog = SfxCatalog.with_builtins()
+	for ord in registry.event_ids():
+		var mix: SfxMixConfig = registry.mix_config_for_ordinal(ord)
+		h.expect(mix != null and is_same(mix, registry.mix_config_for_ordinal(ord)), "Mix config is cached per ordinal %d" % ord)
+		h.expect_eq(mix.to_dictionary(), registry.config_for_ordinal(ord), "Cached typed mix config equals dictionary snapshot for ordinal %d" % ord)
+		h.expect_eq(registry.config_for_ordinal(ord), SfxCatalog.config_for_event(ord), "Candidate config matches static for ordinal %d" % ord)
+	var shatter_paths: PackedStringArray = SfxCatalog.stream_paths_for_spec(registry.spec_for_ordinal(SfxCatalog.Event.SHATTER))
+	h.expect_eq(Array(shatter_paths), ["res://assets/sounds/shatter_01.wav", "res://assets/sounds/shatter_02.wav"], "SfxCatalog resolves sorted built-in variant paths")
+	h.expect(SfxCatalog.stream_paths_for_spec({"files": ["bad.txt"]}).is_empty(), "SfxCatalog rejects invalid stream extension")
+	h.expect(SfxCatalog.stream_paths_for_spec({"files": []}).is_empty(), "SfxCatalog rejects empty file list")
+	h.expect(SfxCatalog.stream_paths_for_spec({"files": ["a.wav", "a.wav"]}).is_empty(), "SfxCatalog rejects duplicate stream entries")
+	h.expect_eq(Array(SfxCatalog.stream_paths_for_spec({"stream_paths": ["res://custom/b.wav", "res://custom/a.wav"]})), ["res://custom/a.wav", "res://custom/b.wav"], "SfxCatalog sorts explicit stream paths")
 	for action in ActionCatalog.all_actions():
 		h.expect(not ActionCatalog.label_for(action).is_empty(), "ActionCatalog label for " + action)
 		h.expect(not ActionCatalog.default_events_for(action).is_empty(), "ActionCatalog defaults for " + action)

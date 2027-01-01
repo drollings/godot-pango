@@ -18,7 +18,6 @@ var board: Node:
 	set(value):
 		legacy_board_node = value
 		context = BoardEntityContext.coerce(value) if value != null else null
-var services: GameServices = null
 var context: BoardEntityContext = null
 var ai_registry: AIStates = null
 var _timing_view := EnemyStateTiming.new()
@@ -88,28 +87,43 @@ func setup(p_board, spawn_cell: Vector2i, cfg: LevelConfig, seed_value: int, p_s
 	setup_context(BoardEntityContext.coerce(p_board), spawn_cell, cfg, seed_value, p_spawn_index, initial_telegraph, from_hatch_block, p_ai_registry)
 
 
+func _reset_shared_spawn_state(p_cell: Vector2i, telegraph: float) -> void:
+	mover.reset(p_cell)
+	pos = Vector2(p_cell)
+	dig_timer = 0.0
+	dig_target_cell = Vector2i(-1, -1)
+	trapped_timer = 0.0
+	unstuck_timer = 0.0
+	knockback_timer = 0.0
+	facing = Vector2i.DOWN
+	last_move_dir = Vector2i.DOWN
+	stun_immunity_timer = 0.0
+	pending_stun_duration = 0.0
+	stun_duration_total = GameTuning.STUN_DURATION
+	anim_clock = 0.0
+	walk_phase = 0.0
+	angry = context != null and context.state != null and context.state.bees_angry
+	chew_cooldown = 0.0
+	no_path_timer = 0.0
+	telegraph_duration = maxf(0.05, telegraph)
+	telegraph_total = telegraph_duration
+	_assign_body_color()
+
+
 func setup_context(p_context: BoardEntityContext, spawn_cell: Vector2i, cfg: LevelConfig, seed_value: int, p_spawn_index: int, initial_telegraph: float, from_hatch_block = null, p_ai_registry: AIStates = null) -> void:
 	context = p_context
 	legacy_board_node = p_context.legacy_board() if p_context != null else null
 	_ensure_movement()
-	services = (p_context.common.legacy_services() if p_context != null and p_context.common != null else null)
 	ai_registry = (p_ai_registry if p_ai_registry != null else (p_context.ai_registry if p_context != null and p_context.ai_registry != null else AIStates.shared()))
-	angry = p_context != null and p_context.state != null and p_context.state.bees_angry  # shared hive anger state
 	config = cfg
-	cell = spawn_cell
-	from_cell = spawn_cell
-	to_cell = spawn_cell
-	home_cell = spawn_cell
-	pos = Vector2(spawn_cell)
-	base_speed = cfg.get_enemy_speed()
-	telegraph_duration = maxf(0.05, initial_telegraph)
-	telegraph_total = telegraph_duration
 	spawn_index = p_spawn_index
+	_reset_shared_spawn_state(spawn_cell, initial_telegraph)
+	home_cell = spawn_cell
+	base_speed = cfg.get_enemy_speed()
 	origin_block = from_hatch_block
 	rng.seed = seed_value
 	state = State.SPAWNING
 	z_index = 15
-	_assign_body_color()
 	_build_fsm()
 	if context != null:
 		position = context.common.pos_cells_to_local(pos)
@@ -177,38 +191,18 @@ func _on_fsm_state_changed(_current_state: State) -> void:
 func reset_to_spawn(p_cell: Vector2i, telegraph: float) -> void:
 	_queued_model = null
 	_visual_pending = false
-	mover.reset(p_cell)
-	pos = Vector2(p_cell)
-	dig_timer = 0.0
-	dig_target_cell = Vector2i(-1, -1)
-	trapped_timer = 0.0
-	unstuck_timer = 0.0
-	knockback_timer = 0.0
-	facing = Vector2i.DOWN
-	last_move_dir = Vector2i.DOWN
-	stun_immunity_timer = 0.0
-	pending_stun_duration = 0.0
-	stun_duration_total = GameTuning.STUN_DURATION
-	anim_clock = 0.0
-	walk_phase = 0.0
-	_assign_body_color()
-	angry = context != null and bool(context.state.bees_angry)  # sync with shared hive state (cleared on respawn)
-	chew_cooldown = 0.0
-	no_path_timer = 0.0
+	_reset_shared_spawn_state(p_cell, telegraph)
 	if origin_block != null and is_instance_valid(origin_block) and not origin_block.destroyed:
 		origin_block.hatch_locked = false
 		origin_block.hatch_progress = 0.0
 		origin_block.mark_visual_dirty()
 	origin_block = null
-	telegraph_duration = maxf(0.05, telegraph)
-	telegraph_total = telegraph_duration
 	if fsm != null:
 		var spawning_key := (ai_registry if ai_registry != null else AIStates.shared()).key_for_enum(State.SPAWNING)
 		if fsm.current_key == spawning_key:
 			fsm.restart_current_state()
 		else:
 			fsm.transition_to(spawning_key)
-	_sync_state_enum()
 	if context != null:
 		position = context.common.pos_cells_to_local(pos)
 	mark_visual_dirty()
@@ -298,11 +292,11 @@ func step_sim(dt: float) -> void:
 			var broke := false
 			if context.state.blocks.has(dig_target_cell):
 				var blk = context.state.blocks[dig_target_cell]
-				if is_instance_valid(blk) and not blk.destroyed and blk.spec != null and blk.spec.enemy_diggable:
+				if is_instance_valid(blk) and not blk.destroyed and blk.spec_enemy_diggable():
 					# Calm dig uses the same normalized damage model as pecks and chews;
 					# relocate failsafe (unstuck_timer) is deliberately not reset on a partial dig.
 					if blk.apply_crack_damage(GameTuning.ENEMY_DIG_DAMAGE):
-						context.shatter_block_at(dig_target_cell, "enemy_dig", false)
+						context.shatter_block_at(dig_target_cell, "enemy_dig")
 						broke = true
 					else:
 						blk.mark_visual_dirty()
@@ -390,7 +384,6 @@ func apply_stun(duration: float, ignore_immunity: bool = false) -> bool:
 		fsm.restart_current_state()
 	else:
 		fsm.transition_to(stunned_key)
-	_sync_state_enum()
 	mark_visual_dirty()
 	return state == State.STUNNED
 
@@ -402,11 +395,11 @@ func complete_spawn() -> void:
 		origin_block.hatch_locked = false
 		origin_block.hatch_progress = 0.0
 		if context.state.blocks.has(origin_block.cell) and context.state.blocks[origin_block.cell] == origin_block:
-			context.shatter_block_at(origin_block.cell, "hatch_burst", false)  # intentional instant safety clear
+			context.shatter_block_at(origin_block.cell, "hatch_burst")  # intentional instant safety clear
 		origin_block = null
 	# Guarantee cell has no stationary block (safety net).
 	if context.state.blocks.has(cell):
-		context.shatter_block_at(cell, "hatch_burst", false)
+		context.shatter_block_at(cell, "hatch_burst")
 	pos = Vector2(cell)
 	from_cell = cell
 	to_cell = cell
@@ -416,7 +409,6 @@ func complete_spawn() -> void:
 	if context != null:
 		context.spawn_puff_at_cell(cell, GamePalette.COLOR_BLOCK_SHARD)
 	_sfx(SfxCatalog.Event.SHATTER, -6.0, 1.45)
-	_sync_state_enum()
 	mark_visual_dirty()
 
 
@@ -483,8 +475,6 @@ func _fill_draw_model() -> void:
 	m.debug_label = ""
 	if context != null and context.common != null and context.common.ports != null and context.common.ports.run != null:
 		m.debug_labels = context.common.ports.run.is_debug_hud()
-	elif services != null:
-		m.debug_labels = services.is_debug_hud()
 	var registry: AIStates = ai_registry if ai_registry != null else AIStates.shared()
 	var spec: AIStateSpec = registry.spec_for_enum(state)
 	m.debug_label = spec.debug_label if spec != null else ""

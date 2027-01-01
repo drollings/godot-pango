@@ -4,6 +4,8 @@ extends RefCounted
 ## Single source of truth for input action identity, display labels, bindable
 ## flags, and default keyboard/joypad event factories.
 
+const ACTION_DEADZONE := 0.35
+
 const ENTRIES: Array[Dictionary] = [
 	{
 		"id": "move_up",

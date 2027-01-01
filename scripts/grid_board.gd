@@ -21,7 +21,6 @@ var config: LevelConfig:
 		return state.config
 	set(value):
 		state.config = value
-var services: GameServices = null  ## Typed autoload service boundary.
 var state: MatchState = null
 var events: BoardEventBus = null
 var factory: GridEntityFactory = null
@@ -296,23 +295,17 @@ func _ready() -> void:
 	position = board_origin
 	z_index = 0
 	set_process(false)
-	if services == null:
-		services = GameServices.from_tree()
-		_configure_board_ports(BoardServicePorts.new(services.run, services.settings, services.audio, services.effects, services.log_port))
-	events.bind_services(services)
+	if common.ports == null or common.ports.is_empty():
+		var ports: AppPorts = AppPorts.for_tree(get_tree())
+		common.set_ports(ports)
+		events.bind_log_port(ports.log_port)
 
 
-func configure_services(p_services: GameServices) -> void:
-	services = p_services
-	if events != null:
-		events.bind_services(services)
-	if p_services != null:
-		_configure_board_ports(BoardServicePorts.from_app(LegacyGameServicesPorts.wrap(p_services)))
-
-
-func _configure_board_ports(p_ports: BoardServicePorts) -> void:
+func configure_ports(p_ports: BoardServicePorts) -> void:
 	if common != null:
 		common.set_ports(p_ports)
+	if events != null:
+		events.bind_log_port(p_ports.log_port if p_ports != null else null)
 
 
 func _physics_process(delta: float) -> void:
@@ -339,7 +332,7 @@ func get_tile_type(c: Vector2i) -> TileType:
 	if blocks.has(c):
 		var b: Block = blocks[c]
 		if is_instance_valid(b) and not b.destroyed:
-			var legacy_tt: int = b.spec.legacy_tile_type if b.spec != null else (3 if b.kind == Block.Kind.DIAMOND else 2)
+			var legacy_tt: int = b.spec_legacy_tile_type()
 			return TileType.DIAMOND_BLOCK if legacy_tt == 3 else TileType.BLOCK
 	return TileType.EMPTY
 
@@ -373,40 +366,35 @@ func get_open_enemy_dirs(from_c: Vector2i) -> Array[Vector2i]:
 
 
 func tile_to_local(cell_pos: Vector2i) -> Vector2:
-	return (Vector2(cell_pos) + Vector2(0.5, 0.5)) * cell_size
+	return common.tile_to_local(cell_pos)
 
 
 func pos_cells_to_local(p_cells: Vector2) -> Vector2:
-	return (p_cells + Vector2(0.5, 0.5)) * cell_size
+	return common.pos_cells_to_local(p_cells)
 
 
 func local_to_pos_cells(local_px: Vector2) -> Vector2:
-	return local_px / cell_size - Vector2(0.5, 0.5)
+	return common.local_to_pos_cells(local_px)
 
 
 func tile_to_world(cell_pos: Vector2i) -> Vector2:
-	return to_global(tile_to_local(cell_pos))
+	return common.tile_to_world(cell_pos)
 
 
 func pos_cells_to_world(p_cells: Vector2) -> Vector2:
-	return to_global(pos_cells_to_local(p_cells))
+	return common.pos_cells_to_world(p_cells)
 
 
 func world_to_tile(world_pos: Vector2) -> Vector2i:
-	var local_p := to_local(world_pos) / cell_size - Vector2(0.5, 0.5)
-	return Vector2i(roundi(local_p.x), roundi(local_p.y))
+	return common.world_to_tile(world_pos)
 
 
 func board_pixel_size() -> Vector2:
-	return Vector2(width, height) * cell_size
+	return common.board_pixel_size()
 
 
 # ---------------------------------------------------------------------------
-# Round loading & cleanup
-# ---------------------------------------------------------------------------
-
-# ---------------------------------------------------------------------------
-# Simulation stepping
+# Simulation stepping and spawn helpers
 # ---------------------------------------------------------------------------
 
 
@@ -414,19 +402,12 @@ func enemies_remaining() -> int:
 	return state.enemies_remaining()
 
 
-## True if `cell` lies on the given border side (corners count for both edges).
-## Interior impacts: true if `cell` is in the same contiguous straight wall run
-## (shared row or column with no gaps) as the shake origin.
-## Per-cell wall-shake offset while a vibration wave is active. ONLY the kicked
-## side shakes: a damped wave travels outward from the impact point along that
-## side (cells shake along the side's outward normal). All other edges — and,
-## for interior impacts, walls outside the impact run — stay perfectly still.
 func find_reachable_floor_cell(prefer_edge: bool = true) -> Vector2i:
 	return spawning.find_reachable_floor_cell(prefer_edge)
 
 
 # ---------------------------------------------------------------------------
-# BFS navigation field (enemy chase steering & reachability proofs)
+# Cold BFS navigation snapshots (tests/debug; steering uses distance_at)
 # ---------------------------------------------------------------------------
 
 
@@ -443,16 +424,8 @@ func get_player_bfs_distances_hatch_passable() -> Dictionary:
 # ---------------------------------------------------------------------------
 
 
-func get_remaining_enemy_count() -> int:
-	return state.enemies_remaining()
-
-
 func get_best_chain() -> int:
 	return state.round_best_chain
-
-
-func get_diamond_run_length() -> int:
-	return rules.get_longest_diamond_run()
 
 
 func get_round_time() -> float:
@@ -479,7 +452,7 @@ func get_debug_stats() -> Dictionary:
 
 
 # ---------------------------------------------------------------------------
-# Domain-system compatibility facade
+# Typed domain-system facade
 # ---------------------------------------------------------------------------
 
 
@@ -493,10 +466,6 @@ func count_blocks() -> int:
 
 func regrow_blocks(max_count = 4) -> int:
 	return block_system.regrow_blocks(max_count)
-
-
-func shove_block_at(target, dir) -> String:
-	return block_system.shove_block_at(target, dir)
 
 
 func is_slow_pushable_block(b) -> bool:
@@ -523,8 +492,8 @@ func peck_block_at(target, dir) -> String:
 	return block_system.peck_block_at(target, dir)
 
 
-func shatter_block_at(cell_pos, cause = "backed_crush", _award_points = true) -> bool:
-	return block_system.shatter_block_at(cell_pos, cause, _award_points)
+func shatter_block_at(cell_pos: Vector2i, cause: String = "backed_crush") -> bool:
+	return block_system.shatter_block_at(cell_pos, cause)
 
 
 func get_longest_diamond_run() -> int:

@@ -64,6 +64,42 @@ def strip_comments_and_strings(text: str) -> str:
     return "\n".join(out)
 
 
+
+REMOVED_LEGACY_SYMBOLS = (
+    "GameServices",
+    "LegacyGameServicesPorts",
+    "configure_services",
+    "configure_overlay_ports",
+    "legacy_services",
+    "shove_block_at",
+    "stream_paths_for_files",
+    "resolve_spec_stream_paths",
+    "SFX_FILES",
+    "EVENT_STEMS",
+    "SoundEvent",
+    "to_legacy_dict",
+    "USE_NATIVE_ELLIPSE",
+    "NATIVE_ELLIPSE_AA_FILL",
+    "NATIVE_ELLIPSE_AA_OUTLINE",
+    "push_lunge_val",
+    "_fallback_players",
+    "_try_load_board_for_round",
+)
+
+
+def legacy_symbol_hits(rel: str, text: str) -> list[tuple[str, int, str, str]]:
+    """Exact production-script scan for removed legacy symbols (code only)."""
+    if not rel.startswith("scripts/"):
+        return []
+    clean = strip_comments_and_strings(text)
+    hits: list[tuple[str, int, str, str]] = []
+    for lineno, line in enumerate(clean.splitlines(), 1):
+        for symbol in REMOVED_LEGACY_SYMBOLS:
+            if re.search(rf"\b{re.escape(symbol)}\b", line):
+                hits.append((rel, lineno, line.strip(), symbol))
+    return hits
+
+
 def scan_text(rel: str, text: str) -> tuple[list[tuple[str, int, str]], list[tuple[str, int, str]]]:
     """Return (dynamic_hits, bare_autoload_hits) for one source text."""
     dynamic_hits: list[tuple[str, int, str]] = []
@@ -90,6 +126,7 @@ def main() -> int:
     dynamic_hits: list[tuple[str, int, str]] = []
     bare_hits: list[tuple[str, int, str]] = []
     fired: list[tuple[str, int, str, str]] = []
+    legacy_hits: list[tuple[str, int, str, str]] = []
     for path in sorted(SCRIPTS.rglob("*.gd")):
         rel = path.relative_to(SCRIPTS).as_posix()
         text = path.read_text(encoding="utf-8")
@@ -97,7 +134,8 @@ def main() -> int:
         dynamic_hits.extend(file_dynamic)
         bare_hits.extend(file_bare)
         fired.extend(dynamic_hits_v2(rel, text, rules))
-    print("== Boundary report (v2 typed dynamic-access policy; bare autoloads block) ==")
+        legacy_hits.extend(legacy_symbol_hits("scripts/" + rel, text))
+    print("== Boundary report (v2 typed dynamic-access policy; exact legacy/bare rules block) ==")
     print(f"dynamic access calls: {len(dynamic_hits)} raw, {len(fired)} fired under v2 typed policy")
     for rel, lineno, kind, receiver in fired:
         print(f"  fired .{kind}({receiver}): scripts/{rel}:{lineno}")
@@ -105,9 +143,15 @@ def main() -> int:
         print("bare autoload identifiers found:", file=sys.stderr)
         for rel, lineno, line in bare_hits:
             print(f"  scripts/{rel}:{lineno}: {line}", file=sys.stderr)
-        return 1
-    print("bare autoload identifiers: none")
-    return 0
+    else:
+        print("bare autoload identifiers: none")
+    if legacy_hits:
+        print("removed legacy symbols found:", file=sys.stderr)
+        for rel, lineno, line, symbol in legacy_hits:
+            print(f"  {rel}:{lineno}: {symbol}: {line}", file=sys.stderr)
+    else:
+        print("removed legacy symbols: none")
+    return 1 if bare_hits or legacy_hits else 0
 
 
 

@@ -2,8 +2,8 @@ class_name BoardCommon
 extends RefCounted
 
 ## Single shared plumbing owner for board systems: state, collaborators,
-## typed service ports, coordinates, scoring, telemetry and effects
-## helpers. Never references any board system (acyclic ownership).
+## typed service ports, coordinates, scoring, telemetry and effects helpers.
+## Never references any board system (acyclic ownership).
 
 signal visual_dirty_requested(node: CanvasItem)
 
@@ -44,27 +44,8 @@ func host_node() -> Node2D:
 	return _host_ref.get_ref() as Node2D
 
 
-var _legacy_facade: GameServices = null
-
-
 func set_ports(p_ports: BoardServicePorts) -> void:
-	ports = p_ports
-	_legacy_facade = null
-
-
-## Legacy GameServices facade over the current typed ports (rebuilt
-## whenever ports are rebound, e.g. configure_services with a fake).
-func legacy_services() -> GameServices:
-	if _legacy_facade == null:
-		var app := AppPorts.new()
-		if ports != null:
-			app.run = ports.run
-			app.settings = ports.settings
-			app.audio = ports.audio
-			app.effects = ports.effects
-			app.log_port = ports.log_port
-		_legacy_facade = GameServices.new(app)
-	return _legacy_facade
+	ports = p_ports if p_ports != null else BoardServicePorts.new()
 
 
 # ---------------------------------------------------------------------------
@@ -106,7 +87,7 @@ func world_to_tile(world_pos: Vector2) -> Vector2i:
 
 
 # ---------------------------------------------------------------------------
-# Typed audio / shake convenience (null-port safe)
+# Typed audio / run / shake convenience (null-port safe)
 # ---------------------------------------------------------------------------
 
 
@@ -123,6 +104,51 @@ func play_sfx_overrides(event_id: int, overrides: Dictionary) -> void:
 func request_shake(intensity: float) -> void:
 	if ports != null and ports.run != null:
 		ports.run.request_shake(intensity)
+
+
+func request_hit_stop(duration: float) -> void:
+	if ports != null and ports.run != null:
+		ports.run.request_hit_stop(duration)
+
+
+func get_score() -> int:
+	return ports.run.get_score() if ports != null and ports.run != null else 0
+
+
+func get_seed_base() -> int:
+	return ports.run.get_seed_base() if ports != null and ports.run != null else 0
+
+
+func record_enemy_crushed(chain: int) -> void:
+	if ports != null and ports.run != null:
+		ports.run.record_enemy_crushed(chain)
+
+
+func record_diamond_bonus(points: int) -> void:
+	if ports != null and ports.run != null:
+		ports.run.record_diamond_bonus(points)
+
+
+func lose_life() -> int:
+	if ports != null and ports.run != null:
+		return ports.run.lose_life()
+	return -1
+
+
+func round_clear(summary: Dictionary) -> void:
+	if ports != null and ports.run != null:
+		ports.run.round_clear(summary)
+
+
+func game_over() -> void:
+	if ports != null and ports.run != null:
+		ports.run.game_over()
+
+
+func is_stun_enabled_global() -> bool:
+	if ports != null and ports.settings != null:
+		return ports.settings.is_stun_enabled_global()
+	return true
 
 
 # ---------------------------------------------------------------------------
@@ -158,6 +184,11 @@ func spawn_telegraph_ring(pos: Vector2, radius: float, col: Color, duration: flo
 func spawn_crush_burst(world_pos: Vector2, col: Color, chain: int = 1) -> void:
 	if ports != null and ports.effects != null:
 		ports.effects.spawn_crush_burst(world_pos, col, chain)
+
+
+func clear_effects() -> void:
+	if ports != null and ports.effects != null:
+		ports.effects.clear_effects()
 
 
 func spawn_puff_at_cell(c: Vector2i, col: Color) -> void:

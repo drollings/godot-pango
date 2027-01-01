@@ -2,7 +2,7 @@ class_name RunStatePort
 extends RefCounted
 
 ## Typed run-state role port. Base defaults are safe no-ops/sentinels;
-## concrete adapters (or legacy bridges) override every method.
+## concrete autoload adapters override every method.
 
 signal score_changed(new_score: int)
 signal high_score_changed(new_high_score: int)
@@ -65,7 +65,7 @@ func record_enemy_crushed(_chain: int) -> void:
 	pass
 
 
-func record_diamond_bonus() -> void:
+func record_diamond_bonus(_points: int = 0) -> void:
 	pass
 
 

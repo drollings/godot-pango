@@ -1,0 +1,4 @@
+extends RefCounted
+
+const LABEL := "GameServices legacy_services configure_services"
+const ALIAS := "shove_block_at SoundEvent SFX_FILES"

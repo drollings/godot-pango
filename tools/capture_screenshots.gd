@@ -379,7 +379,8 @@ func _setup_diamond_bonus_scene() -> void:
 	var gm = root.get_node_or_null("GameManager")
 	gm.set("current_round", 5)
 	gm.emit_signal("round_changed", 5)
-	_main.call("_load_board_for_round", 5)
+	var prep: Variant = _main.call("_preflight_board_round", 5)
+	_main.call("_finish_prepared_board", prep, 5)
 	_main.ui.refresh_all()
 	var b: GridBoard = _main.board
 	_clear_fx()

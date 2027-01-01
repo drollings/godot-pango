@@ -16,12 +16,15 @@ static func shuffle(rng: RandomNumberGenerator, arr: Array) -> void:
 
 
 ## Ring scan: cells in expanding Chebyshev rings (r ascending, then dy, then
-## dx), returning the first cell where `predicate` returns true, or the
-## fallback when no ring up to max_r matches.
+## dx), returning the first cell where pure `predicate` returns true, or the
+## fallback when no ring up to max_r matches. `predicate` must not mutate scan
+## inputs; skipping already-visited interior cells preserves first-match order.
 static func ring_scan(origin: Vector2i, max_r: int, fallback: Vector2i, predicate: Callable) -> Vector2i:
 	for r in range(0, max_r):
 		for dy in range(-r, r + 1):
 			for dx in range(-r, r + 1):
+				if r > 0 and absi(dx) < r and absi(dy) < r:
+					continue
 				var c := origin + Vector2i(dx, dy)
 				if predicate.call(c):
 					return c

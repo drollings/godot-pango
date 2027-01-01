@@ -1,9 +1,10 @@
 class_name SfxCatalog
 extends RefCounted
 
-## Single source of truth for sound identity and mix configuration: one spec row
-## per Event ordinal carrying canonical name, file stem, and playback mix values.
-## NAMES/STEMS/EVENT_CONFIG are derived compatibility accessors.
+## Single source of truth for sound identity, stream validation, and mix
+## configuration: one spec row per Event ordinal carrying canonical name, file
+## stem, explicit files/stream paths, and playback mix values. Mix configs are
+## cached per ordinal for allocation-free runtime playback lookups.
 
 enum Event {
 	STEP,
@@ -45,14 +46,10 @@ const SPECS: Array[Dictionary] = [
 	{"id": 16, "name": "RUSTLE", "files": ["rustle.wav"], "stem": "rustle", "volume_db_min": -13.0, "volume_db_max": -10.0, "pitch_min": 0.9, "pitch_max": 1.1, "max_polyphony": 3},
 ]
 
-## Legacy/alternate names resolved onto canonical ordinals.
+## Alternate names resolved onto canonical ordinals.
 const ALIASES: Dictionary = {
 	"PECK": Event.KICK,  ## Peck reuses the crisp kick stream.
 }
-
-static var NAMES: Array[String] = []
-static var STEMS: Array[String] = []
-static var EVENT_CONFIG: Dictionary = {}
 
 static var _shared: SfxCatalog = null
 
@@ -66,23 +63,6 @@ static func shared() -> SfxCatalog:
 
 static func with_builtins() -> SfxCatalog:
 	return SfxCatalog.new(true)
-
-
-static func _static_init() -> void:
-	for i in range(SPECS.size()):
-		var row: Dictionary = SPECS[i]
-		NAMES.append(String(row["name"]))
-		STEMS.append(String(row["stem"]))
-		EVENT_CONFIG[i] = {
-			"volume_db_min": float(row["volume_db_min"]),
-			"volume_db_max": float(row["volume_db_max"]),
-			"pitch_min": float(row["pitch_min"]),
-			"pitch_max": float(row["pitch_max"]),
-			"max_polyphony": int(row["max_polyphony"]),
-		}
-	if _shared == null:
-		_shared = SfxCatalog.new(true)
-		_shared._is_shared_default = true
 
 
 static func validate() -> String:
@@ -105,11 +85,54 @@ static func config_for_event(event_ordinal: int) -> Dictionary:
 	return shared().config_for_ordinal(event_ordinal)
 
 
+static func names() -> Array[String]:
+	return shared().event_names()
+
+
+static func stems() -> Array[String]:
+	return shared().event_stems()
+
+
 static func stems_by_ordinal() -> Dictionary:
-	var out: Dictionary = {}
-	for i in range(STEMS.size()):
-		out[i] = STEMS[i]
+	return shared().event_stems_by_ordinal()
+
+
+static func stream_paths_for_spec(spec: Dictionary, sfx_dir: String = "res://assets/sounds/") -> PackedStringArray:
+	var out := PackedStringArray()
+	var entries: Array = _validated_spec_entries(spec)
+	if entries.is_empty():
+		return out
+	var uses_explicit_paths: bool = spec.has("stream_paths") and spec["stream_paths"] is Array
+	var collected: Array[String] = []
+	for entry in entries:
+		var text: String = str(entry)
+		collected.append(text if uses_explicit_paths else sfx_dir + text)
+	collected.sort()
+	out.append_array(collected)
 	return out
+
+
+static func _raw_spec_entries(spec: Dictionary) -> Array:
+	if spec.has("stream_paths") and spec["stream_paths"] is Array:
+		return spec["stream_paths"] as Array
+	if spec.has("files") and spec["files"] is Array:
+		return spec["files"] as Array
+	return []
+
+
+static func _validated_spec_entries(spec: Dictionary) -> Array:
+	var entries: Array = _raw_spec_entries(spec)
+	if entries.is_empty():
+		return []
+	var seen: Dictionary = {}
+	for entry in entries:
+		var text: String = str(entry)
+		if text.is_empty() or seen.has(text):
+			return []
+		seen[text] = true
+		if not (text.ends_with(".wav") or text.ends_with(".ogg")):
+			return []
+	return entries
 
 
 # --- Instance registry engine (isolated registries for tests/extensions) ---
@@ -119,6 +142,8 @@ var _by_id: Dictionary = {}
 var _by_name: Dictionary = {}
 var _by_stem: Dictionary = {}
 var _ids_in_order: Array[int] = []
+var _mix_configs: Dictionary = {}
+var _config_dicts: Dictionary = {}
 var _is_shared_default: bool = false
 
 
@@ -141,33 +166,19 @@ func _append_record(record: Dictionary) -> void:
 	_by_name[String(record["name"])] = rec_id
 	_by_stem[String(record["stem"])] = rec_id
 	_ids_in_order.append(rec_id)
+	var mix := SfxMixConfig.new(
+		float(record["volume_db_min"]) if record.has("volume_db_min") else 0.0,
+		float(record["volume_db_max"]) if record.has("volume_db_max") else 0.0,
+		float(record["pitch_min"]) if record.has("pitch_min") else 1.0,
+		float(record["pitch_max"]) if record.has("pitch_max") else 1.0,
+		int(record["max_polyphony"]) if record.has("max_polyphony") else 4,
+	)
+	_mix_configs[rec_id] = mix
+	_config_dicts[rec_id] = mix.to_dictionary()
 
 
 func _spec_files_valid(spec: Dictionary) -> bool:
-	var has_files: bool = spec.has("files")
-	var has_paths: bool = spec.has("stream_paths")
-	if not has_files and not has_paths:
-		return false
-	var entries: Array = []
-	if has_files:
-		if not (spec["files"] is Array):
-			return false
-		entries = spec["files"]
-	elif has_paths:
-		if not (spec["stream_paths"] is Array):
-			return false
-		entries = spec["stream_paths"]
-	if entries.is_empty():
-		return false
-	var seen: Dictionary = {}
-	for entry in entries:
-		var text: String = str(entry)
-		if text.is_empty() or seen.has(text):
-			return false
-		seen[text] = true
-		if not (text.ends_with(".wav") or text.ends_with(".ogg")):
-			return false
-	return true
+	return not _validated_spec_entries(spec).is_empty()
 
 
 func validate_registry() -> String:
@@ -229,7 +240,7 @@ func register_spec(spec: Dictionary) -> bool:
 			return false
 	if not _spec_files_valid(spec):
 		return false
-	for entry in spec["files"] if spec.has("files") else spec["stream_paths"]:
+	for entry in _raw_spec_entries(spec):
 		for existing in _records:
 			var existing_entries: Array = existing["files"] if existing.has("files") else existing["stream_paths"]
 			if existing_entries.has(entry):
@@ -259,22 +270,48 @@ func stem_for_ordinal(event_ordinal: int) -> String:
 
 
 func config_for_ordinal(event_ordinal: int) -> Dictionary:
-	if not _by_id.has(event_ordinal):
+	if not _config_dicts.has(event_ordinal):
 		return {}
-	var record: Dictionary = _by_id[event_ordinal]
-	return {
-		"volume_db_min": float(record["volume_db_min"]) if record.has("volume_db_min") else 0.0,
-		"volume_db_max": float(record["volume_db_max"]) if record.has("volume_db_max") else 0.0,
-		"pitch_min": float(record["pitch_min"]) if record.has("pitch_min") else 1.0,
-		"pitch_max": float(record["pitch_max"]) if record.has("pitch_max") else 1.0,
-		"max_polyphony": int(record["max_polyphony"]) if record.has("max_polyphony") else 4,
-	}
+	return _config_dicts[event_ordinal] as Dictionary
+
+
+func mix_config_for_ordinal(event_ordinal: int) -> SfxMixConfig:
+	if not _mix_configs.has(event_ordinal):
+		return null
+	return _mix_configs[event_ordinal] as SfxMixConfig
 
 
 func spec_for_ordinal(event_ordinal: int) -> Dictionary:
 	if not _by_id.has(event_ordinal):
 		return {}
 	return (_by_id[event_ordinal] as Dictionary).duplicate(true)
+
+
+func stream_paths_for_ordinal(event_ordinal: int, sfx_dir: String = "res://assets/sounds/") -> PackedStringArray:
+	if not _by_id.has(event_ordinal):
+		return PackedStringArray()
+	return stream_paths_for_spec(_by_id[event_ordinal] as Dictionary, sfx_dir)
+
+
+func event_names() -> Array[String]:
+	var out: Array[String] = []
+	for rec_id in _ids_in_order:
+		out.append(str((_by_id[rec_id] as Dictionary)["name"]))
+	return out
+
+
+func event_stems() -> Array[String]:
+	var out: Array[String] = []
+	for rec_id in _ids_in_order:
+		out.append(str((_by_id[rec_id] as Dictionary)["stem"]))
+	return out
+
+
+func event_stems_by_ordinal() -> Dictionary:
+	var out: Dictionary = {}
+	for rec_id in _ids_in_order:
+		out[rec_id] = str((_by_id[rec_id] as Dictionary)["stem"])
+	return out
 
 
 func files_for_ordinal(event_ordinal: int) -> PackedStringArray:

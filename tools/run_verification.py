@@ -37,6 +37,7 @@ SUITES: list[str] = [
     "res://tools/verify_extension_contracts.gd",
     "res://tools/verify_performance_and_draw.gd",
     "res://tools/verify_state_and_round_flow.gd",
+    "res://tools/verify_port_contracts.gd",
 ]
 
 # Calibrated from 10-repetition per-suite runtime distributions: timeout is

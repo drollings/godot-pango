@@ -77,9 +77,11 @@ func record_enemy_crushed(chain: int) -> void:
 		manager.best_chain_run = maxi(manager.best_chain_run, chain)
 
 
-func record_diamond_bonus() -> void:
+func record_diamond_bonus(points: int = 0) -> void:
 	if manager != null:
 		manager.diamond_bonuses_run += 1
+		if points > 0:
+			manager.diamond_bonus_awarded.emit(points)
 
 
 func get_last_round_summary() -> Dictionary:

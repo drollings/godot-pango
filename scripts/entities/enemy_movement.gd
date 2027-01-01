@@ -22,8 +22,13 @@ func _play_sfx(event_id: int, volume_db_override: float = NAN, pitch_override: f
 ## Bees anger when they cannot find a path to the player for a sustained period
 ## (sealed off by blocks/walls). Bees with a path (or stunned/spawning) never do.
 ## True if the player BFS field reaches this bee (its cell, rounded pos, or step target).
-func _has_path_to_player(bfs: Dictionary) -> bool:
-	return bfs.has(bee.cell) or bfs.has(Vector2i(roundi(bee.pos.x), roundi(bee.pos.y))) or (bee.moving and bfs.has(bee.to_cell))
+func _has_path_to_player(pass_hatch: bool) -> bool:
+	var nav: GridNavigation = bee.context.navigation
+	if nav.distance_at(bee.cell, pass_hatch) >= 0:
+		return true
+	if nav.distance_at(Vector2i(roundi(bee.pos.x), roundi(bee.pos.y)), pass_hatch) >= 0:
+		return true
+	return bee.moving and nav.distance_at(bee.to_cell, pass_hatch) >= 0
 
 
 ## True when this bee still needs to find a way out: boxed in (no open dirs) or
@@ -31,7 +36,7 @@ func _has_path_to_player(bfs: Dictionary) -> bool:
 func _bee_needs_path_out() -> bool:
 	if not bee.context.state.has_open_enemy_dir(bee.cell):
 		return true
-	return not _has_path_to_player(bee.context.navigation.player_bfs_distances())
+	return not _has_path_to_player(false)
 
 
 func _update_anger(dt: float) -> void:
@@ -44,8 +49,7 @@ func _update_anger(dt: float) -> void:
 	# Hatch-aware BFS: pockets reachable only through unhatched H blocks still
 	# count as having a path (they open when a bee bursts through), so bees
 	# there don't falsely anger the hive right after level start.
-	var bfs: Dictionary = bee.context.navigation.hatch_passable_bfs_distances()
-	if _has_path_to_player(bfs):
+	if _has_path_to_player(true):
 		bee.no_path_timer = 0.0
 		return
 	bee.no_path_timer += dt
@@ -62,7 +66,7 @@ func _is_chewable_block(c: Vector2i) -> bool:
 	if bee.context == null or bee.context.state == null or not bee.context.state.has_block_at(c):
 		return false
 	var chew_blk: Block = bee.context.state.blocks[c] as Block
-	return chew_blk != null and chew_blk.spec != null and chew_blk.spec.enemy_chewable and not chew_blk.hatch_locked
+	return chew_blk != null and chew_blk.spec_enemy_chewable() and not chew_blk.hatch_locked
 
 
 ## Dominant-axis direction from this bee toward the player's reference cell.
@@ -85,12 +89,13 @@ func _dir_toward_player() -> Vector2i:
 func _chew_route_much_more_direct(dir: Vector2i) -> bool:
 	if bee.context == null or dir == Vector2i.ZERO:
 		return false
-	var bfs: Dictionary = bee.context.navigation.player_bfs_distances()
+	var nav: GridNavigation = bee.context.navigation
 	var beyond := bee.cell + dir * 2
-	if not bfs.has(bee.cell) or not bfs.has(beyond):
+	var open_dist: int = nav.distance_at(bee.cell, false)
+	var beyond_dist: int = nav.distance_at(beyond, false)
+	if open_dist < 0 or beyond_dist < 0:
 		return false
-	var open_dist: int = int(bfs[bee.cell])
-	var chew_dist: int = 2 + int(bfs[beyond])  # into front block, then to beyond, then open BFS onward
+	var chew_dist: int = 2 + beyond_dist  # into front block, then to beyond, then open BFS onward
 	return open_dist - chew_dist >= GameTuning.CHEW_SHORTCUT_MIN_SAVING_CELLS
 
 
@@ -185,7 +190,7 @@ func _choose_next_dir() -> Vector2i:
 
 	var steering: StringName = bee.fsm.steering_mode if bee.fsm != null else &"patrol"
 	if steering == &"chase":
-		var bfs: Dictionary = bee.context.navigation.player_bfs_distances()
+		var nav: GridNavigation = bee.context.navigation
 		var best_dir: Vector2i = candidates[0]
 		var best_score := -INF
 		# Rotate tie-breaking base by spawn_index so squads fan out deterministically.
@@ -195,8 +200,9 @@ func _choose_next_dir() -> Vector2i:
 		for d in pool:
 			var ncell: Vector2i = bee.cell + d
 			var score := 0.0
-			if bfs.has(ncell):
-				score = 1000.0 - float(bfs[ncell]) * 10.0
+			var d_to_player: int = nav.distance_at(ncell, false)
+			if d_to_player >= 0:
+				score = 1000.0 - float(d_to_player) * 10.0
 			else:
 				var p_cell: Vector2i = bee.context.state.player.cell if bee.context.state.player != null else bee.cell
 				score = -float(absi(ncell.x - p_cell.x) + absi(ncell.y - p_cell.y))
@@ -234,7 +240,7 @@ func _deal_chew_damage(target: Vector2i) -> void:
 	_play_sfx(SfxCatalog.Event.CRACK, -4.0, 0.8)
 	var chew_damage: float = bee.config.get_chew_damage() if bee.config != null else GameTuning.chew_damage_for_round(1)
 	if blk.apply_crack_damage(chew_damage):
-		bee.context.shatter_block_at(target, "enemy_chew", false)  # bees stay bee.angry even when it breaks
+		bee.context.shatter_block_at(target, "enemy_chew")  # bees stay bee.angry even when it breaks
 	else:
 		blk.mark_visual_dirty()
 
@@ -247,7 +253,7 @@ func _start_dig() -> void:
 		var bc: Vector2i = bee.cell + d
 		if bee.context.state.blocks.has(bc):
 			var blk = bee.context.state.blocks[bc]
-			if is_instance_valid(blk) and not blk.destroyed and blk.spec != null and blk.spec.enemy_diggable and not blk.hatch_locked:
+			if is_instance_valid(blk) and not blk.destroyed and blk.spec_enemy_diggable() and not blk.hatch_locked:
 				var dist := absi(bc.x - p_cell.x) + absi(bc.y - p_cell.y)
 				if dist < best_d:
 					best_d = dist
@@ -267,13 +273,13 @@ func relocate_to_reachable_cell() -> void:
 	if target == Vector2i(-1, -1) or not bee.context.state.can_enemy_enter(target):
 		return
 	if bee.context != null:
-		bee.context.spawn_puff_at_cell(bee.cell, Color(1.0, 0.5, 0.5))
+		bee.context.spawn_puff_at_cell(bee.cell, GamePalette.COLOR_PUFF_RED)
 	bee.mover.reset(target)
 	bee.pos = Vector2(target)
 	bee.trapped_timer = 0.0
 	bee.unstuck_timer = 0.0
 	if bee.context != null:
-		bee.context.spawn_puff_at_cell(bee.cell, Color(1.0, 0.7, 0.4))
+		bee.context.spawn_puff_at_cell(bee.cell, GamePalette.COLOR_PUFF_ORANGE)
 	# Brief stun on arrival gives player fair reaction time.
 	bee.pending_stun_duration = 0.85
 	bee.fsm.transition_to((bee.ai_registry if bee.ai_registry != null else AIStates.shared()).key_for_enum(Enemy.State.STUNNED))

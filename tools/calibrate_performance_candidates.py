@@ -117,11 +117,8 @@ def main() -> int:
         "candidate_flags": {
             "flat_bfs": bool(all_passed and flat_ratio <= 1.0),
             "exact_dirty": bool(report["checks"].get("visual_dirty_predicate", {}).get("passed", False)),
-            "native_ellipse": False,
             "effects_multimesh_shards": False,
             "wall_shake_layer_mode": "all_walls_dynamic",
-            "native_ellipse_antialiased_fill": False,
-            "native_ellipse_antialiased_outline": False,
         },
         "thresholds": {
             "flat_bfs_median_ratio_max": 1.0,

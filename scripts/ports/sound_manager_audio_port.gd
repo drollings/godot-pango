@@ -22,11 +22,6 @@ func play_sfx(event_id: int, volume_db_override: float = NAN, pitch_override: fl
 		sound.play_sfx_config(event_id, volume_db_override, pitch_override, extra_volume_db)
 
 
-func play_sfx_overrides(event_id: int, overrides: Dictionary) -> void:
-	if sound != null:
-		sound.play_sfx(event_id, overrides)
-
-
 func play_music(track: String, fade: float = GameTuning.DEFAULT_MUSIC_FADE) -> void:
 	if sound != null:
 		sound.play_music(track, fade)

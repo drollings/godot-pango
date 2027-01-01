@@ -144,7 +144,7 @@ func _manifest_cases() -> void:
 	_add_case(check_id, "manifest_slide_excluded", false, all_files.has("slide.wav"))
 	var streams_ok: bool = true
 	for ord in catalog.event_ids():
-		var paths: PackedStringArray = SoundScript.resolve_spec_stream_paths(catalog.spec_for_ordinal(ord))
+		var paths: PackedStringArray = SfxCatalog.stream_paths_for_spec(catalog.spec_for_ordinal(ord))
 		if paths.is_empty():
 			streams_ok = false
 			break
@@ -162,8 +162,8 @@ func _manifest_cases() -> void:
 	_add_case(check_id, "manifest_bad_missing_files", true, not fresh.register_spec(_fresh_spec(104, "CUSTOM_F", "custom_f", [])))
 	_add_case(check_id, "manifest_bad_txt_ext", true, not fresh.register_spec(_fresh_spec(105, "CUSTOM_G", "custom_g", ["custom_g.txt"])))
 	_add_case(check_id, "manifest_bad_no_files_key", true, not fresh.register_spec({"id": 106, "name": "CUSTOM_H", "stem": "custom_h", "volume_db_min": 0.0, "volume_db_max": 0.0, "pitch_min": 1.0, "pitch_max": 1.0, "max_polyphony": 1}))
-	_add_case(check_id, "manifest_bad_resolve_txt", true, SoundScript.resolve_spec_stream_paths({"files": ["bad.txt"]}).is_empty())
-	_add_case(check_id, "manifest_bad_resolve_empty", true, SoundScript.resolve_spec_stream_paths({"files": []}).is_empty())
+	_add_case(check_id, "manifest_bad_resolve_txt", true, SfxCatalog.stream_paths_for_spec({"files": ["bad.txt"]}).is_empty())
+	_add_case(check_id, "manifest_bad_resolve_empty", true, SfxCatalog.stream_paths_for_spec({"files": []}).is_empty())
 
 
 func _volume_cases() -> void:
@@ -190,17 +190,16 @@ func _run_sequence(manager, use_candidate: bool) -> Array:
 		var event_id: int = events[i % events.size()]
 		var overrides: Dictionary = override_sets[i % override_sets.size()]
 		(manager.get("_recent_events") as Dictionary).clear()
-		var players: Array = manager.get("_fallback_players")
-		var idx_before: int = int(manager.get("_fallback_idx"))
+		var players: Array = manager.get("_one_shot_players")
+		var idx_before: int = int(manager.get("_one_shot_index"))
 		if use_candidate:
-			var vol_override: float = float(overrides["volume_db"]) if overrides.has("volume_db") else NAN
-			var pitch_override: float = float(overrides["pitch"]) if overrides.has("pitch") else NAN
-			var pan: float = float(overrides.get("pan", 0.0))
-			var extra: float = absf(pan) * -2.0 if pan != 0.0 else 0.0
-			manager.call("play_sfx_config", event_id, vol_override, pitch_override, extra)
+			var decoded: AudioPort.OverrideValues = AudioPort.decode_overrides(overrides)
+			manager.call("play_sfx_config", event_id, decoded.volume_db, decoded.pitch, decoded.extra_volume_db)
 		else:
-			manager.call("play_sfx", event_id, overrides)
-		var idx_after: int = int(manager.get("_fallback_idx"))
+			var forwarder := _OverrideForwarder.new()
+			forwarder.manager = manager
+			forwarder.play_sfx_overrides(event_id, overrides)
+		var idx_after: int = int(manager.get("_one_shot_index"))
 		var player: AudioStreamPlayer = players[(idx_after - 1 + players.size()) % players.size()] as AudioStreamPlayer
 		var stream_path: String = ""
 		if player != null and player.stream != null:
@@ -244,3 +243,11 @@ func _rng_equivalence() -> Dictionary:
 	root.remove_child(manager_b)
 	manager_b.free()
 	return {"steps": 200, "mismatches": mismatches}
+
+
+class _OverrideForwarder:
+	extends AudioPort
+	var manager: Object = null
+
+	func play_sfx(event_id: int, volume_db_override: float = NAN, pitch_override: float = NAN, extra_volume_db: float = 0.0) -> void:
+		manager.call("play_sfx_config", event_id, volume_db_override, pitch_override, extra_volume_db)

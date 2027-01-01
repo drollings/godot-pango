@@ -1,8 +1,7 @@
 class_name BoardEventBus
 extends RefCounted
 
-## Owns GridBoard's event signals and telemetry emission. GridBoard forwards
-## each bus signal to its public compatibility signals in the same order.
+## Owns GridBoard's event signals and telemetry emission through LogPort.
 
 signal round_loaded(config: LevelConfig)
 signal round_load_failed(reason: String)
@@ -19,14 +18,14 @@ signal block_slid(cell: Vector2i, dir: Vector2i)
 signal board_event(kind: String, data: Dictionary)
 signal readout_changed
 
-var services: GameServices = null
+var log_port: LogPort = null
 
 
-func bind_services(p_services: GameServices) -> void:
-	services = p_services
+func bind_log_port(p_log_port: LogPort) -> void:
+	log_port = p_log_port
 
 
 func emit_telemetry(kind: String, data: Dictionary) -> void:
 	board_event.emit(kind, data)
-	if services != null:
-		services.log_event(kind, data, "grid_board")
+	if log_port != null:
+		log_port.log_event(kind, data, "grid_board")

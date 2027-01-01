@@ -12,11 +12,6 @@ var state: MatchState:
 	get:
 		return common.state if common != null else null
 
-var services: GameServices:
-	get:
-		return common.legacy_services() if common != null else null
-
-
 func configure(p_common: BoardCommon, p_combat: CombatSystem) -> void:
 	common = p_common
 	combat_system = p_combat
@@ -123,10 +118,6 @@ func _can_grow_block_at(c: Vector2i, min_open_neighbors: int = 2) -> bool:
 ## Returns one of: "slid", "shattered", "cracked", "anchored_bump", "hatch_locked", "no_block", "invalid".
 
 
-func shove_block_at(target: Vector2i, dir: Vector2i) -> String:
-	return peck_block_at(target, dir)  ## Legacy alias.
-
-
 ## Diamond blocks may NEVER be slow-pushed (walking into one just bumps it);
 ## only normal BLOCKs can be slow-pushed. Diamonds are moved solely by pecking.
 
@@ -134,7 +125,7 @@ func shove_block_at(target: Vector2i, dir: Vector2i) -> String:
 func is_slow_pushable_block(b: Block) -> bool:
 	if b == null or not is_instance_valid(b) or b.destroyed or b.hatch_locked:
 		return false
-	return b.spec.slow_pushable if b.spec != null else b.kind == Block.Kind.BLOCK
+	return b.spec_slow_pushable()
 
 
 ## Any block a peck can send flying (normal blocks and diamonds in every mode).
@@ -143,7 +134,7 @@ func is_slow_pushable_block(b: Block) -> bool:
 func is_peckable_block(b: Block) -> bool:
 	if b == null or not is_instance_valid(b) or b.destroyed or b.hatch_locked:
 		return false
-	return b.spec.peckable if b.spec != null else (b.kind == Block.Kind.BLOCK or b.kind == Block.Kind.DIAMOND)
+	return b.spec_peckable()
 
 
 ## Can `target` block be slowly pushed one cell in `dir` into an open corridor cell?
@@ -170,7 +161,7 @@ func can_slow_push_block(target: Vector2i, dir: Vector2i) -> bool:
 
 
 func begin_slow_push(b: Block, dir: Vector2i) -> void:
-	if b == null or b.destroyed or (b.spec != null and not b.spec.slow_pushable):
+	if b == null or b.destroyed or not b.spec_slow_pushable():
 		return  ## Diamonds may not be pushed — they can only be pecked flying.
 	state.stationary_remove(b.cell)
 	state.push_track(b)
@@ -234,7 +225,7 @@ func peck_block_at(target: Vector2i, dir: Vector2i) -> String:
 	var wall_backed := (not state.is_in_bounds(beyond)) or state.is_wall(beyond)
 	var backed := wall_backed or state.has_block_at(beyond)
 
-	if (b.spec.impact_class == BlockSpec.ImpactClass.STANDARD) if b.spec != null else b.kind == Block.Kind.BLOCK:
+	if b.spec_standard_impact():
 		if backed:
 			var breaks := b.apply_crack_damage(state.config.get_blocked_peck_damage())
 			b.trigger_recoil(Vector2(dir))
@@ -269,8 +260,7 @@ func peck_block_at(target: Vector2i, dir: Vector2i) -> String:
 	common.play_sfx(SfxCatalog.Event.CLINK)
 	common.request_shake(GameTuning.SHAKE_WALL_SHATTER * 0.45)
 	if state.effects_enabled:
-		if state.effects_enabled and services != null:
-			services.spawn_sparkle_puff(common.tile_to_world(target), GamePalette.COLOR_GOLD_SHARD)
+		common.spawn_sparkle_puff(common.tile_to_world(target), GamePalette.COLOR_GOLD_SHARD)
 	common.emit_telemetry("diamond_bump", {"cell": [target.x, target.y]})
 	return "anchored_bump"
 
@@ -377,12 +367,12 @@ func _on_slide_impact(b: Block, next_cell: Vector2i, obstacle: int) -> void:
 				return
 			var other: Block = state.blocks[next_cell]
 			var dir_v := Vector2(b.slide_dir)
-			var other_standard: bool = (other.spec.impact_class == BlockSpec.ImpactClass.STANDARD) if other.spec != null else other.kind == Block.Kind.BLOCK
-			var other_diamond_family: bool = (other.spec.diamond_rule_member) if other.spec != null else other.kind == Block.Kind.DIAMOND
+			var other_standard: bool = other.spec_standard_impact()
+			var other_diamond_family: bool = other.spec_diamond_rule_member()
 			var impact_shatterable: bool = other_standard or (other_diamond_family and (state.config.diamond_behavior == LevelConfig.DiamondBehavior.HIGH_VALUE_SHATTER))
 			if impact_shatterable and _handle_mutual_or_far_shatter_mode(b, other):
 				return
-			if (other.spec.impact_class == BlockSpec.ImpactClass.DIAMOND) if other.spec != null else other.kind == Block.Kind.DIAMOND:
+			if other.spec_diamond_impact():
 				if state.config.diamond_behavior == LevelConfig.DiamondBehavior.HIGH_VALUE_SHATTER:
 					# STOP mode (shatter modes handled above).
 					other.trigger_recoil(dir_v)
@@ -393,7 +383,7 @@ func _on_slide_impact(b: Block, next_cell: Vector2i, obstacle: int) -> void:
 					other.trigger_recoil(dir_v)
 					common.play_sfx(SfxCatalog.Event.CLINK)
 					_settle_block_at(b, b.cell, true)
-					if state.effects_enabled and services != null:
+					if state.effects_enabled:
 						common.spawn_sparkle_puff(common.tile_to_world(next_cell), GamePalette.COLOR_GOLD_SHARD)
 			else:
 				# Stationary BLOCK impact in STOP mode (shatter modes handled above).
@@ -444,7 +434,7 @@ func _settle_block_at(b: Block, stop_cell: Vector2i, evaluate_diamond: bool) -> 
 	b.position = common.pos_cells_to_local(b.pos)
 	b.mark_visual_dirty()
 	common.navigation.dirty = true
-	if (b.spec != null and b.spec.diamond_rule_member) and state.config.diamond_behavior == LevelConfig.DiamondBehavior.SLIDE_AND_ALIGN_BONUS and evaluate_diamond:
+	if b.spec_diamond_rule_member() and state.config.diamond_behavior == LevelConfig.DiamondBehavior.SLIDE_AND_ALIGN_BONUS and evaluate_diamond:
 		_check_diamond_alignment(b)
 	state.overlap_sweep_needed = true
 	common.notify_readout_changed()
@@ -472,14 +462,14 @@ func _destroy_block_entity(b: Block, cause: String) -> void:
 	var is_player_shatter := cause in ["backed_crush", "diamond_bonus"]
 	# hatch_burst and respawn_clear are deliberate instant safety clears (they free a
 	# telegraph cell or player spawn); they bypass the normalized damage model on purpose.
-	if cause not in ["enemy_dig", "hatch_burst", "respawn_clear"] and (b.spec.counts_shatter_stat if b.spec != null else kind == Block.Kind.BLOCK):
+	if cause not in ["enemy_dig", "hatch_burst", "respawn_clear"] and b.spec_counts_shatter():
 		state.round_blocks_shattered += 1
 
-	if (b.spec.impact_class == BlockSpec.ImpactClass.STANDARD) if b.spec != null else kind == Block.Kind.BLOCK:
+	if b.spec_standard_impact():
 		if state.config.shatter_block_points > 0 and is_player_shatter:
 			state.round_shatter_points += state.config.shatter_block_points
 			common.award_score(state.config.shatter_block_points, "shatter", world_p)
-		if state.effects_enabled and services != null:
+		if state.effects_enabled:
 			common.spawn_block_shatter(world_p, true)
 		common.play_sfx(SfxCatalog.Event.SHATTER)
 		common.request_shake(GameTuning.SHAKE_WALL_SHATTER)
@@ -488,14 +478,13 @@ func _destroy_block_entity(b: Block, cause: String) -> void:
 		if state.config.diamond_behavior == LevelConfig.DiamondBehavior.HIGH_VALUE_SHATTER:
 			var pts := state.config.diamond_shatter_points
 			state.round_diamond_points += pts
-			common.add_score(pts)
-			if state.effects_enabled and services != null:
+			common.award_score(pts, "diamond", world_p)
+			if state.effects_enabled:
 				common.spawn_diamond_burst(world_p)
 				common.spawn_score_text(world_p, "DIAMOND +%d" % pts, GamePalette.COLOR_GOLD_SHARD, 22)
 			common.play_sfx(SfxCatalog.Event.DIAMOND)
 			common.request_shake(GameTuning.SHAKE_DIAMOND)
 			common.events.diamond_bonus.emit(pts, world_p)
-			common.events.score_event.emit(pts, "diamond", world_p)
 
 	common.retire_node(b)
 	common.navigation.dirty = true
@@ -504,11 +493,11 @@ func _destroy_block_entity(b: Block, cause: String) -> void:
 	common.notify_readout_changed()
 
 
-func shatter_block_at(cell_pos: Vector2i, cause: String = "backed_crush", _award_points: bool = true) -> bool:
+func shatter_block_at(cell_pos: Vector2i, cause: String = "backed_crush") -> bool:
 	if not state.has_block_at(cell_pos):
 		return false
 	var b: Block = state.blocks[cell_pos]
-	if ((b.spec.impact_class == BlockSpec.ImpactClass.DIAMOND) if b.spec != null else b.kind == Block.Kind.DIAMOND) and state.config.diamond_behavior != LevelConfig.DiamondBehavior.HIGH_VALUE_SHATTER:
+	if b.spec_diamond_impact() and state.config.diamond_behavior != LevelConfig.DiamondBehavior.HIGH_VALUE_SHATTER:
 		return false
 	_destroy_block_entity(b, cause)
 	return true
@@ -546,26 +535,21 @@ func _check_diamond_alignment(anchor: Block) -> void:
 		total_pts += state.config.diamond_align_points
 		state.round_diamond_bonuses += 1
 		for dc in cells_in_run:
-			if state.effects_enabled and services != null:
+			if state.effects_enabled:
 				common.spawn_diamond_burst(common.tile_to_world(dc))
 
 	state.round_diamond_points += total_pts
-	common.add_score(total_pts)
-	if services != null:
-		services.record_diamond_bonus()
-		if services.game_manager != null and services.game_manager.has_signal("diamond_bonus_awarded"):
-			services.game_manager.emit_signal("diamond_bonus_awarded", total_pts)
+	var center_world := common.tile_to_world(c)
+	common.award_score(total_pts, "diamond", center_world)
+	common.record_diamond_bonus(total_pts)
 
 	# Classic Pengo diamond reward: stuns every active critter on the board.
 	combat_system.stun_enemies_around(c, 99, state.config.diamond_align_stun_duration, true)
 	common.play_sfx(SfxCatalog.Event.DIAMOND)
 	common.request_shake(GameTuning.SHAKE_DIAMOND)
-	if services != null:
-		services.request_hit_stop(0.06)
-	var center_world := common.tile_to_world(c)
-	if state.effects_enabled and services != null:
+	common.request_hit_stop(0.06)
+	if state.effects_enabled:
 		common.spawn_score_text(center_world, "DIAMOND BONUS! +%d" % total_pts, GamePalette.COLOR_GOLD_SHARD, 26)
 	common.events.diamond_bonus.emit(total_pts, center_world)
-	common.events.score_event.emit(total_pts, "diamond", center_world)
 	common.emit_telemetry("diamond_alignment", {"points": total_pts, "lines": qualifying_runs.size()})
 	common.notify_readout_changed()

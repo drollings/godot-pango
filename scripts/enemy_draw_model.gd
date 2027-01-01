@@ -3,6 +3,10 @@ extends RefCounted
 
 ## Reused per-frame draw inputs for EnemyRenderer (filled by the owner,
 ## never retained across frames beyond overwrite).
+## Branch-relevant dirty fields (single checklist):
+## cell_size/dead/state; body_color/angry; facing/view_mode; debug_labels/debug_label;
+## time_left (SPAWNING/STUNNED only); anim_clock (SPAWNING/STUNNED/CHASE/moving);
+## walk_phase (moving non-stunned only). All fields below are copied/snapshotted.
 
 var cell_size: float = 0.0
 var dead: bool = false
@@ -21,36 +25,53 @@ var debug_label: String = ""
 
 
 func clone() -> EnemyDrawModel:
-	var c := EnemyDrawModel.new()
-	c.cell_size = cell_size
-	c.dead = dead
-	c.state = state
-	c.time_left = time_left
-	c.telegraph_total = telegraph_total
-	c.body_color = body_color
-	c.angry = angry
-	c.moving = moving
-	c.walk_phase = walk_phase
-	c.anim_clock = anim_clock
-	c.facing = facing
-	c.view_mode = view_mode
-	c.debug_labels = debug_labels
-	c.debug_label = debug_label
-	return c
+	var copy := EnemyDrawModel.new()
+	copy.copy_from(self)
+	return copy
+
+
+func copy_from(source: EnemyDrawModel) -> void:
+	if source == null:
+		return
+	cell_size = source.cell_size
+	dead = source.dead
+	state = source.state
+	time_left = source.time_left
+	telegraph_total = source.telegraph_total
+	body_color = source.body_color
+	angry = source.angry
+	moving = source.moving
+	walk_phase = source.walk_phase
+	anim_clock = source.anim_clock
+	facing = source.facing
+	view_mode = source.view_mode
+	debug_labels = source.debug_labels
+	debug_label = source.debug_label
 
 
 func copy_into(target: EnemyDrawModel) -> void:
-	target.cell_size = cell_size
-	target.dead = dead
-	target.state = state
-	target.time_left = time_left
-	target.telegraph_total = telegraph_total
-	target.body_color = body_color
-	target.angry = angry
-	target.moving = moving
-	target.walk_phase = walk_phase
-	target.anim_clock = anim_clock
-	target.facing = facing
-	target.view_mode = view_mode
-	target.debug_labels = debug_labels
-	target.debug_label = debug_label
+	if target == null:
+		return
+	target.copy_from(self)
+
+
+func differs_from(other: EnemyDrawModel) -> bool:
+	if other == null:
+		return true
+	if cell_size != other.cell_size or dead != other.dead or state != other.state:
+		return true
+	if body_color != other.body_color or angry != other.angry:
+		return true
+	if facing != other.facing or view_mode != other.view_mode:
+		return true
+	if debug_labels != other.debug_labels or debug_label != other.debug_label:
+		return true
+	if state != Enemy.State.STUNNED and moving != other.moving:
+		return true
+	var spawning_or_stunned: bool = state == Enemy.State.SPAWNING or state == Enemy.State.STUNNED
+	if spawning_or_stunned and time_left != other.time_left:
+		return true
+	var uses_anim: bool = spawning_or_stunned or state == Enemy.State.CHASE or moving
+	if uses_anim and anim_clock != other.anim_clock:
+		return true
+	return moving and state != Enemy.State.STUNNED and walk_phase != other.walk_phase

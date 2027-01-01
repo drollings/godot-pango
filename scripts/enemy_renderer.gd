@@ -84,7 +84,9 @@ func _draw_telegraph_ring(r: float) -> void:
 		return
 	var prog := clampf(1.0 - model.time_left / maxf(model.telegraph_total, 0.01), 0.0, 1.0)
 	var pulse := 0.6 + 0.4 * sin(model.anim_clock * (10.0 + prog * 22.0))
-	var ring_col := Color(1.0, 0.78 - 0.25 * (1.0 - prog), 0.28, 0.55 + 0.35 * pulse)
+	var ring_col := GamePalette.COLOR_ENEMY_TELEGRAPH_RING
+	ring_col.g = 0.78 - 0.25 * (1.0 - prog)
+	ring_col.a = 0.55 + 0.35 * pulse
 	canvas.draw_arc(Vector2.ZERO, r + 6.0, 0, TAU, 32, GamePalette.COLOR_ENEMY_RING_DARK, 4.5, true)
 	canvas.draw_arc(Vector2.ZERO, r + 6.0, -PI * 0.5, -PI * 0.5 + TAU * maxf(0.04, prog), 36, ring_col, 3.2, true)
 

@@ -1,8 +1,8 @@
 class_name DistanceField
 extends RefCounted
 
-## Flat BFS result storage: packed distances plus discovery order so the
-## legacy Dictionary materialization preserves BFS key insertion order.
+## Flat BFS result storage: packed distances plus discovery order so cold
+## Dictionary materialization preserves BFS key insertion order.
 ## Each compute allocates fresh arrays (snapshot semantics for holders).
 
 var dist: PackedInt32Array = PackedInt32Array()
@@ -13,11 +13,6 @@ var reference_cell: Vector2i = Vector2i(-99, -99)
 var pass_hatch: bool = false
 var _dict_materialized: bool = false
 var _dict: Dictionary = {}
-
-
-func clear_values() -> void:
-	_dict.clear()
-	_dict_materialized = false
 
 
 func distance_at(cell: Vector2i) -> int:

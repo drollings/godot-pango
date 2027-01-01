@@ -22,6 +22,8 @@ func _run() -> void:
 	_test_flat_bfs_candidate_matches_reference_including_hatch_and_blocked_start()
 	_test_distance_field_dictionary_preserves_key_order_and_snapshots()
 	_test_production_distance_at_matches_oracle_and_multi_slide_precondition()
+	_test_ring_scan_order_preserving_optimization()
+	_test_spawn_target_and_cached_reachable_cells()
 	h.restore_user_files()
 	quit(h.report("VERIFY PERFORMANCE AND DRAW"))
 
@@ -153,4 +155,61 @@ func _test_fixture_budgeted_spawns_preserve_quota() -> void:
 		if is_instance_valid(victim) and not victim.dead:
 			board.combat_system._eliminate_enemy(victim, 1, null)
 		h.expect(board.enemies_remaining() <= board.quota_total, "Quota invariant holds during eliminations")
+	fx.free_board()
+
+
+func _reference_ring_scan(origin: Vector2i, max_r: int, fallback: Vector2i, predicate: Callable) -> Vector2i:
+	for r in range(0, max_r):
+		for dy in range(-r, r + 1):
+			for dx in range(-r, r + 1):
+				var c := origin + Vector2i(dx, dy)
+				if predicate.call(c):
+					return c
+	return fallback
+
+
+func _test_ring_scan_order_preserving_optimization() -> void:
+	var origins: Array[Vector2i] = [Vector2i(0, 0), Vector2i(7, 12), Vector2i(-3, 5)]
+	var radii: Array[int] = [0, 1, 2, 4, 7]
+	for origin in origins:
+		for max_r in radii:
+			for target in [origin, origin + Vector2i(1, -1), origin + Vector2i(-2, 2), origin + Vector2i(3, 3)]:
+				var pred := func(c: Vector2i) -> bool: return c == target
+				var fast := Utils.ring_scan(origin, max_r, Vector2i(-99, -99), pred)
+				var ref := _reference_ring_scan(origin, max_r, Vector2i(-99, -99), pred)
+				h.expect_eq(fast, ref, "ring_scan order parity origin=%s r=%d target=%s" % [str(origin), max_r, str(target)])
+	var visit_fast := [0]
+	var visit_ref := [0]
+	var origin2 := Vector2i(4, 4)
+	var pred_count := func(c: Vector2i) -> bool:
+		return c == Vector2i(12, 12)
+	var f1 := Utils.ring_scan(origin2, 10, Vector2i(-1, -1), func(c: Vector2i) -> bool:
+		visit_fast[0] += 1
+		return pred_count.call(c))
+	var r1 := _reference_ring_scan(origin2, 10, Vector2i(-1, -1), func(c: Vector2i) -> bool:
+		visit_ref[0] += 1
+		return pred_count.call(c))
+	h.expect_eq(f1, r1, "ring_scan optimized and reference agree on far match")
+	h.expect(visit_fast[0] < visit_ref[0], "ring_scan skips already-visited interior cells")
+
+
+func _test_spawn_target_and_cached_reachable_cells() -> void:
+	var fx = Fixture.new()
+	var board: GridBoard = fx.make_board(_make_cfg())
+	var nav: GridNavigation = board.navigation
+	var first := nav.reachable_floor_cells()
+	var second := nav.reachable_floor_cells()
+	h.expect_eq(first, second, "Reachable floor cache returns identical sorted cells")
+	h.expect(not first.is_empty(), "Reachable floor cache is populated")
+	var sorted_ok := true
+	for i in range(1, first.size()):
+		if first[i - 1].y > first[i].y or (first[i - 1].y == first[i].y and first[i - 1].x >= first[i].x):
+			sorted_ok = false
+	h.expect(sorted_ok, "Reachable floor cache stays row-major sorted")
+	var recomputes := nav.recompute_count
+	nav.reachable_floor_cells()
+	h.expect_eq(nav.recompute_count, recomputes, "Repeated reachable floor query does not recompute BFS")
+	var target: SpawnTarget = board.spawning.pick_spawn_cell()
+	h.expect(target is SpawnTarget, "pick_spawn_cell returns typed SpawnTarget")
+	h.expect(board.is_in_bounds(target.cell), "SpawnTarget carries an in-bounds cell")
 	fx.free_board()

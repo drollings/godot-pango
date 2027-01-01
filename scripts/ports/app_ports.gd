@@ -1,16 +1,10 @@
 class_name AppPorts
-extends RefCounted
+extends BoardServicePorts
 
 ## Composition bundle of the six typed role ports. Built once per
-## composition root via for_tree(); legacy test doubles adapt through
-## LegacyGameServicesPorts.wrap().
+## composition root via for_tree(); tests inject typed port fakes.
 
-var run: RunStatePort = null
-var settings: SettingsPort = null
-var audio: AudioPort = null
-var effects: EffectsPort = null
 var graphics: GraphicsPort = null
-var log_port: LogPort = null
 
 
 static func for_tree(tree: SceneTree) -> AppPorts:

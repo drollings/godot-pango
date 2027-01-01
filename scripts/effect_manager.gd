@@ -26,18 +26,19 @@ func _process(delta: float) -> void:
 func tick_effects(delta: float) -> void:
 	if _active_effects.is_empty():
 		return
-	var i := 0
-	while i < _active_effects.size():
+	var write_i := 0
+	var count := _active_effects.size()
+	for i in range(count):
 		var e: EffectNode = _active_effects[i]
 		if not is_instance_valid(e) or e.get_parent() == null:
-			_active_effects.remove_at(i)
 			continue
 		if not e.tick(delta):
-			_active_effects.remove_at(i)
 			e.get_parent().remove_child(e)
 			e.queue_free()
 			continue
-		i += 1
+		_active_effects[write_i] = e
+		write_i += 1
+	_active_effects.resize(write_i)
 
 
 func clear_all() -> void:
@@ -80,12 +81,14 @@ func _register(effect_name: String, pos: Vector2, e: EffectNode) -> Node2D:
 
 
 func _compact_effects() -> void:
-	var i := _active_effects.size() - 1
-	while i >= 0:
+	var write_i := 0
+	var count := _active_effects.size()
+	for i in range(count):
 		var e: Node = _active_effects[i] as Node
-		if not is_instance_valid(e) or e.get_parent() == null:
-			_active_effects.remove_at(i)
-		i -= 1
+		if is_instance_valid(e) and e.get_parent() != null:
+			_active_effects[write_i] = _active_effects[i]
+			write_i += 1
+	_active_effects.resize(write_i)
 
 
 func _can_spawn() -> bool:
@@ -105,7 +108,7 @@ func spawn_block_shatter(pos: Vector2, big: bool = false) -> void:
 	_register("block_shatter", pos, e)
 	var ring := EffectNode.new()
 	ring.z_index = 39
-	ring.setup_ring(pos, 44.0 if big else 32.0, Color(1.0, 0.86, 0.45, 0.85), 0.28, 3.0)
+	ring.setup_ring(pos, 44.0 if big else 32.0, GamePalette.COLOR_EFFECT_BLOCK_RING, 0.28, 3.0)
 	_register("block_ring", pos, ring)
 
 
@@ -154,7 +157,7 @@ func spawn_sparkle_puff(pos: Vector2, col: Color = Color.WHITE) -> void:
 
 
 func spawn_score_text(world_pos: Vector2, content: String, col: Color, size: int = 21) -> void:
-	if not effects_enabled:
+	if not _can_spawn():
 		return
 	var e := EffectNode.new()
 	e.z_index = 50

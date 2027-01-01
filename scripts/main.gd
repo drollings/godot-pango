@@ -1,6 +1,6 @@
 extends Node2D
 
-## Main root coordinator (mirrors reference project's main.gd conventions):
+## Main root coordinator:
 ## - Owns Camera2D (with micro-shake), GridBoard in BoardRoot, EffectsRoot, HUD UI,
 ##   and screen overlays driven by GameManager's GameStateMachine.
 ## - Simulation advances explicitly in deterministic fixed steps via
@@ -9,10 +9,6 @@ extends Node2D
 ##   directly at exact timesteps.
 
 const GRID_BOARD_SCENE := preload("res://scenes/grid_board.tscn")
-const TITLE_SCENE := preload("res://scenes/title_screen.tscn")
-const GAME_OVER_SCENE := preload("res://scenes/game_over.tscn")
-const PAUSE_MENU_SCENE := preload("res://scenes/pause_menu.tscn")
-const LEVEL_COMPLETE_SCENE := preload("res://scenes/level_complete.tscn")
 const UI_SCRIPT := preload("res://scripts/ui.gd")
 
 var camera: Camera2D
@@ -20,9 +16,7 @@ var board_root: Node2D
 var effects_root: Node2D
 var ui: CanvasLayer
 var board: GridBoard = null
-var services: GameServices = null
 var ports: AppPorts = null
-var _fallback_facade: GameServices = null
 
 var game_state: String = "title"
 var is_paused: bool = false
@@ -50,27 +44,8 @@ var _flash_rect: ColorRect = null
 var _flash_decay: float = 2.0
 
 
-func configure_services(p_services: GameServices) -> void:
-	services = p_services
-	ports = LegacyGameServicesPorts.wrap(p_services) if p_services != null else null
-
-
 func configure_ports(p_ports: AppPorts) -> void:
 	ports = p_ports
-	if p_ports != null:
-		services = GameServices.new(p_ports)
-		_fallback_facade = services
-
-
-func _get_services() -> GameServices:
-	if services != null:
-		return services
-	if ports != null:
-		if _fallback_facade == null:
-			_fallback_facade = GameServices.new(ports)
-		services = _fallback_facade
-		return services
-	return null
 
 
 func _run_available() -> bool:
@@ -81,10 +56,12 @@ func _ready() -> void:
 	add_to_group("main")
 	if ports == null:
 		configure_ports(AppPorts.for_tree(get_tree()))
+	if ports.audio != null:
+		ports.audio.apply_volumes_from_settings()
 	_setup_nodes()
 	_connect_signals()
 
-	_load_board_for_round(1)
+	_finish_prepared_board(_preflight_board_round(1), 1)
 	ui.set_side_panels_visible(false)
 	ui.refresh_all()
 
@@ -124,7 +101,7 @@ func _setup_nodes() -> void:
 
 	var ui_typed := ui as UI_SCRIPT
 	if ui_typed != null:
-		ui_typed.configure_services(services)
+		ui_typed.configure_ports(ports)
 	if _flash_layer == null:
 		_flash_layer = CanvasLayer.new()
 		_flash_layer.name = "FlashLayer"
@@ -132,7 +109,7 @@ func _setup_nodes() -> void:
 		add_child(_flash_layer)
 		_flash_rect = ColorRect.new()
 		_flash_rect.size = GameTuning.DESIGN_SIZE
-		_flash_rect.color = Color(1, 1, 1, 0)
+		_flash_rect.color = GamePalette.COLOR_FLASH_CLEAR
 		_flash_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_flash_layer.add_child(_flash_rect)
 
@@ -230,12 +207,7 @@ func _preflight_or_record(round_num: int) -> PreparedFlowRound:
 func _preflight_board_round(round_num: int) -> PreparedFlowRound:
 	var prep := PreparedFlowRound.new()
 	prep.cfg = _level_config_for(round_num)
-	if prep.cfg == null:
-		prep.parsed = LayoutParseResult.new()
-		prep.parsed.status = LayoutParseResult.Status.INVALID
-		prep.parsed.error = "level provider returned null config"
-	else:
-		prep.parsed = prep.cfg.parse_layout_typed()
+	prep.parsed = LevelLayoutParser.parse(prep.cfg)
 	return prep
 
 
@@ -243,7 +215,7 @@ func _ensure_board_node() -> void:
 	if board == null or not is_instance_valid(board):
 		board = GRID_BOARD_SCENE.instantiate() as GridBoard
 		board.name = "GridBoard"
-		board.configure_services(services)
+		board.configure_ports(ports)
 		board_root.add_child(board)
 		board.self_driven = false
 
@@ -268,15 +240,6 @@ func _finish_prepared_board(prep: PreparedFlowRound, round_num: int) -> bool:
 	if ui != null:
 		ui.set_board(board)
 	return true
-
-
-func _try_load_board_for_round(round_num: int) -> bool:
-	var prep: PreparedFlowRound = _preflight_board_round(round_num)
-	return _finish_prepared_board(prep, round_num)
-
-
-func _load_board_for_round(round_num: int) -> void:
-	_try_load_board_for_round(round_num)
 
 
 # ---------------------------------------------------------------------------
@@ -382,12 +345,12 @@ func _on_screen_shake(intensity: float) -> void:
 
 
 func _on_hit_stop(duration: float) -> void:
-	_hit_stop_remaining = maxf(_hit_stop_remaining, minf(duration, 0.25))
+	_hit_stop_remaining = maxf(_hit_stop_remaining, minf(duration, GameTuning.HIT_STOP_REQUEST_CAP))
 
 
 func _on_diamond_bonus(_points: int) -> void:
 	if _flash_rect != null:
-		_flash_rect.color = Color(1.0, 0.86, 0.3, 0.16)
+		_flash_rect.color = GamePalette.COLOR_FLASH_WHITE
 		_flash_decay = 0.9
 
 
@@ -398,30 +361,21 @@ func _on_game_state_changed(state_name: StringName) -> void:
 
 
 func _sync_to_game_state(state_name: StringName) -> void:
-	match state_name:
-		&"title":
-			ui.set_side_panels_visible(false)
-			if current_overlay != null and overlay_kind == &"title" and is_instance_valid(current_overlay):
-				return
-			_open_title_overlay()
-		&"playing":
-			ui.set_side_panels_visible(true)
-			_clear_overlay()
-		&"paused":
-			ui.set_side_panels_visible(true)
-			_ensure_overlay(&"paused", PAUSE_MENU_SCENE, null)
-		&"level_complete":
-			ui.set_side_panels_visible(true)
-			var payload: Dictionary = ports.run.get_last_round_summary()
-			_ensure_overlay(&"level_complete", LEVEL_COMPLETE_SCENE, OverlayContext.new(payload))
-		&"game_over":
-			_ensure_overlay(&"game_over", GAME_OVER_SCENE, null)
-		_:
-			pass
-
-
-func _open_title_overlay() -> void:
-	_ensure_overlay(&"title", TITLE_SCENE, null)
+	var spec: GameModeSpec = GameModeCatalog.shared().spec_for_key(state_name)
+	if spec == null:
+		return
+	ui.set_side_panels_visible(spec.side_panels_visible)
+	if spec.overlay_scene == null:
+		_clear_overlay()
+		return
+	var context: OverlayContext = null
+	if spec.uses_round_summary and ports != null and ports.run != null:
+		var summary := RoundSummary.from_dictionary(ports.run.get_last_round_summary())
+		var next_round: int = ports.run.get_current_round() + 1
+		var prep: PreparedFlowRound = _preflight_board_round(next_round)
+		var next_config: LevelConfig = prep.cfg if prep.parsed != null and prep.parsed.is_ok() else null
+		context = OverlayContext.new(summary, next_config)
+	_ensure_overlay(spec.overlay_kind, spec.overlay_scene, context)
 
 
 func _action_callable(action: int) -> Callable:
@@ -445,11 +399,9 @@ func _ensure_overlay(kind: StringName, scene: PackedScene, context: OverlayConte
 	_clear_overlay()
 	var inst := scene.instantiate()
 	var overlay := inst as GameOverlay
+	if overlay != null and ports != null:
+		overlay.configure_ports(ports)
 	if overlay != null:
-		if ports != null:
-			overlay.configure_overlay_ports(ports.run, ports.settings, ports.audio, ports.graphics)
-		if services != null:
-			overlay.configure_services(services)
 		if context != null:
 			overlay.setup_overlay_context(context)
 	add_child(inst)

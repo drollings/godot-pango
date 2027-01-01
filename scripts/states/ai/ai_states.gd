@@ -4,7 +4,7 @@ extends RefCounted
 ## Single source of truth for enemy AI state identity, ordering, and scripts.
 ## Enemy.State aliases this enum; StateMachine keys are derived from it.
 ## Instance registries (shared() default, with_builtins() isolated) hold the
-## specs; static legacy accessors delegate to the shared instance.
+## specs; shared-default static accessors delegate to the shared instance.
 
 enum State { SPAWNING, PATROL, CHASE, STUNNED }
 

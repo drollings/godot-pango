@@ -1,52 +1,76 @@
 class_name GameOverlay
 extends CanvasLayer
 
-## Common base for menu overlays: typed ports plus the legacy
-## GameServices configuration seam (bridged once, cached).
+## Common base for menu overlays: typed ports only, shared click/input helpers.
 
+var ports: AppPorts = null
 var run: RunStatePort = null
 var settings: SettingsPort = null
 var audio: AudioPort = null
 var graphics: GraphicsPort = null
-var services: GameServices = null
-var _legacy_ports: AppPorts = null
-var _fallback_services: GameServices = null
+var settings_controller: SettingsController = null
 
 
-func configure_overlay_ports(
-	p_run: RunStatePort = null,
-	p_settings: SettingsPort = null,
-	p_audio: AudioPort = null,
-	p_graphics: GraphicsPort = null,
-) -> void:
-	run = p_run
-	settings = p_settings
-	audio = p_audio
-	graphics = p_graphics
-
-
-func configure_services(p_services: GameServices) -> void:
-	services = p_services
-	if p_services == null:
-		_legacy_ports = null
+func configure_ports(p_ports: AppPorts) -> void:
+	ports = p_ports
+	settings_controller = null
+	if p_ports != null:
+		run = p_ports.run
+		settings = p_ports.settings
+		audio = p_ports.audio
+		graphics = p_ports.graphics
+	else:
 		run = null
 		settings = null
 		audio = null
 		graphics = null
+
+
+func _ensure_ports() -> void:
+	if ports != null:
 		return
-	_legacy_ports = LegacyGameServicesPorts.wrap(p_services)
-	run = _legacy_ports.run
-	settings = _legacy_ports.settings
-	audio = _legacy_ports.audio
-	graphics = _legacy_ports.graphics
+	configure_ports(AppPorts.for_tree(Engine.get_main_loop() as SceneTree))
 
 
-func _get_services() -> GameServices:
-	if services != null:
-		return services
-	if _fallback_services == null:
-		_fallback_services = GameServices.from_tree()
-	return _fallback_services
+func _run_port() -> RunStatePort:
+	_ensure_ports()
+	return run
+
+
+func _settings_port() -> SettingsPort:
+	_ensure_ports()
+	return settings
+
+
+func _audio_port() -> AudioPort:
+	_ensure_ports()
+	return audio
+
+
+func _graphics_port() -> GraphicsPort:
+	_ensure_ports()
+	return graphics
+
+
+func _play_click() -> void:
+	var a := _audio_port()
+	if a != null:
+		a.play_sfx(SfxCatalog.Event.UI_SELECT)
+
+
+func _get_settings() -> SettingsController:
+	if settings_controller == null:
+		settings_controller = SettingsController.new(_settings_port(), _graphics_port())
+		settings_controller.persistence_changed.connect(_on_persistence_changed)
+	return settings_controller
+
+
+func _on_persistence_changed(_ok: bool, _section: StringName) -> void:
+	pass
+
+
+func _consume_input_event() -> void:
+	UIKit.consume_input_event(self)
 
 
 func setup_overlay_context(_context: OverlayContext) -> void:

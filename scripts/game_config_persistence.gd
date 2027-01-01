@@ -13,11 +13,11 @@ extends RefCounted
 ## disjoint keys are not linearized (no native OS lock is used), but atomic
 ## rename prevents torn files.
 
-## On-disk payload schema version (written as-is for existing saves).
-const SCHEMA_VERSION := 1
+## On-disk payload schema version (owned by ConfigPayloadSchema, written for saves).
+const SCHEMA_VERSION := ConfigPayloadSchema.SCHEMA_VERSION
 const CONFIG_SUBDIR := "godot-pango"
 const CONFIG_FILENAME := "config.json"
-const GRAPHICS_KEY := "graphics"
+const GRAPHICS_KEY := ConfigPayloadSchema.GRAPHICS_KEY
 
 static var _io_mutex := Mutex.new()
 static var _temp_counter: int = 0
@@ -67,7 +67,7 @@ func _init(p_config_path: String = "") -> void:
 
 
 func is_write_protected() -> bool:
-	return _protected_status == ConfigReadResult.Status.CORRUPT or _protected_status == ConfigReadResult.Status.FUTURE_VERSION or _protected_status == ConfigReadResult.Status.IO_ERROR
+	return ConfigReadResult.status_is_protected(_protected_status)
 
 
 func _lock(status: ConfigReadResult.Status, reason: String) -> void:
@@ -82,7 +82,7 @@ func read_result() -> ConfigReadResult:
 	if not FileAccess.file_exists(config_path):
 		if _recover_legacy_backup():
 			pass
-		elif FileAccess.file_exists(ProjectSettings.globalize_path(config_path) + ".bak"):
+		elif not _backup_candidates().is_empty():
 			result.status = ConfigReadResult.Status.IO_ERROR
 			result.reason = "config backup exists but could not be restored"
 			_lock(result.status, result.reason)
@@ -114,20 +114,43 @@ func read_result() -> ConfigReadResult:
 	return result
 
 
+func _backup_candidates() -> Array[String]:
+	var abs_path: String = ProjectSettings.globalize_path(config_path)
+	var dir_path: String = abs_path.get_base_dir()
+	var base_name: String = abs_path.get_file()
+	var out: Array[String] = []
+	if not DirAccess.dir_exists_absolute(dir_path):
+		return out
+	for entry in DirAccess.get_files_at(dir_path):
+		if entry == base_name + ".bak" or entry.begins_with(base_name + ".bak."):
+			out.append(dir_path.path_join(entry))
+	out.sort_custom(
+		func(a: String, b: String) -> bool:
+			var ma: int = FileAccess.get_modified_time(a)
+			var mb: int = FileAccess.get_modified_time(b)
+			if ma != mb:
+				return ma > mb
+			return a > b
+	)
+	return out
+
+
 func _recover_legacy_backup() -> bool:
 	var abs_path: String = ProjectSettings.globalize_path(config_path)
-	var bak_path: String = abs_path + ".bak"
-	if not FileAccess.file_exists(bak_path) or FileAccess.file_exists(abs_path):
+	if FileAccess.file_exists(abs_path):
 		return false
-	var f := FileAccess.open(bak_path, FileAccess.READ)
-	if f == null:
-		return false
-	var raw := f.get_as_text()
-	f.close()
-	var parsed_result: ConfigReadResult = ConfigPayloadSchema.parse_payload_text(raw, config_path)
-	if parsed_result.status != ConfigReadResult.Status.OK:
-		return false
-	return DirAccess.rename_absolute(bak_path, abs_path) == OK
+	for bak_path in _backup_candidates():
+		var f := FileAccess.open(bak_path, FileAccess.READ)
+		if f == null:
+			continue
+		var raw := f.get_as_text()
+		f.close()
+		var parsed_result: ConfigReadResult = ConfigPayloadSchema.parse_payload_text(raw, config_path)
+		if parsed_result.status != ConfigReadResult.Status.OK:
+			continue
+		if DirAccess.rename_absolute(bak_path, abs_path) == OK:
+			return true
+	return false
 
 
 ## Single read-modify-write merge helper: preserves unknown and sibling

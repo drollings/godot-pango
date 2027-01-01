@@ -39,7 +39,7 @@ func draw_floor_grid_and_hatches() -> void:
 		return
 	var cs: float = state.cell_size
 	var total_px := Vector2(state.width, state.height) * cs
-	canvas.draw_rect(Rect2(Vector2(-4, -4), total_px + Vector2(8, 8)), Color(0, 0, 0, 0.55))
+	canvas.draw_rect(Rect2(Vector2(-4, -4), total_px + Vector2(8, 8)), GamePalette.COLOR_GRID_SHADOW)
 	canvas.draw_rect(Rect2(Vector2.ZERO, total_px), GamePalette.COLOR_FLOOR)
 	for x in range(1, state.width):
 		canvas.draw_line(Vector2(x * cs, cs), Vector2(x * cs, total_px.y - cs), GamePalette.COLOR_GRID_LINE, 1.0)
@@ -51,7 +51,7 @@ func draw_floor_grid_and_hatches() -> void:
 	for hc in state.hatch_cells:
 		var pad := Rect2(Vector2(hc.x * cs + 2, hc.y * cs + 2), Vector2(cs - 4, cs - 4))
 		var tick := 8.0
-		var col := Color(1.0, 0.82, 0.3, 0.42)
+		var col := GamePalette.COLOR_HATCH_RETICLE
 		for corner in [pad.position, Vector2(pad.end.x, pad.position.y), Vector2(pad.position.x, pad.end.y), pad.end]:
 			var sx: float = 1.0 if corner.x == pad.position.x else -1.0
 			var sy: float = 1.0 if corner.y == pad.position.y else -1.0

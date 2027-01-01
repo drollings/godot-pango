@@ -21,8 +21,12 @@ func is_ok() -> bool:
 	return status == Status.OK
 
 
+static func status_is_protected(value: int) -> bool:
+	return value == Status.CORRUPT or value == Status.FUTURE_VERSION or value == Status.IO_ERROR
+
+
 func is_protected() -> bool:
-	return status == Status.CORRUPT or status == Status.FUTURE_VERSION or status == Status.IO_ERROR
+	return status_is_protected(status)
 
 
 func allows_write() -> bool:

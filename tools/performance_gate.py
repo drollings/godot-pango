@@ -59,9 +59,6 @@ def verify_calibration() -> tuple[bool, list[str]]:
     rules = policy.get("rules", {})
     flags = rules.get("candidate_flags", {})
     const_checks = [
-        ("scripts/game_drawing.gd", "USE_NATIVE_ELLIPSE", ("bool", flags.get("native_ellipse"))),
-        ("scripts/game_drawing.gd", "NATIVE_ELLIPSE_AA_FILL", ("bool", flags.get("native_ellipse_antialiased_fill"))),
-        ("scripts/game_drawing.gd", "NATIVE_ELLIPSE_AA_OUTLINE", ("bool", flags.get("native_ellipse_antialiased_outline"))),
         ("scripts/entities/effect_node.gd", "USE_MULTIMESH_SHARDS", ("bool", flags.get("effects_multimesh_shards"))),
         ("scripts/board_layer_node.gd", "WALL_SHAKE_LAYER_MODE", ("str", flags.get("wall_shake_layer_mode"))),
     ]

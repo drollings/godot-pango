@@ -24,7 +24,7 @@ func entity_context() -> BoardEntityContext:
 func spawn_block(parent: Node2D, state: MatchState, cell_pos: Vector2i, kind: int, durability: int, is_hatch: bool) -> Block:
 	if state.has_block_at(cell_pos) or state.is_wall(cell_pos):
 		return null
-	var spec: BlockSpec = state.effective_block_catalog().spec_for_kind(kind)
+	var spec: BlockSpec = BlockCatalog.for_config(state.config).spec_for_kind(kind)
 	if spec == null:
 		return null
 	if spec.max_per_level >= 0 and state.count_for_kind(kind) >= spec.max_per_level:

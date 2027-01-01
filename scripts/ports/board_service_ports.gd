@@ -2,6 +2,7 @@ class_name BoardServicePorts
 extends RefCounted
 
 ## Typed service subset handed to board systems (no graphics port).
+## AppPorts extends this type, so production composition passes the same bundle.
 
 var run: RunStatePort = null
 var settings: SettingsPort = null
@@ -24,7 +25,5 @@ func _init(
 	log_port = p_log_port
 
 
-static func from_app(ports: AppPorts) -> BoardServicePorts:
-	if ports == null:
-		return BoardServicePorts.new()
-	return BoardServicePorts.new(ports.run, ports.settings, ports.audio, ports.effects, ports.log_port)
+func is_empty() -> bool:
+	return run == null and settings == null and audio == null and effects == null and log_port == null

@@ -1,0 +1,4 @@
+extends Node
+
+func configure_services(services: Object) -> void:
+	print(services)

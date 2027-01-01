@@ -15,7 +15,7 @@ static func make_label(text: String, pos: Vector2, font_size: int, color: Color,
 	l.add_theme_font_override("font", GameDrawing.hud_font())
 	l.add_theme_font_size_override("font_size", font_size)
 	l.add_theme_color_override("font_color", color)
-	l.add_theme_color_override("font_outline_color", Color(0.01, 0.02, 0.04, 0.94))
+	l.add_theme_color_override("font_outline_color", GamePalette.COLOR_UI_LABEL_OUTLINE)
 	l.add_theme_constant_override("outline_size", outline)
 	l.horizontal_alignment = align
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -35,7 +35,7 @@ static func make_wrapped_label(text: String, pos: Vector2, size: Vector2, font_s
 	l.add_theme_font_override("font", GameDrawing.hud_font())
 	l.add_theme_font_size_override("font_size", font_size)
 	l.add_theme_color_override("font_color", color)
-	l.add_theme_color_override("font_outline_color", Color(0.01, 0.02, 0.04, 0.92))
+	l.add_theme_color_override("font_outline_color", GamePalette.COLOR_UI_LABEL_OUTLINE_ALT)
 	l.add_theme_constant_override("outline_size", 2)
 	# Apply anchors/offsets LAST so Label's minimum-size recalculation cannot widen size.x.
 	l.anchor_left = 0.0
@@ -109,10 +109,10 @@ static func _build_button(text: String, rect: Rect2, font_size: int, accent: Col
 	b.add_theme_font_size_override("font_size", font_size)
 	b.add_theme_color_override("font_color", accent)
 	b.add_theme_color_override("font_hover_color", Color.WHITE)
-	b.add_theme_color_override("font_pressed_color", Color("061a10"))
+	b.add_theme_color_override("font_pressed_color", GamePalette.COLOR_UI_BUTTON_PRESSED_TEXT)
 
-	var normal := GameDrawing.make_card_style(Color(0.06, 0.04, 0.02, 0.97), Color(accent.r, accent.g, accent.b, 0.65), 8, 2)
-	var hover := GameDrawing.make_card_style(Color(0.12, 0.085, 0.04, 0.98), accent, 8, 2)
+	var normal := GameDrawing.make_card_style(GamePalette.COLOR_UI_BUTTON_BG, GamePalette.with_alpha(accent, 0.65), 8, 2)
+	var hover := GameDrawing.make_card_style(GamePalette.COLOR_UI_BUTTON_HOVER_BG, accent, 8, 2)
 	var pressed := GameDrawing.make_card_style(accent, accent.lightened(0.4), 8, 2)
 	b.add_theme_stylebox_override("normal", normal)
 	b.add_theme_stylebox_override("hover", hover)
@@ -121,6 +121,23 @@ static func _build_button(text: String, rect: Rect2, font_size: int, accent: Col
 	if on_clicked.is_valid():
 		b.pressed.connect(on_clicked)
 	return b
+
+
+static func make_stat_row(
+	parent: Control,
+	caption: String,
+	value: String,
+	caption_rect: Rect2,
+	value_rect: Rect2,
+	caption_font: int,
+	value_font: int,
+	caption_color: Color,
+	value_color: Color,
+	caption_outline: int = 2,
+	value_outline: int = 3,
+) -> void:
+	parent.add_child(make_label(caption, caption_rect.position, caption_font, caption_color, HORIZONTAL_ALIGNMENT_LEFT, caption_rect.size.x, caption_outline, caption_rect.size.y))
+	parent.add_child(make_label(value, value_rect.position, value_font, value_color, HORIZONTAL_ALIGNMENT_RIGHT, value_rect.size.x, value_outline, value_rect.size.y))
 
 
 static func make_icon_rect(sprite_name: String, min_size: Vector2, pos: Vector2 = Vector2.ZERO, explicit_size: bool = false) -> TextureRect:

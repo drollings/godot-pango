@@ -1,5 +1,5 @@
 extends RefCounted
 
 func enter_state() -> void:
-	var s := GameServices.from_tree()
+	var s := AppPorts.for_tree()
 	print(s)

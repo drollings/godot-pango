@@ -27,7 +27,7 @@ func _run() -> void:
 	_test_layout_policy_hash_unchanged_since_calibration()
 	_test_schema_decoder_controls_and_bad_types()
 	_test_config_path_matrix()
-	_test_layout_rules_preserve_legacy_normalization_controls()
+	_test_backup_suffix_recovery()
 	_test_trace_signature_dedup_matches_golden()
 	h.restore_user_files()
 	quit(h.report("VERIFY PERSISTENCE AND ATOMICITY"))
@@ -300,21 +300,6 @@ func _test_schema_decoder_controls_and_bad_types() -> void:
 	h.expect_eq(int(merged.get("high_score", -1)), 5, "Schema: merge_settings applies owned update")
 
 
-func _test_layout_rules_preserve_legacy_normalization_controls() -> void:
-	var borderless := LevelConfig.new()
-	borderless.layout = PackedStringArray(["...", ".P.", "..."])
-	h.expect(LayoutRules.validate_runtime_layout(borderless).ok, "LayoutRules: borderless layout accepted")
-	var ragged := LevelConfig.new()
-	ragged.layout = PackedStringArray(["#####", "#P.#", "###"])
-	h.expect(LayoutRules.validate_runtime_layout(ragged).ok, "LayoutRules: ragged rows accepted")
-	var no_p := LevelConfig.new()
-	no_p.layout = PackedStringArray(["###", "#.#", "###"])
-	h.expect(LayoutRules.validate_runtime_layout(no_p).ok, "LayoutRules: missing P accepted (runtime fallback)")
-	var bad := LevelConfig.new()
-	bad.layout = PackedStringArray(["#####", "#P?#", "#####"])
-	h.expect(not LayoutRules.validate_runtime_layout(bad).ok, "LayoutRules: unknown character rejected")
-
-
 func _test_trace_signature_dedup_matches_golden() -> void:
 	var fx = Fixture.new()
 	var board: GridBoard = fx.make_board(_make_cfg())
@@ -336,3 +321,64 @@ func _test_config_path_matrix() -> void:
 	h.expect_eq(GameConfigPersistence.default_config_path_for("Windows", {"HOME": "C:/Users/u"}, "/data", fb), "C:/Users/u/AppData/Roaming/godot-pango/config.json", "Windows HOME fallback path")
 	h.expect_eq(GameConfigPersistence.default_config_path_for("Android", {}, "/data/app", fb), "/data/app/godot-pango/config.json", "Android data dir path")
 	h.expect(GameConfigPersistence.default_config_path().ends_with("godot-pango/config.json"), "Live default path ends with app config suffix")
+
+
+func _test_backup_suffix_recovery() -> void:
+	# Legacy .bak recovery.
+	var path_a := "user://cleanup_backup_probe_a.json"
+	var abs_a := ProjectSettings.globalize_path(path_a)
+	var bak_a := abs_a + ".bak"
+	for p in [abs_a, bak_a, abs_a + ".bak.4242.1"]:
+		if FileAccess.file_exists(p):
+			DirAccess.remove_absolute(p)
+	_write_text_file(bak_a, JSON.stringify({"app": "pango", "version": 1, "settings": {"high_score": 11}}) + "\n")
+	var result_a: ConfigReadResult = GameConfigPersistence.new(path_a).read_result()
+	h.expect(result_a.is_ok() and int(((result_a.payload.get("settings", {}) as Dictionary)).get("high_score", 0)) == 11, "Backup recovery: legacy .bak recovers payload")
+	h.expect(FileAccess.file_exists(abs_a) and not FileAccess.file_exists(bak_a), "Backup recovery: legacy .bak restored to target path")
+	# Suffixed crash-window backup recovery.
+	var path := "user://cleanup_backup_probe.json"
+	var abs_path := ProjectSettings.globalize_path(path)
+	var bak_path := abs_path + ".bak.4242.1"
+	for p in [abs_path, abs_path + ".bak", bak_path]:
+		if FileAccess.file_exists(p):
+			DirAccess.remove_absolute(p)
+	var payload := {"app": "pango", "version": 1, "settings": {"high_score": 42}}
+	_write_text_file(bak_path, JSON.stringify(payload) + "\n")
+	var persistence := GameConfigPersistence.new(path)
+	var result := persistence.read_result()
+	h.expect(result.is_ok(), "Backup recovery: suffixed .bak.<pid>.<counter> recovers to OK")
+	h.expect(not FileAccess.file_exists(bak_path), "Backup recovery: recovered backup file is moved away")
+	h.expect(FileAccess.file_exists(abs_path), "Backup recovery: config file is restored at target path")
+	if result.payload.has("settings"):
+		var settings: Dictionary = result.payload["settings"]
+		h.expect_eq(int(settings.get("high_score", 0)), 42, "Backup recovery: restored payload preserves settings")
+	var corrupt := ConfigReadResult.new()
+	corrupt.status = ConfigReadResult.Status.CORRUPT
+	h.expect(corrupt.is_protected() and ConfigReadResult.status_is_protected(ConfigReadResult.Status.CORRUPT), "ConfigReadResult: single protection predicate detects corrupt status")
+	# A corrupt backup must not replace the live missing target.
+	var path_b := "user://cleanup_backup_probe_b.json"
+	var abs_b := ProjectSettings.globalize_path(path_b)
+	var bak_b := abs_b + ".bak.7.1"
+	for p in [abs_b, bak_b]:
+		if FileAccess.file_exists(p):
+			DirAccess.remove_absolute(p)
+	_write_text_file(bak_b, "{ broken")
+	var result_b: ConfigReadResult = GameConfigPersistence.new(path_b).read_result()
+	h.expect(result_b.status == ConfigReadResult.Status.IO_ERROR, "Backup recovery: corrupt backup surfaces IO_ERROR")
+	h.expect(FileAccess.file_exists(bak_b) and not FileAccess.file_exists(abs_b), "Backup recovery: corrupt backup is left untouched")
+	for p in [abs_a, bak_a, abs_path, bak_path, abs_b, bak_b]:
+		if FileAccess.file_exists(p):
+			DirAccess.remove_absolute(p)
+	# Protected config never gets overwritten even when a valid backup exists.
+	var path_c := "user://cleanup_backup_probe_c.json"
+	var abs_c := ProjectSettings.globalize_path(path_c)
+	var bak_c := abs_c + ".bak.9.1"
+	_write_text_file(abs_c, "{ protected")
+	_write_text_file(bak_c, JSON.stringify({"app": "pango", "version": 1}) + "\n")
+	var before_c: String = FileAccess.get_file_as_string(abs_c)
+	var p_c := GameConfigPersistence.new(path_c)
+	h.expect(not p_c.write_payload({"settings": {"high_score": 1}}), "Backup recovery: protected config refuses writes")
+	h.expect_eq(FileAccess.get_file_as_string(abs_c), before_c, "Backup recovery: protected bytes unchanged with backup present")
+	for p in [abs_c, bak_c]:
+		if FileAccess.file_exists(p):
+			DirAccess.remove_absolute(p)

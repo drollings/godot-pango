@@ -8,7 +8,7 @@ var _title_label: Label
 var _status_label: Label
 var _content: Control
 var _emitted: bool = false
-var settings_controller: SettingsController = null
+var _menu: OverlayMenu = null
 
 
 func signal_bindings() -> Array[OverlayBinding]:
@@ -19,21 +19,10 @@ func signal_bindings() -> Array[OverlayBinding]:
 	]
 
 
-func _get_settings() -> SettingsController:
-	if settings_controller == null:
-		settings_controller = SettingsController.new(_get_services())
-		settings_controller.persistence_changed.connect(_on_persistence_changed)
-	return settings_controller
-
-
 func _on_persistence_changed(ok: bool, _section: StringName) -> void:
 	if _status_label == null:
 		return
 	_status_label.text = ("" if ok else "Setting applied; save failed (config protected or unwritable)")
-
-
-func _play_click() -> void:
-	_get_services().play_sfx_named("UI_SELECT")
 
 
 func _ready() -> void:
@@ -42,7 +31,7 @@ func _ready() -> void:
 
 
 func _build() -> void:
-	var card := UIKit.make_overlay_shell(self, Rect2(340, 192, 600, 576), GamePalette.COLOR_HUD_GOLD, Color(0.05, 0.032, 0.018, 0.97), Color(0.03, 0.018, 0.005, 0.68), 14)
+	var card := UIKit.make_overlay_shell(self, Rect2(340, 192, 600, 576), GamePalette.COLOR_HUD_GOLD, GamePalette.COLOR_UI_PAUSE_BG, GamePalette.COLOR_UI_PAUSE_DIM, 14)
 
 	_title_label = UIKit.make_label("PAUSED", Vector2(40, 26), 58, GamePalette.COLOR_HUD_TEXT, HORIZONTAL_ALIGNMENT_CENTER, 520, 6, 74)
 	card.add_child(_title_label)
@@ -66,26 +55,24 @@ func _rebuild_buttons() -> void:
 		_content.remove_child(c)
 		c.queue_free()
 
-	var svc := _get_services()
-	var score := svc.get_score()
+	var run_port := _run_port()
+	var score := run_port.get_score() if run_port != null else 0
 	_content.add_child(UIKit.make_label("SCORE  %06d" % score, Vector2(40, 0), 24, GamePalette.COLOR_HUD_GOLD, HORIZONTAL_ALIGNMENT_CENTER, 520, 3, 36))
 
-	_add_btn("(P) RESUME", 58, func(): _emit_and_free(resume_game), GamePalette.COLOR_HUD_GREEN)
-	_add_btn("(R) RESTART", 130, func(): _emit_and_free(restart_game), GamePalette.COLOR_HUD_TEXT)
+	_menu = OverlayMenu.new()
+	_menu.add_entry("(P) RESUME", func(): _emit_and_free(resume_game), GamePalette.COLOR_HUD_GREEN, _content, Vector2(110, 58), Vector2(380, 56), 21)
+	_menu.add_entry("(R) RESTART", func(): _emit_and_free(restart_game), GamePalette.COLOR_HUD_TEXT, _content, Vector2(110, 130), Vector2(380, 56), 21, true, [KEY_R], HORIZONTAL_ALIGNMENT_CENTER, -1, false)
 
-	var sfx_pct := int(roundf(svc.get_sound_fx_volume() * 100.0))
-	var mus_pct := int(roundf(svc.get_music_volume() * 100.0))
-	_add_btn("(S) SFX VOLUME: %d%%" % sfx_pct, 202, _toggle_sfx, GamePalette.COLOR_HUD_ACCENT)
-	_add_btn("(M) MUSIC VOLUME: %d%%" % mus_pct, 274, _toggle_music, GamePalette.COLOR_HUD_ACCENT)
-
-	_add_btn("(ESC) QUIT TO MAIN", 362, func(): _emit_and_free(back_to_title), GamePalette.COLOR_HUD_RED)
+	var settings_port := _settings_port()
+	var sfx_v := settings_port.get_sound_fx_volume() if settings_port != null else GameTuning.DEFAULT_SFX_VOLUME
+	var mus_v := settings_port.get_music_volume() if settings_port != null else GameTuning.DEFAULT_MUSIC_VOLUME
+	var sfx_pct := int(roundf(sfx_v * 100.0))
+	var mus_pct := int(roundf(mus_v * 100.0))
+	_menu.add_entry("(S) SFX VOLUME: %d%%" % sfx_pct, _toggle_sfx, GamePalette.COLOR_HUD_ACCENT, _content, Vector2(110, 202), Vector2(380, 56), 21, true, [KEY_S])
+	_menu.add_entry("(M) MUSIC VOLUME: %d%%" % mus_pct, _toggle_music, GamePalette.COLOR_HUD_ACCENT, _content, Vector2(110, 274), Vector2(380, 56), 21, true, [KEY_M])
+	_menu.add_entry("(ESC) QUIT TO MAIN", func(): _emit_and_free(back_to_title), GamePalette.COLOR_HUD_RED, _content, Vector2(110, 362), Vector2(380, 56), 21, true, [KEY_ESCAPE], HORIZONTAL_ALIGNMENT_CENTER, -1, false)
+	_menu.build_buttons(_audio_port())
 	grab_first_focus(_content)
-
-
-func _add_btn(txt: String, y: float, cb: Callable, accent: Color) -> void:
-	var audio_port: AudioPort = audio if audio != null else LegacyGameServicesPorts.audio_bridge(_get_services())
-	var b := UIKit.make_button_with_audio(txt, Rect2(110, y, 380, 56), 21, accent, cb, audio_port, true)
-	_content.add_child(b)
 
 
 func _emit_and_free(sig: Signal) -> void:
@@ -96,14 +83,19 @@ func _emit_and_free(sig: Signal) -> void:
 	sig.emit()
 
 
+func _run_available() -> bool:
+	var run_port := _run_port()
+	return run_port != null and run_port.has_run_state()
+
+
 func _toggle_sfx() -> void:
-	if _get_services().is_game_manager_available():
+	if _run_available():
 		_get_settings().cycle_sfx_volume()
 	_rebuild_buttons()
 
 
 func _toggle_music() -> void:
-	if _get_services().is_game_manager_available():
+	if _run_available():
 		_get_settings().cycle_music_volume()
 	_rebuild_buttons()
 
@@ -116,21 +108,7 @@ func _input(event: InputEvent) -> void:
 		return
 	# NOTE: P/Esc resume is handled solely by Main (pause action toggle).
 	# Handling KEY_P here too double-toggles within one press (see main.gd).
-	match ke.keycode:
-		KEY_R:
-			_emit_and_free(restart_game)
-		KEY_ESCAPE:
-			_emit_and_free(back_to_title)
-		KEY_S:
-			_play_click()
-			_toggle_sfx()
-		KEY_M:
-			_play_click()
-			_toggle_music()
-		_:
-			return
-	_consume_input_event()
+	if _menu != null and _menu.handle_key_event(ke):
+		_consume_input_event()
 
 
-func _consume_input_event() -> void:
-	UIKit.consume_input_event(self)

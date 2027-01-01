@@ -142,6 +142,35 @@ class QualityGateSelfTest(unittest.TestCase):
         hits = check_quality.untyped_board_hits("fixture.gd", text, scope_only=False)
         self.assertTrue(hits)
 
+    def test_legacy_symbols_exact_rule_controls_and_known_bad(self) -> None:
+        fixtures = check_quality.FIXTURES
+        controls = [
+            (fixtures / "control" / "legacy_comment.gd.txt", "scripts/ui.gd"),
+            (fixtures / "control" / "legacy_string.gd.txt", "scripts/ui.gd"),
+            (fixtures / "control" / "legacy_tool_test.gd.txt", "tools/ui_test.gd"),
+        ]
+        known_bad = [
+            (fixtures / "known_bad" / "legacy_game_services.gd.txt", "scripts/ui.gd"),
+            (fixtures / "known_bad" / "legacy_configure_services.gd.txt", "scripts/ui.gd"),
+            (fixtures / "known_bad" / "legacy_alias.gd.txt", "scripts/ui.gd"),
+        ]
+        control_fp = 0
+        for path, rel in controls:
+            holes = check_boundaries.legacy_symbol_hits(rel, path.read_text(encoding="utf-8"))
+            if holes:
+                control_fp += len(holes)
+        bad_detected = 0
+        for path, rel in known_bad:
+            hits = check_boundaries.legacy_symbol_hits(rel, path.read_text(encoding="utf-8"))
+            if hits:
+                bad_detected += 1
+        self.assertEqual(control_fp, 0, "legacy-symbol controls must never fire")
+        self.assertEqual(bad_detected, len(known_bad), "legacy-symbol known-bad fixtures must all fire")
+        self.assertIn("legacy_symbols_boundary", check_quality._TC_CHECKS)
+        self.assertNotIn("legacy_symbols_boundary", check_quality._PC_CHECKS)
+        prod = check_quality.analyze_production_tree(check_quality.load_quality_rules())
+        self.assertFalse(prod["findings"]["legacy_symbols_boundary"]["fired"])
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

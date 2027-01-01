@@ -243,6 +243,10 @@ func _test_coordinate_conversion() -> void:
 				ok_rt = false
 	h.expect(ok_rt, "tile_to_world -> world_to_tile exact for all interior cells")
 	h.expect(b.tile_to_local(Vector2i(3, 4)) == b.pos_cells_to_local(Vector2(3, 4)), "tile_to_local and pos_cells_to_local agree on centers")
+	var center_px := b.tile_to_world(Vector2i(3, 4))
+	h.expect_eq(b.world_to_tile(center_px), Vector2i(3, 4), "world_to_tile maps exact tile center to same cell")
+	h.expect_eq(b.world_to_tile(center_px - Vector2(0.4, 0.4) * b.cell_size), b.common.world_to_tile(center_px - Vector2(0.4, 0.4) * b.cell_size), "GridBoard world_to_tile delegates to BoardCommon floor semantics")
+	h.expect_eq(b.world_to_tile(center_px - Vector2(0.4, 0.4) * b.cell_size), Vector2i(2, 3), "world_to_tile off-center uses floor semantics")
 	_free_board(b)
 
 
@@ -261,7 +265,7 @@ func _test_shove_slide_and_stop() -> void:
 	h.expect(b.has_block_at(start_cell), "Test block exists at (3,2)")
 	h.expect_eq(b.player.cell, Vector2i(1, 2), "Player parsed at (1,2)")
 
-	var res: String = b.shove_block_at(start_cell, Vector2i.RIGHT)
+	var res: String = b.peck_block_at(start_cell, Vector2i.RIGHT)
 	h.expect_eq(res, "slid", "Shoving into open lane returns 'slid'")
 	h.expect(not b.has_block_at(start_cell), "Launch cell vacated in blocks map immediately")
 	h.expect_eq(b.sliding_blocks.size(), 1, "Block added to sliding_blocks")
@@ -298,7 +302,7 @@ func _test_crack_states() -> void:
 	var test_e := _make_hostile_at(b, Vector2i(13, 4), 0.0)
 	h.expect(test_e.is_hostile(), "Test enemy hostile at (13,4)")
 
-	var r1: String = b.shove_block_at(wall_backed, Vector2i.RIGHT)
+	var r1: String = b.peck_block_at(wall_backed, Vector2i.RIGHT)
 	h.expect_eq(r1, "cracked", "First shove with block_durability=2 returns 'cracked'")
 	h.expect(b.has_block_at(wall_backed), "Cracked block still present")
 	var blk: Block = b.blocks[wall_backed]
@@ -311,10 +315,10 @@ func _test_crack_states() -> void:
 	_step(b, 0.5)
 	h.expect(Vector2(test_e.pos).distance_to(stun_pos) < 0.001, "Stunned enemy stays immobile")
 
-	var r2: String = b.shove_block_at(wall_backed, Vector2i.RIGHT)
+	var r2: String = b.peck_block_at(wall_backed, Vector2i.RIGHT)
 	h.expect_eq(r2, "cracked", "Second shove on durability=2 block cracks it further (does not shatter)")
 	h.expect_near(blk.damage, 0.7, 0.0001, "Damage after two round-1 pecks on durability-2 block is 0.7 normalized")
-	var r3: String = b.shove_block_at(wall_backed, Vector2i.RIGHT)
+	var r3: String = b.peck_block_at(wall_backed, Vector2i.RIGHT)
 	h.expect_eq(r3, "shattered", "Third shove shatters durability=2 block (2.1 raw >= 2.0)")
 	h.expect(not b.has_block_at(wall_backed), "Shattered block cell is clear")
 
@@ -340,7 +344,7 @@ func _test_impact_modes() -> void:
 			{"block_impact_mode": mode, "initial_enemies": 1, "enemy_count": 1, "enemy_spawn_cells": [Vector2i(13, 13)]}
 		)
 		var b := _spawn_board(cfg)
-		var res: String = b.shove_block_at(Vector2i(2, 5), Vector2i.RIGHT)
+		var res: String = b.peck_block_at(Vector2i(2, 5), Vector2i.RIGHT)
 		h.expect_eq(res, "slid", "Mode %d: launched block slides" % mode)
 		_step(b, 1.6)
 		h.expect_eq(b.sliding_blocks.size(), 0, "Mode %d: no blocks still sliding" % mode)
@@ -380,7 +384,7 @@ func _test_combo_crush() -> void:
 	var table: Array[int] = cfg.combo_score_table
 	var expected_pts: int = int(table[0]) + int(table[1]) + int(table[2])
 
-	b.shove_block_at(Vector2i(2, 8), Vector2i.RIGHT)
+	b.peck_block_at(Vector2i(2, 8), Vector2i.RIGHT)
 	_step(b, 1.5)
 
 	h.expect_eq(chains_seen, [1, 2, 3], "Single slide emitted combo chain sequence [1, 2, 3]")
@@ -415,7 +419,7 @@ func _test_slide_stops_on_enemy() -> void:
 	var b := _spawn_board(cfg)
 	b.pending_spawn_budget = 0
 	var e := _make_hostile_at(b, Vector2i(8, 8), 30.0)
-	b.shove_block_at(Vector2i(2, 8), Vector2i.RIGHT)
+	b.peck_block_at(Vector2i(2, 8), Vector2i.RIGHT)
 	_step(b, 1.2)
 	h.expect(e.dead, "Enemy hit and crushed even with slide_stops_on_enemy=true")
 	h.expect(not b.has_block_at(Vector2i(13, 8)), "Block did NOT travel all the way to far wall (13,8)")
@@ -546,7 +550,7 @@ func _test_ice_regrow_safety() -> void:
 	for c in b.blocks.keys():
 		var blk: Block = b.blocks[c]
 		if blk.kind == Block.Kind.BLOCK:
-			b.shatter_block_at(c, "backed_crush", false)
+			b.shatter_block_at(c, "backed_crush")
 	h.expect_eq(b.count_blocks(), 0, "All pushable ice destroyed -> 0 blocks")
 	_step(b, 1.2)
 	h.expect(b.count_blocks() >= 6, "Block regrowth restored blocks back to >= min_blocks (%d)" % b.count_blocks())
@@ -577,8 +581,10 @@ func _test_vfx_and_audio_assets(fx) -> void:
 		files.sort()
 		var streams: Dictionary = sm.get("_streams")
 		var manifest_ok := true
-		for i in range(SfxCatalog.NAMES.size()):
-			var stem: String = SfxCatalog.STEMS[i]
+		var sfx_names: Array[String] = SfxCatalog.names()
+		var sfx_stems: Array[String] = SfxCatalog.stems()
+		for i in range(sfx_names.size()):
+			var stem: String = sfx_stems[i]
 			var expected: Array[String] = []
 			for f in files:
 				var base := f.get_basename().to_lower()
@@ -1085,6 +1091,18 @@ func _test_graphics_settings_persistence() -> void:
 	h.expect(gm != null and gs != null, "GameManager and GraphicsSettings autoloads present")
 	if gm == null or gs == null:
 		return
+	var decoded_gfx: Dictionary = ConfigPayloadSchema.decode_graphics_section({"window_mode": 2, "resolution_x": 1600, "resolution_y": 900})
+	h.expect(int(decoded_gfx.get("window_mode", -1)) == 2 and int(decoded_gfx.get("resolution_x", 0)) == 1600 and int(decoded_gfx.get("resolution_y", 0)) == 900, "ConfigPayloadSchema: graphics section decode accepts valid values")
+	var fallback_gfx: Dictionary = ConfigPayloadSchema.decode_graphics_section({"window_mode": 99, "resolution_x": "x", "resolution_y": null})
+	h.expect(int(fallback_gfx.get("window_mode", -1)) == 0 and int(fallback_gfx.get("resolution_x", 0)) == 1280 and int(fallback_gfx.get("resolution_y", 0)) == 960, "ConfigPayloadSchema: per-field graphics decode falls back to defaults")
+	var non_dict_gfx: Dictionary = ConfigPayloadSchema.decode_graphics_section("not-a-dict")
+	h.expect(int(non_dict_gfx.get("window_mode", -1)) == 0 and int(non_dict_gfx.get("resolution_x", 0)) == 1280, "ConfigPayloadSchema: non-dictionary graphics falls back to defaults")
+	var gs_script := load("res://scripts/graphics_settings.gd") as GDScript
+	var persistence_probe = gs_script.new()
+	var first_persistence = persistence_probe.call("_get_persistence")
+	var second_persistence = persistence_probe.call("_get_persistence")
+	h.expect(first_persistence != null and is_same(first_persistence, second_persistence), "GraphicsSettings: one persistence instance per owner")
+	persistence_probe.free()
 	var gm_script := load("res://scripts/game_manager.gd") as GDScript
 	var cfg_path := str(gm_script.call("get_keybindings_config_path"))
 	var legacy_path := ProjectSettings.globalize_path("user://graphics.cfg")

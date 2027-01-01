@@ -22,17 +22,7 @@ signal debug_hud_changed(enabled: bool)
 const CONFIG_MIGRATION_VERSION := 1  ## Legacy schema marker retained for external scripts; unified JSON migrations use GameConfigPersistence.SCHEMA_VERSION.
 const SAVE_PATH := "user://save.cfg"  ## Legacy settings file (migration source only; settings now live in the OS config JSON).
 const LEGACY_KEYBINDINGS_CFG := "user://keybindings.cfg"
-const CONFIG_SUBDIR := GameConfigPersistence.CONFIG_SUBDIR
-const CONFIG_FILENAME := GameConfigPersistence.CONFIG_FILENAME
 const GAME_STATE_MACHINE_SCRIPT := preload("res://scripts/states/game/game_state_machine.gd")
-static var GAME_STATE_SCRIPTS: Dictionary = _build_legacy_state_scripts()
-
-
-static func _build_legacy_state_scripts() -> Dictionary:
-	var out: Dictionary = {}
-	for spec in GameModeCatalog.shared().state_specs():
-		out[spec.node_name] = spec.state_script
-	return out
 
 
 static var RE_BINDABLE_ACTIONS: Array[String] = ActionCatalog.bindable_actions()
@@ -83,13 +73,11 @@ func _init_game_fsm() -> void:
 	game_fsm.name = "GameStateMachine"
 	game_fsm.self_driven = false
 
-	var state_services := GameServices.from_tree()
-	for state_name in GAME_STATE_SCRIPTS:
-		var script := GAME_STATE_SCRIPTS[state_name] as GDScript
-		var state_node := script.new() as State
-		state_node.name = state_name
-		state_node.services = state_services
-		state_node.audio = state_services.audio
+	var state_ports: AppPorts = AppPorts.for_tree(get_tree())
+	for spec in GameModeCatalog.shared().state_specs():
+		var state_node := spec.state_script.new() as State
+		state_node.name = spec.node_name
+		state_node.audio = state_ports.audio
 		game_fsm.add_child(state_node)
 
 	add_child(game_fsm)
@@ -312,7 +300,7 @@ static func default_events_for(action: String) -> Array:
 func _ensure_default_input_actions() -> void:
 	for action in ActionCatalog.all_actions():
 		if not InputMap.has_action(action):
-			InputMap.add_action(action, 0.35)
+			InputMap.add_action(action, ActionCatalog.ACTION_DEADZONE)
 		if InputMap.action_get_events(action).is_empty():
 			for ev in default_events_for(action):
 				InputMap.action_add_event(action, ev)
@@ -347,9 +335,7 @@ func _load_keybindings() -> void:
 			if arr is Dictionary and (arr as Dictionary).has("events"):
 				candidate = (arr as Dictionary)["events"]
 			if candidate is Array:
-				var key_dicts: Array[Dictionary] = ConfigPayloadSchema.valid_key_dicts(candidate)
-				if ConfigPayloadSchema.has_valid_keyboard_entries(candidate):
-					_apply_saved_key_dicts(action_name, key_dicts)
+				if _apply_saved_key_dicts(action_name, candidate):
 					applied = true
 		if applied:
 			return
@@ -366,16 +352,17 @@ func _load_keybindings() -> void:
 				rebind_action_key(action_name, _key_event_pk_kc(pk, kc))
 
 
-func _apply_saved_key_dicts(action_name: String, key_dicts: Array) -> void:
+func _apply_saved_key_dicts(action_name: String, key_dicts: Array) -> bool:
 	# Atomic keyboard replacement: only erase existing keyboard events when
 	# at least one validated saved entry exists; joypad events are preserved.
 	var cleaned: Array[Dictionary] = ConfigPayloadSchema.valid_key_dicts(key_dicts)
 	if cleaned.is_empty():
-		return
+		return false
 	var events: Array = []
 	for entry in cleaned:
 		events.append(InputBindingService.key_event_from_dict(entry))
 	InputBindingService.replace_keyboard_events(action_name, events)
+	return true
 
 
 static func _key_event_pk_kc(pk: int, kc: int) -> InputEventKey:
@@ -418,7 +405,7 @@ func save_keybindings() -> bool:
 func reset_keybindings_to_default() -> void:
 	for action_name in RE_BINDABLE_ACTIONS:
 		if not InputMap.has_action(action_name):
-			InputMap.add_action(action_name, 0.35)
+			InputMap.add_action(action_name, ActionCatalog.ACTION_DEADZONE)
 		InputMap.action_erase_events(action_name)
 		for ev in default_events_for(action_name):
 			InputMap.action_add_event(action_name, ev)

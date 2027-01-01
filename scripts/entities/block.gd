@@ -53,7 +53,26 @@ var recoil_dir: Vector2 = Vector2.ZERO
 var destroyed: bool = false
 var anim_clock: float = 0.0
 
-var _crack_segs: Array = []
+const CRACK_SEGMENTS: Array = [
+	[Vector2(-0.7, -0.6), Vector2(-0.25, -0.18), Vector2(-0.42, 0.12), Vector2(0.05, 0.42), Vector2(-0.08, 0.72)],
+	[Vector2(-0.25, -0.18), Vector2(0.18, -0.35), Vector2(0.45, -0.12), Vector2(0.74, -0.22)],
+	[Vector2(0.05, 0.42), Vector2(0.42, 0.3), Vector2(0.66, 0.58)],
+	[Vector2(-0.42, 0.12), Vector2(-0.72, 0.28)],
+	[Vector2(0.05, 0.42), Vector2(0.3, 0.55), Vector2(0.62, 0.48)],
+	[Vector2(-0.42, 0.12), Vector2(-0.55, -0.15), Vector2(-0.78, -0.05)],
+]
+var _spec_slow_pushable: bool = true
+var _spec_peckable: bool = true
+var _spec_standard_impact: bool = true
+var _spec_diamond_impact: bool = false
+var _spec_diamond_rule_member: bool = false
+var _spec_crackable: bool = true
+var _spec_enemy_diggable: bool = true
+var _spec_enemy_chewable: bool = true
+var _spec_hatch_capable: bool = true
+var _spec_counts_shatter: bool = true
+var _spec_scales_durability: bool = true
+var _spec_legacy_tile_type: int = 2
 
 
 func setup(p_board, cell_pos: Vector2i, p_kind: int, durability_value: int, hatch_spawn: bool) -> void:
@@ -72,12 +91,13 @@ func setup_context(p_context: BoardEntityContext, cell_pos: Vector2i, p_kind: in
 	slide_speed = GameTuning.SLIDE_SPEED_CELLS
 	frac = 0.0
 	crush_chain = 0
-	var catalog: BlockCatalog = context.state.effective_block_catalog() if context != null and context.state != null else BlockCatalog.shared()
+	var catalog: BlockCatalog = BlockCatalog.for_config(context.state.config if context != null and context.state != null else null)
 	spec = catalog.spec_for_kind(p_kind)
 	if spec == null:
 		push_error("Block.setup_context: unknown kind %d, falling back to BLOCK spec" % p_kind)
 		spec = catalog.spec_for_kind(Kind.BLOCK)
-	self.durability = GameTuning.block_durability_value(durability_value, spec.scales_durability if spec != null else p_kind == Kind.BLOCK)
+	_cache_spec_capabilities(p_kind)
+	self.durability = GameTuning.block_durability_value(durability_value, _spec_scales_durability)
 	damage = 0.0
 	crack_level = 0
 	is_hatch_spawn = hatch_spawn
@@ -88,7 +108,79 @@ func setup_context(p_context: BoardEntityContext, cell_pos: Vector2i, p_kind: in
 	recoil_dir = Vector2.ZERO
 	destroyed = false
 	anim_clock = 0.0
-	_build_crack_pattern()
+
+
+func _cache_spec_capabilities(p_kind: int) -> void:
+	if spec != null:
+		_spec_slow_pushable = spec.slow_pushable
+		_spec_peckable = spec.peckable
+		_spec_standard_impact = spec.impact_class == BlockSpec.ImpactClass.STANDARD
+		_spec_diamond_impact = spec.impact_class == BlockSpec.ImpactClass.DIAMOND
+		_spec_diamond_rule_member = spec.diamond_rule_member
+		_spec_crackable = spec.crackable
+		_spec_enemy_diggable = spec.enemy_diggable
+		_spec_enemy_chewable = spec.enemy_chewable
+		_spec_hatch_capable = spec.hatch_capable
+		_spec_counts_shatter = spec.counts_shatter_stat
+		_spec_scales_durability = spec.scales_durability
+		_spec_legacy_tile_type = spec.legacy_tile_type
+		return
+	_spec_slow_pushable = p_kind == Kind.BLOCK
+	_spec_peckable = p_kind == Kind.BLOCK or p_kind == Kind.DIAMOND
+	_spec_standard_impact = p_kind == Kind.BLOCK
+	_spec_diamond_impact = p_kind == Kind.DIAMOND
+	_spec_diamond_rule_member = p_kind == Kind.DIAMOND
+	_spec_crackable = p_kind == Kind.BLOCK
+	_spec_enemy_diggable = false
+	_spec_enemy_chewable = false
+	_spec_hatch_capable = p_kind == Kind.BLOCK
+	_spec_counts_shatter = p_kind == Kind.BLOCK
+	_spec_scales_durability = p_kind == Kind.BLOCK
+	_spec_legacy_tile_type = 3 if p_kind == Kind.DIAMOND else 2
+
+
+func spec_slow_pushable() -> bool:
+	return _spec_slow_pushable
+
+
+func spec_peckable() -> bool:
+	return _spec_peckable
+
+
+func spec_standard_impact() -> bool:
+	return _spec_standard_impact
+
+
+func spec_diamond_impact() -> bool:
+	return _spec_diamond_impact
+
+
+func spec_diamond_rule_member() -> bool:
+	return _spec_diamond_rule_member
+
+
+func spec_crackable() -> bool:
+	return _spec_crackable
+
+
+func spec_enemy_diggable() -> bool:
+	return _spec_enemy_diggable
+
+
+func spec_enemy_chewable() -> bool:
+	return _spec_enemy_chewable
+
+
+func spec_hatch_capable() -> bool:
+	return _spec_hatch_capable
+
+
+func spec_counts_shatter() -> bool:
+	return _spec_counts_shatter
+
+
+func spec_legacy_tile_type() -> int:
+	return _spec_legacy_tile_type
 
 
 func mark_visual_active() -> void:
@@ -114,18 +206,6 @@ func needs_visual_tick() -> bool:
 	return not destroyed and (recoil_timer > 0.0 or dig_flash > 0.0 or hatch_locked)
 
 
-func _build_crack_pattern() -> void:
-	# Deterministic jagged crack polylines (in local unit [-1, 1] coordinates).
-	_crack_segs = [
-		[Vector2(-0.7, -0.6), Vector2(-0.25, -0.18), Vector2(-0.42, 0.12), Vector2(0.05, 0.42), Vector2(-0.08, 0.72)],
-		[Vector2(-0.25, -0.18), Vector2(0.18, -0.35), Vector2(0.45, -0.12), Vector2(0.74, -0.22)],
-		[Vector2(0.05, 0.42), Vector2(0.42, 0.3), Vector2(0.66, 0.58)],
-		[Vector2(-0.42, 0.12), Vector2(-0.72, 0.28)],
-		[Vector2(0.05, 0.42), Vector2(0.3, 0.55), Vector2(0.62, 0.48)],
-		[Vector2(-0.42, 0.12), Vector2(-0.55, -0.15), Vector2(-0.78, -0.05)],
-	]
-
-
 func start_slide(dir: Vector2i, speed: float) -> void:
 	state = BlockState.SLIDING
 	slide_dir = dir
@@ -141,7 +221,7 @@ func start_slide(dir: Vector2i, speed: float) -> void:
 func apply_crack_damage(amount: float = CRACK_CATEGORY_SIZE) -> bool:
 	## Deals raw normalized damage (0.7 = 70% of a durability-1 block); returns true
 	## if this destroys the block (damage >= 1.0, scaled by durability).
-	if state == BlockState.SHATTERED or not (spec.crackable if spec != null else kind == Kind.BLOCK):
+	if state == BlockState.SHATTERED or not spec_crackable():
 		return false
 	var before := damage
 	if amount > 0.0:
@@ -203,12 +283,14 @@ func _draw() -> void:
 	GameDrawing.draw_svg_centered(self, sprite_name, base_pos, Vector2(box_px, box_px) * squash)
 
 	# Hatch spawn markings: pulsing amber halo ring around center + amber corner brackets.
-	if is_hatch_spawn and (spec.hatch_capable if spec != null else kind == Kind.BLOCK) and state == BlockState.STATIONARY:
+	if is_hatch_spawn and spec_hatch_capable() and state == BlockState.STATIONARY:
 		var pulse := 0.55 + 0.45 * sin(anim_clock * (5.0 if not hatch_locked else 16.0))
-		var hc := Color(1.0, 0.74, 0.22, 0.42 + 0.45 * pulse)
+		var hc := GamePalette.COLOR_HATCH_AMBER
+		hc.a = 0.42 + 0.45 * pulse
 		if hatch_locked:
-			hc = Color(1.0, 0.32, 0.28, 0.55 + 0.4 * pulse)
-		draw_arc(base_pos, box_px * 0.25, 0.0, TAU, 28, Color(0.05, 0.2, 0.3, 0.5), 4.0, true)
+			hc = GamePalette.COLOR_HATCH_LOCKED
+			hc.a = 0.55 + 0.4 * pulse
+		draw_arc(base_pos, box_px * 0.25, 0.0, TAU, 28, GamePalette.COLOR_HATCH_RING_SHADOW, 4.0, true)
 		draw_arc(base_pos, box_px * 0.25, 0.0, TAU, 28, hc, 2.4, true)
 		var half := box_px * 0.36
 		var arm := 7.0
@@ -219,7 +301,8 @@ func _draw() -> void:
 
 	# Dig alert tint (an enemy is chewing through this block).
 	if dig_flash > 0.0:
-		var dc := Color(1.0, 0.42, 0.25, 0.25 + 0.25 * sin(anim_clock * 40.0))
+		var dc := GamePalette.COLOR_DIG_ALERT
+		dc.a = 0.25 + 0.25 * sin(anim_clock * 40.0)
 		draw_rect(Rect2(base_pos - Vector2(box_px, box_px) * 0.46, Vector2(box_px, box_px) * 0.92), dc, false, 3.0)
 
 	# Crack states (damage or hatch telegraph).
@@ -232,13 +315,13 @@ func _draw() -> void:
 	if effective_cracks > 0:
 		var half_ext := box_px * 0.43
 		var line_w := 2.2
-		for i in range(mini(effective_cracks + 1, _crack_segs.size())):
-			var seg: Array = _crack_segs[i]
+		for i in range(mini(effective_cracks + 1, CRACK_SEGMENTS.size())):
+			var seg: Array = CRACK_SEGMENTS[i]
 			var pts := PackedVector2Array()
 			for pt in seg:
 				pts.append(base_pos + (pt as Vector2) * half_ext)
-			draw_polyline(pts, Color(0.32, 0.05, 0.08, 0.9), line_w + 1.8, true)
-			draw_polyline(pts, Color("fff09d"), line_w, true)
+			draw_polyline(pts, GamePalette.COLOR_CRACK_OUTLINE, line_w + 1.8, true)
+			draw_polyline(pts, GamePalette.COLOR_BLOCK_CREAM, line_w, true)
 
 
 func _draw_slide_streaks(cell_px: float) -> void:
@@ -248,4 +331,6 @@ func _draw_slide_streaks(cell_px: float) -> void:
 		var side := (float(i) - 1.0) * cell_px * 0.24
 		var start := -d * cell_px * 0.52 + perp * side
 		var end := -d * cell_px * (0.95 + 0.12 * float(i)) + perp * side
-		draw_line(start, end, Color(1.0, 0.92, 0.6, 0.6 - float(i) * 0.14), 3.0, true)
+		var streak := GamePalette.COLOR_SLIDE_STREAK
+		streak.a = 0.6 - float(i) * 0.14
+		draw_line(start, end, streak, 3.0, true)

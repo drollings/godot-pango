@@ -24,7 +24,6 @@ var board: Node:
 		context = BoardEntityContext.coerce(value) if value != null else null
 var context: BoardEntityContext = null
 var config: LevelConfig = null
-var services: GameServices = null
 
 var mover: GridMover = GridMover.new()
 var cell: Vector2i:
@@ -129,20 +128,39 @@ func setup(p_board, spawn_cell: Vector2i, cfg: LevelConfig) -> void:
 	setup_context(BoardEntityContext.coerce(p_board), spawn_cell, cfg)
 
 
-func setup_context(p_context: BoardEntityContext, spawn_cell: Vector2i, cfg: LevelConfig) -> void:
-	context = p_context
-	legacy_board_node = p_context.legacy_board() if p_context != null else null
-	services = (p_context.common.legacy_services() if p_context != null and p_context.common != null else null)
-	config = cfg
+func _reset_motion_pose(spawn_cell: Vector2i) -> void:
 	mover.reset(spawn_cell)
 	pos = Vector2(spawn_cell)
 	facing = Vector2i.DOWN
+
+
+func _clear_pending_input() -> void:
+	buffered_dir = Vector2i.ZERO
+	buffer_timer = 0.0
+	held_dir = Vector2i.ZERO
+	virtual_held_dir = Vector2i.ZERO
+	_shove_action_pending = false
+	_explicit_shove_dir = Vector2i.ZERO
+
+
+func _reset_input_state() -> void:
+	_clear_pending_input()
+	_prev_held_dir = Vector2i.ZERO
+	_prev_peck_held = false
+	_ignore_peck_until_release = Input.is_action_pressed("action_peck")
+
+
+func setup_context(p_context: BoardEntityContext, spawn_cell: Vector2i, cfg: LevelConfig) -> void:
+	context = p_context
+	legacy_board_node = p_context.legacy_board() if p_context != null else null
+	config = cfg
+	_reset_motion_pose(spawn_cell)
 	invuln_timer = cfg.spawn_invuln_duration if cfg != null else GameTuning.SPAWN_INVULN_DURATION
 	visible = true
 	dying = false
 	dead = false
 	z_index = 20
-	_ignore_peck_until_release = Input.is_action_pressed("action_peck")
+	_reset_input_state()
 	if context != null:
 		position = context.common.pos_cells_to_local(pos)
 	mark_visual_dirty()
@@ -154,24 +172,14 @@ func reset_for_spawn(spawn_cell: Vector2i, invuln_duration: float) -> void:
 	_abort_slow_push()
 	push_block_ref = null
 	peck_anim_timer = 0.0
-	_prev_peck_held = false
-	mover.reset(spawn_cell)
-	pos = Vector2(spawn_cell)
-	facing = Vector2i.DOWN
+	_reset_motion_pose(spawn_cell)
 	dying = false
 	dead = false
 	death_anim_time = 0.0
 	invuln_timer = invuln_duration
 	peck_cooldown = 0.0
 	push_anim_timer = 0.0
-	buffered_dir = Vector2i.ZERO
-	buffer_timer = 0.0
-	held_dir = Vector2i.ZERO
-	_prev_held_dir = Vector2i.ZERO
-	virtual_held_dir = Vector2i.ZERO
-	_shove_action_pending = false
-	_explicit_shove_dir = Vector2i.ZERO
-	_ignore_peck_until_release = Input.is_action_pressed("action_peck")
+	_reset_input_state()
 	visible = true
 	if context != null:
 		position = context.common.pos_cells_to_local(pos)
@@ -185,12 +193,7 @@ func start_death_anim() -> void:
 	moving = false
 	move_t = 0.0
 	pos = Vector2(get_reference_cell())
-	buffered_dir = Vector2i.ZERO
-	buffer_timer = 0.0
-	held_dir = Vector2i.ZERO
-	virtual_held_dir = Vector2i.ZERO
-	_shove_action_pending = false
-	_explicit_shove_dir = Vector2i.ZERO
+	_clear_pending_input()
 	mark_visual_dirty()
 
 
@@ -275,7 +278,7 @@ func trigger_virtual_peck(dir: Vector2i = Vector2i.ZERO) -> void:
 
 
 func trigger_virtual_shove(dir: Vector2i = Vector2i.ZERO) -> void:
-	trigger_virtual_peck(dir)  ## Legacy alias.
+	trigger_virtual_peck(dir)  ## Bot/test alias.
 
 
 ## Suppresses peck edges while the menu-confirm peck key remains physically held.
@@ -286,12 +289,8 @@ func suppress_peck_until_release() -> void:
 
 
 func clear_virtual_input() -> void:
-	virtual_held_dir = Vector2i.ZERO
-	held_dir = Vector2i.ZERO
-	buffered_dir = Vector2i.ZERO
-	buffer_timer = 0.0
-	_shove_action_pending = false
-	_explicit_shove_dir = Vector2i.ZERO
+	_clear_pending_input()
+	_prev_held_dir = Vector2i.ZERO
 	_prev_peck_held = false
 
 
@@ -344,24 +343,18 @@ func _step_walk(budget: float) -> void:
 			if context.state.is_walkable_for_player(cell + want_dir):
 				_begin_step(want_dir)
 			else:
-				if context.state.has_block_at(cell + want_dir):
-					# Walking into a block never launches it — the peck key sends blocks flying.
-					# (Slow push itself is handled below; diamonds cannot be slow-pushed at all.)
-					# Face the block and give a gentle bump cue on a fresh press.
-					if buffer_timer > 0.0 and buffered_dir == want_dir:
-						_trigger_wall_bump(want_dir)
-						buffer_timer = 0.0
-						want_dir = (held_dir if (held_dir != want_dir and held_dir != Vector2i.ZERO and not context.state.has_block_at(cell + held_dir)) else Vector2i.ZERO)
-					budget = 0.0
-					break
-				else:
-					# Wall bump feedback only once per fresh direction press.
-					if buffer_timer > 0.0 and buffered_dir == want_dir:
-						_trigger_wall_bump(want_dir)
-						buffer_timer = 0.0
-						want_dir = held_dir if held_dir != want_dir else Vector2i.ZERO
-					budget = 0.0
-					break
+				# Blocked step: walking into a block never launches it (slow push is
+				# handled below), and wall/block bumps share the same fresh-press cue.
+				var blocked_by_block := context.state.has_block_at(cell + want_dir)
+				if buffer_timer > 0.0 and buffered_dir == want_dir:
+					_trigger_wall_bump(want_dir)
+					buffer_timer = 0.0
+					var held_ok := held_dir != Vector2i.ZERO and held_dir != want_dir
+					if blocked_by_block and held_ok and context.state.has_block_at(cell + held_dir):
+						held_ok = false
+					want_dir = held_dir if held_ok else Vector2i.ZERO
+				budget = 0.0
+				break
 
 		if not moving:
 			break
@@ -403,10 +396,9 @@ func _step_peck_action() -> void:
 		if peck_dir != Vector2i.ZERO:
 			if push_block_ref != null:
 				_abort_slow_push()
-			facing = peck_dir
+			_begin_peck_pose(peck_dir)
 			var ref_c := get_reference_cell()
 			var target := ref_c + peck_dir
-			peck_anim_timer = GameTuning.PECK_ANIM_DURATION
 			if context.state.has_block_at(target):
 				if peck_cooldown <= 0.0:
 					_perform_peck(target, peck_dir)
@@ -454,21 +446,26 @@ func _begin_step(dir: Vector2i) -> void:
 	facing = dir
 
 
-func _perform_peck(target: Vector2i, dir: Vector2i) -> void:
-	peck_cooldown = GameTuning.PECK_COOLDOWN
-	peck_anim_timer = GameTuning.PECK_ANIM_DURATION
-	push_anim_timer = 0.0
+func _begin_peck_pose(dir: Vector2i) -> void:
 	facing = dir
+	peck_anim_timer = GameTuning.PECK_ANIM_DURATION
+
+
+func _start_peck_action(dir: Vector2i) -> void:
+	peck_cooldown = GameTuning.PECK_COOLDOWN
+	_begin_peck_pose(dir)
+	push_anim_timer = 0.0
+
+
+func _perform_peck(target: Vector2i, dir: Vector2i) -> void:
+	_start_peck_action(dir)
 	context.peck_block_at(target, dir)
 	_sfx(SfxCatalog.Event.KICK)
 	_sparkle(context.common.tile_to_world(target), GamePalette.COLOR_BLOCK_CREAM)
 
 
 func _perform_wall_peck(wall_cell: Vector2i, dir: Vector2i) -> void:
-	peck_cooldown = GameTuning.PECK_COOLDOWN
-	peck_anim_timer = GameTuning.PECK_ANIM_DURATION
-	push_anim_timer = 0.0
-	facing = dir
+	_start_peck_action(dir)
 	context.trigger_wall_vibration(wall_cell)
 	_sfx(SfxCatalog.Event.CLINK, NAN, 0.7)
 	_sparkle(context.common.tile_to_world(wall_cell), GamePalette.COLOR_BLOCK_CREAM)
@@ -559,8 +556,6 @@ func _fill_draw_model() -> void:
 	m.debug_hud = false
 	if context != null and context.common != null and context.common.ports != null and context.common.ports.run != null:
 		m.debug_hud = context.common.ports.run.is_debug_hud()
-	elif services != null:
-		m.debug_hud = services.is_debug_hud()
 
 
 func _draw() -> void:
@@ -568,6 +563,3 @@ func _draw() -> void:
 	_fill_draw_model()
 	_get_renderer().draw_player()
 
-
-func push_lunge_val() -> float:
-	return GameTuning.push_lunge_value(push_anim_timer)

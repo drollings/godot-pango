@@ -30,20 +30,20 @@
         "_init_game_fsm"
       ],
       "game_overlay.gd": [
-        "_get_services"
+        "_ensure_ports"
       ],
       "grid_board.gd": [
         "_ready"
       ],
+      "main.gd": [
+        "_ready"
+      ],
       "settings_controller.gd": [
         "_resolve_settings",
-        "_get_services"
+        "_resolve_graphics"
       ],
       "ui.gd": [
-        "_get_services"
-      ],
-      "ui_kit.gd": [
-        "make_button_with_audio"
+        "_ensure_ports"
       ]
     },
     "function_length": 100,

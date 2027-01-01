@@ -99,18 +99,13 @@
   "constants": {
     "MAX_DEFERRED_TRANSITIONS": 64
   },
-  "driver_seconds_median": 1.0352988243103027,
+  "driver_seconds_median": 0.915175199508667,
   "policy_files": {
     "__combined__": "38c9c802698680e576d2195c84b8ee58e5223b2adeee2b2dcc9cb74e9b01b175",
     "scripts/fsm_policy.gd": "774c1346c8fcf4562ce1395952fa273c283ec6cc74fca8486f6c9927e6858693"
   },
   "production_proof": {
     "status": "candidate_model_only"
-  },
-  "production_verification": {
-    "cases": 9,
-    "cases_sha256": "a4cc5f2af1dd6105f1707429bc05552b1987b328be3c82833b811c3c29573b2a",
-    "ok": true
   },
   "report_id": "fsm-policy-v1",
   "schema_version": 1

@@ -9,31 +9,33 @@ extends RefCounted
 
 signal persistence_changed(ok: bool, section: StringName)
 
-var services: GameServices = null
 var settings: SettingsPort = null
-var _legacy_bridge: AppPorts = null
+var graphics: GraphicsPort = null
 var _last_save_ok: bool = true
 
 
-func _init(p_services: GameServices = null) -> void:
-	services = p_services
+func _init(p_settings: SettingsPort = null, p_graphics: GraphicsPort = null) -> void:
+	settings = p_settings
+	graphics = p_graphics
 
 
 func _resolve_settings() -> SettingsPort:
 	if settings != null:
 		return settings
-	if services == null:
-		services = GameServices.from_tree()
-	if _legacy_bridge == null:
-		_legacy_bridge = LegacyGameServicesPorts.wrap(services)
-	settings = _legacy_bridge.settings
+	var ports: AppPorts = AppPorts.for_tree(Engine.get_main_loop() as SceneTree)
+	settings = ports.settings
+	if graphics == null:
+		graphics = ports.graphics
 	return settings
 
 
-func _get_services() -> GameServices:
-	if services == null:
-		services = GameServices.from_tree()
-	return services
+func _resolve_graphics() -> GraphicsPort:
+	if graphics != null:
+		return graphics
+	_resolve_settings()
+	if graphics == null:
+		graphics = AppPorts.for_tree(Engine.get_main_loop() as SceneTree).graphics
+	return graphics
 
 
 func last_save_succeeded() -> bool:
@@ -73,4 +75,6 @@ func toggle_stun_rule() -> bool:
 
 func cycle_window_mode() -> void:
 	# GraphicsSettings applies and persists its additive JSON section itself.
-	_get_services().cycle_window_mode()
+	var gfx := _resolve_graphics()
+	if gfx != null:
+		gfx.cycle_window_mode()

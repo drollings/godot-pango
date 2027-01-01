@@ -69,8 +69,8 @@ func trigger_wall_vibration(cell: Vector2i) -> int:
 	return combat_system.trigger_wall_vibration(cell) if combat_system != null else 0
 
 
-func shatter_block_at(cell: Vector2i, cause: String = "backed_crush", legacy_award_flag: bool = true) -> bool:
-	return block_system.shatter_block_at(cell, cause, legacy_award_flag) if block_system != null else false
+func shatter_block_at(cell: Vector2i, cause: String = "backed_crush") -> bool:
+	return block_system.shatter_block_at(cell, cause) if block_system != null else false
 
 
 func anger_enemy(e: Enemy, cause: String) -> void:

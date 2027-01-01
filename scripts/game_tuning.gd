@@ -172,6 +172,7 @@ const SHAKE_DECAY := 38.0
 const SHAKE_MAX_OFFSET := 18.0
 const HIT_STOP_PER_EXTRA_KILL := 0.045
 const HIT_STOP_MAX := 0.13
+const HIT_STOP_REQUEST_CAP := 0.25
 const WALL_SHAKE_DURATION := 0.85  ## Seconds the wall wave-shake animation plays after a wall peck.
 const BLOCKED_PECK_DAMAGE_BASE := 0.70  ## Normalized damage (0.0-1.0 scale) a blocked-from-flying player peck deals in round 1.
 const BLOCKED_PECK_DAMAGE_PER_ROUND := 0.02  ## Player blocked-peck damage lost per round after round 1.

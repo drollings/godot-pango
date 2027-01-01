@@ -977,10 +977,10 @@
   },
   "function_hashes": {
     "scripts/sfx_catalog.gd::ordinal_for_name": "f2ce6fd1ae6d1b84ceb3a91106cc98c86f23690c0f3b56a7c29b4b5d55d3c0ed",
-    "scripts/sfx_catalog.gd::register_spec": "f475ee3f49e497131727b401e4544a2ca5c9182c5dc80f6cd2a2f79583d548a1",
+    "scripts/sfx_catalog.gd::register_spec": "2ef7b24cefe5a59407d178dfb2191f0e274544517735d90d7eda05ed1afe34d7",
+    "scripts/sfx_catalog.gd::stream_paths_for_spec": "fa7cfa62d7b60bd00cd8d64228723eb6baebd989cfe5b5e4c7f7d1533ed754b8",
     "scripts/sfx_catalog.gd::validate_registry": "50caab28b7b6f8e186bee81d99c612778ce71784d6cd3426d4db48940a92ae8f",
-    "scripts/sound_manager.gd::play_sfx_config": "2bf866885e3cbfac195a2804949235a8944ebfc7a304b98cca2c7256b8551c2b",
-    "scripts/sound_manager.gd::resolve_spec_stream_paths": "accb9c81d750ae0ec411cf8323aa7a371fb30ba94d0a9f7dcbbbbdc08137dee0"
+    "scripts/sound_manager.gd::play_sfx_config": "c0eb85e14350cbeb14fb080acb2f283cdf9641fe97518240c999c9498a44452b"
   },
   "policy_constants": {
     "DEFAULT_MUSIC_FADE": 0.25,

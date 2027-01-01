@@ -167,9 +167,9 @@ func _run() -> void:
 	h.expect(gm.get("game_state") == &"level_complete" and main.overlay_kind == &"level_complete" and main.current_overlay != null, "LevelComplete tally overlay shown on round win")
 	if main.overlay_kind == &"level_complete" and main.current_overlay != null and main.current_overlay.has_method("_advance_now"):
 		var raw_summary: Variant = main.current_overlay.get("summary")
-		var summary: Dictionary = raw_summary if raw_summary is Dictionary else {}
-		h.expect(summary.get("round", 0) == 1, "Tally summary shows Round 1 stats")
-		h.expect(int(summary.get("total_bonus", 0)) > 0, "Tally summary includes round clear + time bonus")
+		var summary := raw_summary as RoundSummary
+		h.expect(summary != null and summary.round_number == 1, "Tally summary shows Round 1 stats")
+		h.expect(summary != null and summary.total_bonus > 0, "Tally summary includes round clear + time bonus")
 
 	# --- Advance to Round 2 via the peck action on the Round Clear screen ---
 	if main.overlay_kind == &"level_complete" and main.current_overlay != null and main.current_overlay.has_method("_advance_now"):

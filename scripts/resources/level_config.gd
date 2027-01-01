@@ -174,10 +174,6 @@ func get_slide_speed() -> float:
 
 ## Total raw normalized damage a fresh block tolerates (durability 1 = 1.0, 2 = 2.0);
 ## damage stored on a block is that fraction taken, destroyed at >= 1.0.
-func effective_block_catalog() -> BlockCatalog:
-	return block_catalog if block_catalog != null else BlockCatalog.shared()
-
-
 func get_block_max_damage() -> float:
 	return GameTuning.block_durability_value(block_durability, true)
 
@@ -219,12 +215,10 @@ func get_layout_rows() -> PackedStringArray:
 	return layout
 
 
-## Explicit schema migration dispatch, run on every parse (idempotent).
-## Files written before schema_version existed default to the current version.
+## Explicit schema migration dispatch, run on every successful parse
+## (idempotent). Files written before schema_version existed default to the
+## current version; future-version refusal is owned by LevelLayoutParser.
 func _migrate_schema() -> bool:
-	if schema_version > SCHEMA_VERSION:
-		push_error("LevelConfig._migrate_schema: schema_version %d is newer than supported %d (round %d)" % [schema_version, SCHEMA_VERSION, round_number])
-		return false
 	if schema_version < SCHEMA_VERSION:
 		# v1: baseline schema, no field migrations required yet.
 		schema_version = SCHEMA_VERSION

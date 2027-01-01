@@ -46993,15 +46993,15 @@
     "bfs_differential_mismatches": 0,
     "cache_checks": 2000,
     "cache_stale_hits": 0,
-    "flat_bfs_mean_us": 437.205,
-    "flat_bfs_ratio": 0.539426280074028,
-    "oracle_bfs_mean_us": 810.5
+    "flat_bfs_mean_us": 217.82,
+    "flat_bfs_ratio": 0.569799228304231,
+    "oracle_bfs_mean_us": 382.275
   },
   "policy_files": {
-    "__combined__": "04f69df443dff8e197f29f97623c5a812cd174ccea53ccc4b245850caa975e24",
-    "scripts/distance_field.gd": "efe89b3d9a99dd50f2afcfc38165cdfa97b4a45d3a36705db04f31f5dc99e692",
+    "__combined__": "de5180e156a2e26acb5d1d89f10e448dbdafc490325875c28eff1e7f0f1f0f3c",
+    "scripts/distance_field.gd": "4051df6c3b8805ac842a54a532afd26432ee9f043cde81c2df20344086aa07e8",
     "tools/benchmark_workloads.gd": "cf2afbe0fc9976902d98979cae7ccd8bce06cc32c039f4e456729bdab6321090",
-    "tools/candidates/flat_bfs_candidate.gd": "684d967740b10ff2f47d2ac356544ef92c0f8be6836b5bd41d44b34a7b76c0dd",
+    "tools/candidates/flat_bfs_candidate.gd": "0369612b4556519a35621f3d02340cfed47375c74ddb8511489426a724e412d7",
     "tools/candidates/visual_dirty_candidate.gd": "0b7caa5ce73f8891c233b3e3bd769b00a179892df220613e25ed92e0421a8bca"
   },
   "report_id": "performance-candidates-v1",

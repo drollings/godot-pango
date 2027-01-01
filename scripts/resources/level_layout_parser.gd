@@ -32,26 +32,24 @@ class LayoutScan:
 
 
 static func parse(cfg: LevelConfig) -> LayoutParseResult:
-	var result := LayoutParseResult.new()
 	if cfg == null:
-		result.status = LayoutParseResult.Status.INVALID
-		result.error = "null LevelConfig"
-		return result
+		return LayoutParseResult.invalid("null LevelConfig")
 	if cfg.schema_version > LevelConfig.SCHEMA_VERSION:
-		result.status = LayoutParseResult.Status.FUTURE_VERSION_REFUSED
-		result.error = ("schema_version %d is newer than supported %d" % [cfg.schema_version, LevelConfig.SCHEMA_VERSION])
-		return result
+		return LayoutParseResult.invalid(
+			"schema_version %d is newer than supported %d" % [cfg.schema_version, LevelConfig.SCHEMA_VERSION],
+			LayoutParseResult.Status.FUTURE_VERSION_REFUSED,
+		)
 	var guard: ConfigValueResult = LayoutRules.validate_runtime_layout(cfg)
 	if not guard.ok:
-		result.status = LayoutParseResult.Status.INVALID
-		result.error = guard.reason
-		return result
+		return LayoutParseResult.invalid(guard.reason)
 	if not cfg._migrate_schema():
-		result.status = LayoutParseResult.Status.FUTURE_VERSION_REFUSED
-		result.error = ("schema_version %d is newer than supported %d" % [cfg.schema_version, LevelConfig.SCHEMA_VERSION])
-		return result
+		return LayoutParseResult.invalid(
+			"schema_version %d is newer than supported %d" % [cfg.schema_version, LevelConfig.SCHEMA_VERSION],
+			LayoutParseResult.Status.FUTURE_VERSION_REFUSED,
+		)
+	var result := LayoutParseResult.new()
 	var shape: LayoutShape = _build_shape(cfg)
-	var scan: LayoutScan = _scan_grid(shape, cfg.effective_block_catalog())
+	var scan: LayoutScan = _scan_grid(shape, BlockCatalog.for_config(cfg))
 	_merge_explicit_hatches(cfg, shape, scan)
 	_resolve_player_spawn(shape, scan)
 	var layout := ParsedLayout.new()
@@ -72,16 +70,9 @@ static func parse(cfg: LevelConfig) -> LayoutParseResult:
 static func _build_shape(cfg: LevelConfig) -> LayoutShape:
 	var shape := LayoutShape.new()
 	shape.rows = cfg.get_layout_rows()
-	var src_w: int = cfg.grid_width
-	var src_h: int = cfg.grid_height
-	if shape.rows.size() > 0:
-		src_h = shape.rows.size()
-		src_w = 0
-		for r in shape.rows:
-			src_w = maxi(src_w, r.length())
-		src_w = maxi(src_w, 3)
-	src_h = maxi(src_h, 3)
-	src_w = maxi(src_w, 3)
+	var dims := LayoutRules.source_dimensions_for(cfg, shape.rows)
+	var src_w: int = dims.x
+	var src_h: int = dims.y
 	shape.src_w = src_w
 	shape.src_h = src_h
 	for y in range(src_h):
@@ -160,7 +151,11 @@ static func _scan_grid(shape: LayoutShape, catalog: BlockCatalog) -> LayoutScan:
 static func _merge_explicit_hatches(cfg: LevelConfig, shape: LayoutShape, scan: LayoutScan) -> void:
 	var extra_hatch: Array[Vector2i] = []
 	for c in cfg.hatch_spawn_cells:
-		if c.x >= 1 and c.y >= 1 and c.x < shape.w - 1 and c.y < shape.h - 1 and not extra_hatch.has(c):
+		if c.x < 1 or c.y < 1 or c.x >= shape.w - 1 or c.y >= shape.h - 1:
+			continue
+		if scan.diamond_cells.has(c) or c == scan.player_spawn or scan.marker_enemies.has(c):
+			continue
+		if not extra_hatch.has(c):
 			extra_hatch.append(c)
 	for hc in extra_hatch:
 		if scan.walls[hc.y * shape.w + hc.x] == 1:

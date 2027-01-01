@@ -12,11 +12,6 @@ var state: MatchState:
 	get:
 		return common.state if common != null else null
 
-var services: GameServices:
-	get:
-		return common.legacy_services() if common != null else null
-
-
 func configure(p_common: BoardCommon, p_blocks: BlockSystem, p_combat: CombatSystem) -> void:
 	common = p_common
 	block_system = p_blocks
@@ -42,9 +37,9 @@ func _clear_board_nodes() -> void:
 
 
 func _clear_effects() -> void:
-	if not state.effects_enabled or services == null:
+	if not state.effects_enabled:
 		return
-	services.clear_effects()
+	common.clear_effects()
 
 
 ## Live diamond blocks anywhere on the board (stationary + sliding + pushed).
@@ -54,12 +49,7 @@ var last_load_result: LayoutParseResult = null
 
 
 func prepare_round(cfg: LevelConfig) -> LayoutParseResult:
-	if cfg == null:
-		var invalid := LayoutParseResult.new()
-		invalid.status = LayoutParseResult.Status.INVALID
-		invalid.error = "null LevelConfig"
-		return invalid
-	return cfg.parse_layout_typed()
+	return LevelLayoutParser.parse(cfg)
 
 
 func commit_prepared_round(cfg: LevelConfig, prepared: LayoutParseResult) -> bool:
@@ -78,8 +68,7 @@ func commit_prepared_round(cfg: LevelConfig, prepared: LayoutParseResult) -> boo
 	state.apply_parsed_layout(cfg, parsed)
 
 	var seed_val := cfg.seed
-	if services != null:
-		seed_val += services.get_seed_base()
+	seed_val += common.get_seed_base()
 	state.rng.seed = seed_val
 
 	# Instantiate blocks from layout.
@@ -100,7 +89,7 @@ func commit_prepared_round(cfg: LevelConfig, prepared: LayoutParseResult) -> boo
 		var sc: Vector2i = state.enemy_spawn_cells[i] if i < state.enemy_spawn_cells.size() else Vector2i(-1, -1)
 		if sc == Vector2i(-1, -1) or used_init.has(sc) or not state.can_enemy_enter(sc) or sc == state.player_spawn:
 			var info := common.spawning.pick_spawn_cell()
-			sc = info["cell"] as Vector2i
+			sc = info.cell
 		used_init[sc] = true
 		common.factory.spawn_enemy(common.host_node(), state, sc, minf(cfg.spawn_telegraph_duration, 1.05), null)
 
@@ -134,13 +123,7 @@ func advance_sim(delta: float) -> void:
 	state.sim_accum += minf(delta, 0.25)
 	var steps := 0
 	while state.sim_accum >= GameTuning.FIXED_DT and steps < GameTuning.MAX_SUBSTEPS:
-		if state.profile_enabled:
-			var tick_t0 := Time.get_ticks_usec()
-			_step_fixed(GameTuning.FIXED_DT)
-			state.last_tick_usec = int(Time.get_ticks_usec() - tick_t0)
-			state.timing_sample_count += 1
-		else:
-			_step_fixed(GameTuning.FIXED_DT)
+		_step_profiled()
 		state.sim_accum -= GameTuning.FIXED_DT
 		steps += 1
 	if steps >= GameTuning.MAX_SUBSTEPS:
@@ -152,13 +135,17 @@ func advance_sim(delta: float) -> void:
 func step_ticks(count: int) -> void:
 	## Exact fixed-tick stepping helper for deterministic tests.
 	for _i in range(maxi(0, count)):
-		if state.profile_enabled:
-			var tick_t0 := Time.get_ticks_usec()
-			_step_fixed(GameTuning.FIXED_DT)
-			state.last_tick_usec = int(Time.get_ticks_usec() - tick_t0)
-			state.timing_sample_count += 1
-		else:
-			_step_fixed(GameTuning.FIXED_DT)
+		_step_profiled()
+
+
+func _step_profiled() -> void:
+	if state.profile_enabled:
+		var tick_t0 := Time.get_ticks_usec()
+		_step_fixed(GameTuning.FIXED_DT)
+		state.last_tick_usec = int(Time.get_ticks_usec() - tick_t0)
+		state.timing_sample_count += 1
+	else:
+		_step_fixed(GameTuning.FIXED_DT)
 
 
 func _step_fixed(dt: float) -> void:
@@ -320,10 +307,10 @@ func start_reinforcement_now() -> bool:
 	if state.pending_spawn_budget <= 0:
 		return false
 	var info := common.spawning.pick_spawn_cell()
-	var sc: Vector2i = info["cell"] as Vector2i
+	var sc: Vector2i = info.cell
 	if sc == Vector2i(-1, -1):
 		return false
-	var blk = info["block"]
+	var blk: Block = info.block
 	if blk != null and is_instance_valid(blk):
 		blk.hatch_locked = true
 		blk.hatch_progress = 0.0
@@ -333,7 +320,7 @@ func start_reinforcement_now() -> bool:
 	var e := common.factory.spawn_enemy(common.host_node(), state, sc, state.config.spawn_telegraph_duration, blk)
 	state.spawn_timer = state.config.hatch_interval
 	common.play_sfx(SfxCatalog.Event.HATCH)
-	if state.effects_enabled and services != null:
+	if state.effects_enabled:
 		common.spawn_telegraph_ring(common.tile_to_world(sc), state.cell_size * 0.5, GamePalette.COLOR_HUD_GOLD, 0.6)
 	common.emit_telemetry("hatch_start", {"cell": [sc.x, sc.y], "pending_left": state.pending_spawn_budget})
 	common.notify_readout_changed()
@@ -345,8 +332,7 @@ func _resolve_death_end() -> void:
 		state.round_time = 0.0  # Ending the game on game over leaves the timer at 0.
 		state.game_over_active = true
 		common.update_slide_audio()
-		if services != null:
-			services.game_over()
+		common.game_over()
 		common.events.game_over_triggered.emit()
 		common.emit_telemetry("game_over", {})
 		return
@@ -392,7 +378,7 @@ func _respawn_after_hit() -> void:
 	state.spawn_timer = maxf(state.spawn_timer, 1.0)
 	common.navigation.dirty = true
 	common.update_slide_audio()
-	if state.effects_enabled and services != null:
+	if state.effects_enabled:
 		common.spawn_diamond_burst(common.tile_to_world(safe))
 	common.events.player_respawned.emit()
 	common.emit_telemetry("player_respawned", {"lives": common.get_gm_lives()})
@@ -410,29 +396,28 @@ func _emit_round_cleared() -> void:
 	var time_bonus := (raw_time_bonus / 10) * 10
 	var total_bonus := clear_bonus + time_bonus
 
-	var score_before := services.get_score() if services != null else 0
+	var score_before := common.get_score()
 	if total_bonus > 0:
 		common.add_score(total_bonus)
 
-	var summary := {
-		"round": state.config.round_number,
-		"round_name": state.config.display_name,
-		"round_time": state.round_time,
-		"enemies_crushed": state.round_enemies_crushed,
-		"quota": state.quota_total,
-		"crush_points": state.round_crush_points,
-		"shatter_points": state.round_shatter_points,
-		"diamond_points": state.round_diamond_points,
-		"diamond_bonuses": state.round_diamond_bonuses,
-		"best_chain": state.round_best_chain,
-		"blocks_shattered": state.round_blocks_shattered,
-		"clear_bonus": clear_bonus,
-		"time_bonus": time_bonus,
-		"total_bonus": total_bonus,
-		"score_before_bonus": score_before,
-		"score_after_bonus": score_before + total_bonus if services != null else total_bonus,
-	}
-	if services != null:
-		services.round_clear(summary)
+	var summary_value := RoundSummary.new()
+	summary_value.round_number = state.config.round_number
+	summary_value.round_name = state.config.display_name
+	summary_value.round_time = state.round_time
+	summary_value.enemies_crushed = state.round_enemies_crushed
+	summary_value.quota = state.quota_total
+	summary_value.crush_points = state.round_crush_points
+	summary_value.shatter_points = state.round_shatter_points
+	summary_value.diamond_points = state.round_diamond_points
+	summary_value.diamond_bonuses = state.round_diamond_bonuses
+	summary_value.best_chain = state.round_best_chain
+	summary_value.blocks_shattered = state.round_blocks_shattered
+	summary_value.clear_bonus = clear_bonus
+	summary_value.time_bonus = time_bonus
+	summary_value.total_bonus = total_bonus
+	summary_value.score_before_bonus = score_before
+	summary_value.score_after_bonus = score_before + total_bonus
+	var summary: Dictionary = summary_value.to_dictionary()
+	common.round_clear(summary)
 	common.events.round_cleared.emit(summary)
 	common.emit_telemetry("round_cleared", {"round": state.config.round_number, "total_bonus": total_bonus})

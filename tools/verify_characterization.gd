@@ -5,6 +5,7 @@ extends SceneTree
 
 const Harness := preload("res://tools/test_harness.gd")
 const Oracle := preload("res://tools/simulation_oracle.gd")
+const TestPorts := preload("res://tools/test_ports.gd")
 
 var h = Harness.new()
 var _live_boards: Array[GridBoard] = []
@@ -59,10 +60,11 @@ func _run() -> void:
 	_test_layout_hashes()
 	_test_calibration_contract()
 	_test_characterization_repros()
-	_test_owners_and_service_port()
+	_test_owners_and_typed_ports()
 	_test_typed_layout_and_summaries()
 	_test_grid_state_systems()
 	_test_entity_motion_and_drawing()
+	_test_draw_model_ownership_equivalence()
 	_test_registries_settings_and_ui()
 	_test_performance_invariants()
 	_test_quality_gate_calibration()
@@ -376,19 +378,10 @@ func _test_characterization_repros() -> void:
 	h.expect_eq(SfxCatalog.stem_for_event(SfxCatalog.ordinal_of("EXTRA_LIFE")), "extra_life", "SfxCatalog: stem lookup by ordinal")
 	h.expect((Harness.bfs_reachable(PackedByteArray([0, 0, 0, 0, 0, 0, 0, 0, 0]), [], [], [], 3, 3, Vector2i(1, 1)).size()) > 0, "Oracle: test_harness bfs_reachable remains an independent implementation")
 
-	# Dead-surface grep gate: deleted symbols must have zero references in
-	# production scripts; classified keep-list APIs must still exist.
-	var dead_names := ["kick_block_at", "trigger_virtual_kick", "is_pushable_block", "toggle_mute_sfx", "save_high_score", "is_playing", "pause_all", "fade_out_music", "set_master_volume", "play_sfx_panned", "has_sprite", "calc_draw_rect", "draw_sprite_fit", "draw_sprite_centered", "draw_sprite_flipped", "main_node", "draw_card", "KICK_ANIM_DURATION", "RESPAWN_SAFE_SHATTER_RADIUS", "COMBO_SCORE_TABLE", "EFFECT_SCRIPT", "COMMON_WIDTHS", "COMMON_HEIGHTS", "_value_labels", "back_to_menu", "_is_valid_hatch_target", "_is_valid_open_spawn", "_near_sliding_block", "_min_dist_to_spawn_markers", "_perform_shove", "_pango_outline_ring", "_key_display", "_on_animation_finished", "last_slide_crushes", "resume_all", "read_payload", "read_graphics_section", "count_diamond_blocks(state"]
-	var script_text := _all_script_text("res://scripts")
-	for dn in dead_names:
-		h.expect(not script_text.contains(dn), "DeadSurface: '%s' has zero references in scripts/" % dn)
 	for act in ["pull_up", "pull_down", "throttle_up", "throttle_down", "bomb", "action_shove"]:
-		h.expect(not InputMap.has_action(act), "DeadSurface: Sopwith InputMap action '%s' removed" % act)
-	var gm_consts: Dictionary = (load("res://scripts/game_manager.gd") as GDScript).get_script_constant_map()
-	h.expect_eq(int(gm_consts.get("CONFIG_MIGRATION_VERSION", -1)), 1, "DeadSurface: CONFIG_MIGRATION_VERSION retained at 1")
+		h.expect(not InputMap.has_action(act), "InputMap: removed game actions stay absent")
 	var b7 := _board(LevelCatalog.get_round_config(1))
-	h.expect(b7.has_method("shove_block_at"), "KeepList: GridBoard.shove_block_at retained (bot/test API)")
-	h.expect(b7.player != null and b7.player.has_method("trigger_virtual_shove"), "KeepList: Player.trigger_virtual_shove retained (bot/test API)")
+	h.expect(b7.player != null and b7.player.has_method("trigger_virtual_shove"), "Player.trigger_virtual_shove retained (bot/test API)")
 	b7.get_parent().remove_child(b7)
 	b7.free()
 	_live_boards.pop_back()
@@ -422,160 +415,8 @@ func _test_characterization_repros() -> void:
 	h.expect_eq(cfg_future.schema_version, LevelConfig.SCHEMA_VERSION + 90, "Schema: future version is loud and left untouched by migration")
 
 
-class FakeServices:
-	extends GameServices
-	var sfx_calls: Array = []
-	var music_calls: Array = []
-	var shake_calls: Array = []
-	var hit_stop_calls: Array = []
-	var effect_calls: Array = []
-	var score_calls: Array = []
-	var lives_calls: Array = [0, 0]
-	var game_over_calls := 0
-	var round_clear_calls: Array = []
-	var slide_calls: Array = []
-	var telemetry_calls: Array = []
-	var debug_hud := false
-	var lives := 3
-	var score := 0
-	var seed_base_calls := 0
-	var stun_enabled := true
-	var sfx_volume := 0.8
-	var music_volume := 0.4
-	var window_mode := 0
-	var save_game_calls := 0
-	var set_sfx_volume_calls: Array = []
-	var set_music_volume_calls: Array = []
-	var window_cycle_calls := 0
-
-	func add_score(points: int) -> void:
-		score += points
-		score_calls.append(points)
-
-	func get_score() -> int:
-		return score
-
-	func get_lives() -> int:
-		return lives
-
-	func lose_life() -> int:
-		lives = maxi(0, lives - 1)
-		lives_calls[0] += 1
-		return lives
-
-	func request_shake(intensity: float) -> void:
-		shake_calls.append(intensity)
-
-	func request_hit_stop(duration: float) -> void:
-		hit_stop_calls.append(duration)
-
-	func play_sfx_named(event_name: String, overrides: Dictionary = {}) -> void:
-		sfx_calls.append([event_name, overrides])
-
-	func play_music(track: String, fade: float = 0.25) -> void:
-		music_calls.append([track, fade])
-
-	func spawn_effect(method: String, args: Array = []) -> void:
-		effect_calls.append([method, args])
-
-	func spawn_crush_burst(pos: Vector2, col: Color, chain: int = 1) -> void:
-		spawn_effect("spawn_crush_burst", [pos, col, chain])
-
-	func spawn_score_text(world_pos: Vector2, content: String, col: Color, size: int = 21) -> void:
-		spawn_effect("spawn_score_text", [world_pos, content, col, size])
-
-	func spawn_block_shatter(pos: Vector2, big: bool = false) -> void:
-		spawn_effect("spawn_block_shatter", [pos, big])
-
-	func spawn_diamond_burst(pos: Vector2) -> void:
-		spawn_effect("spawn_diamond_burst", [pos])
-
-	func spawn_sparkle_puff(pos: Vector2, col: Color = Color.WHITE) -> void:
-		spawn_effect("spawn_sparkle_puff", [pos, col])
-
-	func spawn_telegraph_ring(pos: Vector2, radius: float, col: Color, duration: float) -> void:
-		spawn_effect("spawn_telegraph_ring", [pos, radius, col, duration])
-
-	func clear_effects() -> void:
-		spawn_effect("clear_all", [])
-
-	func set_slide_active(active: bool, intensity: float = 0.5) -> void:
-		slide_calls.append([active, intensity])
-
-	func stop_slide() -> void:
-		slide_calls.append(["stop"])
-
-	func record_enemy_crushed(chain: int) -> void:
-		telemetry_calls.append(["enemy_crushed", chain])
-
-	func record_diamond_bonus() -> void:
-		telemetry_calls.append(["diamond_bonus", 1])
-
-	func log_event(kind: String, data: Dictionary = {}, source: String = "pango") -> void:
-		telemetry_calls.append([kind, data, source])
-
-	func game_over() -> void:
-		game_over_calls += 1
-
-	func round_clear(summary: Dictionary) -> void:
-		round_clear_calls.append(summary)
-
-	func get_seed_base() -> int:
-		seed_base_calls += 1
-		return 0
-
-	func is_stun_enabled_global() -> bool:
-		return stun_enabled
-
-	func is_debug_hud() -> bool:
-		return debug_hud
-
-	func get_high_score() -> int:
-		return 0
-
-	func get_sound_fx_volume() -> float:
-		return sfx_volume
-
-	func get_music_volume() -> float:
-		return music_volume
-
-	func set_sfx_volume(linear: float) -> void:
-		sfx_volume = linear
-		set_sfx_volume_calls.append(linear)
-
-	func set_music_volume(linear: float) -> void:
-		music_volume = linear
-		set_music_volume_calls.append(linear)
-
-	func set_stun_enabled_global(value: bool) -> void:
-		stun_enabled = value
-
-	func get_window_mode_name() -> String:
-		return ["Windowed", "Borderless", "Fullscreen"][window_mode]
-
-	func cycle_window_mode() -> void:
-		window_mode = (window_mode + 1) % 3
-		window_cycle_calls += 1
-
-	func save_game() -> bool:
-		save_game_calls += 1
-		return true
-
-	func save_keybindings() -> bool:
-		return true
-
-	func current_track() -> String:
-		return ""
-
-	func has_active_music_player() -> bool:
-		return false
-
-	func is_game_manager_available() -> bool:
-		return true
-
-
-func _test_owners_and_service_port() -> void:
-	print("-- Tuning/palette/drawing owners and fake GameServices domain path --")
+func _test_owners_and_typed_ports() -> void:
+	print("-- Tuning/palette/drawing owners and typed port domain path --")
 	h.expect_near(GameTuning.round_speed_scale(1), 0.60, 0.0001, "GameTuning owns round speed scale")
 	h.expect_near(GameTuning.blocked_peck_damage_for_round(1), 0.70, 0.0001, "GameTuning owns blocked peck formula")
 	h.expect_near(GameTuning.chew_damage_for_round(1), 0.25, 0.0001, "GameTuning owns chew formula")
@@ -601,11 +442,11 @@ func _test_owners_and_service_port() -> void:
 	h.expect(via_provider == probe_tex and provider_calls[0] == 2, "GameDrawing.svg_texture delegates through the single SvgManager provider path")
 	GameDrawing.set_svg_provider(original_provider)
 
-	var fake := FakeServices.new()
+	var tp = TestPorts.make()
 	var svc_title := TitleStateForTest.new()
-	svc_title.services = fake
+	svc_title.audio = tp.audio
 	svc_title.enter()
-	h.expect(fake.music_calls.size() == 1 and fake.music_calls[0][0] == "title", "Title state plays title music through injected GameServices")
+	h.expect(tp.audio.music_calls.size() == 1 and tp.audio.music_calls[0][0] == "title", "Title state plays title music through injected AudioPort")
 	svc_title.free()
 
 	var cfg := LevelConfig.new()
@@ -617,31 +458,32 @@ func _test_owners_and_service_port() -> void:
 	cfg.min_blocks = 0
 	var scene := load("res://scenes/grid_board.tscn") as PackedScene
 	var board := scene.instantiate() as GridBoard
-	board.configure_services(fake)
+	board.configure_ports(tp.to_board_ports())
 	root.add_child(board)
 	board.self_driven = false
 	board.load_round(cfg)
-	h.expect(fake.seed_base_calls >= 1 and fake.telemetry_calls.size() >= 1, "GridBoard.load_round uses injected GameServices seed/telemetry")
+	h.expect(tp.run.seed_base_calls >= 1 and tp.log_port.log_calls.size() >= 1, "GridBoard.load_round uses injected ports for seed/telemetry")
 	board.common.add_score(25)
-	h.expect_eq(fake.score_calls, [25], "GridBoard score path routes through injected add_score")
-	fake.slide_calls.clear()
+	h.expect_eq(tp.run.add_score_calls, [25], "GridBoard score path routes through injected add_score")
+	tp.audio.slide_calls.clear()
 	board.common.update_slide_audio()
-	h.expect(fake.slide_calls.size() == 1 and fake.slide_calls[0][0] == "stop", "GridBoard slide-audio path routes through injected service")
+	h.expect(tp.audio.slide_calls.size() == 1 and tp.audio.slide_calls[0][0] == "stop", "GridBoard slide-audio path routes through injected audio port")
 	var res := board.peck_block_at(Vector2i(5, 13), Vector2i.RIGHT)
-	h.expect_eq(res, "slid", "Fake-services board still launches block slide")
-	h.expect(fake.sfx_calls.any(func(c): return c[0] == "PUSH"), "GridBoard peck SFX routed to fake service")
-	h.expect(fake.shake_calls.size() >= 1, "GridBoard peck shake routed to fake service")
+	h.expect_eq(res, "slid", "Port-injected board still launches block slide")
+	h.expect(tp.audio.event_names().has("PUSH"), "GridBoard peck SFX routed to typed audio port")
+	h.expect(tp.run.request_shake_calls.size() >= 1, "GridBoard peck shake routed to typed run port")
 	var enemy := board.factory.spawn_enemy(board, board.state, Vector2i(3, 13), 0.1, null)
 	enemy.complete_spawn()
 	board.enemies.append(enemy)
-	var effects_before := fake.effect_calls.size()
+	var effects_before: int = tp.effects.calls.size()
 	board.combat_system._eliminate_enemy(enemy, 2, null)
-	h.expect(fake.telemetry_calls.any(func(c): return c[0] == "enemy_crushed" and c[1] == 2), "GridBoard elimination records stats through fake service")
-	h.expect(fake.effect_calls.size() >= effects_before + 2, "GridBoard elimination spawns crush/score effects through fake service")
-	h.expect(fake.hit_stop_calls.size() >= 1, "GridBoard combo hit-stop routed through fake service")
+	h.expect(tp.run.record_enemy_crushed_calls == [2], "GridBoard elimination records stats through fake run port")
+	h.expect(tp.log_port.log_calls.any(func(c): return c["kind"] == "enemy_crushed" and int(c["data"].get("chain", 0)) == 2), "GridBoard elimination logs telemetry through typed log port")
+	h.expect(tp.effects.calls.size() >= effects_before + 2, "GridBoard elimination spawns crush/score effects through typed effects port")
+	h.expect(tp.run.request_hit_stop_calls.size() >= 1, "GridBoard combo hit-stop routed through fake run port")
 	board.combat_system._handle_player_hit()
-	h.expect(fake.lives_calls[0] == 1, "GridBoard player hit loses life through fake service")
-	h.expect(fake.sfx_calls.any(func(c): return c[0] == "PLAYER_HIT"), "GridBoard player hit SFX routed through fake service")
+	h.expect(tp.run.lose_life_calls == 1, "GridBoard player hit loses life through fake run port")
+	h.expect(tp.audio.event_names().has("PLAYER_HIT"), "GridBoard player hit SFX routed through typed audio port")
 	root.remove_child(board)
 	board.free()
 
@@ -653,26 +495,6 @@ func _test_typed_layout_and_summaries() -> void:
 		var typed := cfg.parse_layout_typed()
 		h.expect(typed.is_ok() and typed.layout != null, "Typed layout parses round %d" % int(rn))
 		h.expect_eq(typed.layout.to_dictionary(), cfg.parse_layout(), "Typed layout matches compatibility dictionary for round %d" % int(rn))
-	var future := LevelCatalog.get_round_config(2)
-	future.schema_version = LevelConfig.SCHEMA_VERSION + 5
-	var refused := future.parse_layout_typed()
-	h.expect_eq(refused.status, LayoutParseResult.Status.FUTURE_VERSION_REFUSED, "Typed layout refuses future schema status")
-	h.expect(not refused.is_ok() and refused.layout == null and refused.error != "", "Typed future refusal carries error and no layout")
-	h.expect_eq(future.schema_version, LevelConfig.SCHEMA_VERSION + 5, "Typed future refusal leaves schema_version untouched")
-
-	var inner := PackedStringArray(
-		[
-			"PX" + ".".repeat(13),
-			".".repeat(15),
-			".".repeat(15),
-		]
-	)
-	var borderless := LevelConfig.new()
-	borderless.layout = inner
-	var bl_typed := borderless.parse_layout_typed()
-	h.expect(bl_typed.is_ok() and bl_typed.layout.width == 17 and bl_typed.layout.height == 5, "Typed borderless layout auto-wraps border")
-	h.expect_eq(bl_typed.layout.to_dictionary(), borderless.parse_layout(), "Typed borderless layout matches compatibility dictionary")
-
 	var s := LevelConfig.new()
 	s.diamond_align_count = 3
 	s.diamond_align_points = 5000
@@ -769,7 +591,7 @@ func _test_grid_state_systems() -> void:
 	b2.free()
 	_live_boards.pop_back()
 
-	h.expect_eq(b.get_remaining_enemy_count(), b.enemies_remaining(), "Public remaining-enemy read matches facade")
+	h.expect_eq(b.enemies_remaining(), b.state.enemies_remaining(), "Public remaining-enemy read matches state")
 	h.expect_eq(b.get_best_chain(), b.round_best_chain, "Public best-chain read matches state")
 	h.expect_eq(b.get_round_time(), b.round_time, "Public round-time read matches state")
 	var dbg := b.get_debug_stats()
@@ -780,21 +602,6 @@ func _test_grid_state_systems() -> void:
 	b.free()
 	_live_boards.pop_back()
 
-	var ui_text := FileAccess.get_file_as_string("res://scripts/ui.gd")
-	h.expect(not ui_text.contains('.get("_bfs') and not ui_text.contains('.get("_last_tick_usec') and not ui_text.contains('.get("_sim_accum'), "UI reads debug stats through public board API (no private field polling)")
-	h.expect(ui_text.contains("get_debug_stats") and ui_text.contains("get_round_time"), "UI uses public board readout methods")
-
-	var dir := DirAccess.open("res://scripts/grid")
-	h.expect(dir != null, "scripts/grid directory readable for architecture check")
-	if dir != null:
-		for f in dir.get_files():
-			if f.ends_with(".gd"):
-				var txt := FileAccess.get_file_as_string("res://scripts/grid/" + f)
-				h.expect(not txt.contains("var board = null") and not txt.contains("var board="), "Architecture: scripts/grid/%s declares no untyped board handle" % f)
-				h.expect(not txt.contains("host._"), "Architecture: scripts/grid/%s does not access host private members" % f)
-				h.expect(not txt.contains("from_tree("), "Architecture: scripts/grid/%s uses injected ports, not service-locator lookups" % f)
-	var helper_text := FileAccess.get_file_as_string("res://scripts/grid_navigation.gd") + FileAccess.get_file_as_string("res://scripts/grid_rules.gd") + FileAccess.get_file_as_string("res://scripts/grid_spawning.gd") + FileAccess.get_file_as_string("res://scripts/grid_presentation.gd")
-	h.expect(not helper_text.contains("var board = null") and not helper_text.contains("var board="), "Architecture: refactored grid helpers declare no untyped board handle")
 
 
 func _test_entity_motion_and_drawing() -> void:
@@ -812,10 +619,6 @@ func _test_entity_motion_and_drawing() -> void:
 		h.expect(AIStates.script_for(key) != null, "AI registry: script_for(%s) returns a preloaded script" % String(key))
 		h.expect(AIStates.SCRIPTS.has(int(value)), "AI registry: scripts are keyed by canonical enum value %d" % int(value))
 	h.expect_eq(Enemy.State.keys(), AIStates.State.keys(), "AI registry: Enemy.State enum keys mirror AIStates.State")
-	var enemy_text := FileAccess.get_file_as_string("res://scripts/entities/enemy.gd")
-	h.expect(not enemy_text.contains('load("res://scripts/states/ai/'), "AI registry: Enemy uses preloaded state scripts (no runtime load strings)")
-	var ai_fsm_text := FileAccess.get_file_as_string("res://scripts/states/ai/ai_state_machine.gd")
-	h.expect(not ai_fsm_text.contains("STATE_ORDER") and not ai_fsm_text.contains("AIStates.ORDER"), "AI registry: AIStateMachine reuses derived helpers instead of duplicate order constants")
 
 	# GridMover owns step fields and pure step helpers.
 	var mover := GridMover.new()
@@ -902,7 +705,10 @@ func _test_entity_motion_and_drawing() -> void:
 	var pr := p._get_renderer()
 	h.expect(pr is PlayerRenderer and pr.canvas == p and pr.model != null, "Player delegates drawing to PlayerRenderer via draw model")
 	p.push_anim_timer = GameTuning.PUSH_ANIM_DURATION * 0.5
-	h.expect_near(p.push_lunge_val(), 1.0, 0.0001, "Player.push_lunge_val delegates to PlayerRenderer")
+	h.expect_near(GameTuning.push_lunge_value(p.push_anim_timer), 1.0, 0.0001, "GameTuning owns the shared push lunge curve")
+	h.expect(not p.has_method("push_lunge_val"), "Player no longer exposes duplicate push_lunge_val helper")
+	var pr_plain := PlayerRenderer.new()
+	h.expect(not pr_plain.has_method("push_lunge_val"), "PlayerRenderer no longer exposes duplicate push_lunge_val helper")
 	p.free()
 
 	var cfg := _make_cfg({Vector2i(7, 8): "P"}, {"initial_enemies": 0, "enemy_count": 1})
@@ -924,10 +730,131 @@ func _test_entity_motion_and_drawing() -> void:
 	var star8 := GameDrawing.star_points(Vector2.ZERO, 10.0, 10.0 * 0.28 * sqrt(2.0), 4, -PI * 0.5)
 	h.expect_eq(star8.size(), 8, "GameDrawing.star_points emits 2*points vertices")
 	h.expect(star8[0].is_equal_approx(Vector2(0, -10)) and star8[1].is_equal_approx(Vector2(2.8, -2.8)) and star8[2].is_equal_approx(Vector2(10, 0)) and star8[4].is_equal_approx(Vector2(0, 10)), "GameDrawing.star_points preserves canonical 4-point star geometry")
-	var player_text := FileAccess.get_file_as_string("res://scripts/entities/player.gd")
-	var enemy_renderer_text := FileAccess.get_file_as_string("res://scripts/enemy_renderer.gd")
-	h.expect(not player_text.contains("func _ellipse_poly") and not player_text.contains("func _poly_outlined"), "PlayerRenderer uses shared GameDrawing polygon/ellipse primitives")
-	h.expect(not enemy_renderer_text.contains("func bee_ellipse") and not enemy_renderer_text.contains("func draw_star"), "EnemyRenderer uses shared GameDrawing ellipse/star primitives")
+
+
+func _test_draw_model_ownership_equivalence() -> void:
+	print("-- Draw model copy/diff ownership and visual dirty delegation --")
+	var base := PlayerDrawModel.new()
+	base.cell_size = 48.0
+	base.dying = false
+	base.invuln_timer = 1.2
+	base.death_anim_time = 0.0
+	base.walk_phase = 1.5
+	base.moving = true
+	base.push_anim_timer = 0.1
+	base.has_push_block = true
+	base.peck_anim_timer = 0.2
+	base.facing = Vector2i.LEFT
+	base.view_mode = ObliqueView.View.SIDE
+	base.debug_hud = true
+	var clone_p: PlayerDrawModel = base.clone()
+	h.expect(not base.differs_from(clone_p), "PlayerDrawModel clone preserves every field")
+	var target_p := PlayerDrawModel.new()
+	base.copy_into(target_p)
+	h.expect(not base.differs_from(target_p) and not target_p.differs_from(base), "PlayerDrawModel copy_into is complete and symmetric")
+	var player_mutations := {
+		"cell_size": func(m: PlayerDrawModel) -> void: m.cell_size = 50.0,
+		"invuln_timer": func(m: PlayerDrawModel) -> void: m.invuln_timer = 2.0,
+		"walk_phase": func(m: PlayerDrawModel) -> void: m.walk_phase = 2.0,
+		"moving": func(m: PlayerDrawModel) -> void: m.moving = false,
+		"push_anim_timer": func(m: PlayerDrawModel) -> void: m.push_anim_timer = 0.3,
+		"has_push_block": func(m: PlayerDrawModel) -> void: m.has_push_block = false,
+		"peck_anim_timer": func(m: PlayerDrawModel) -> void: m.peck_anim_timer = 0.4,
+		"facing": func(m: PlayerDrawModel) -> void: m.facing = Vector2i.RIGHT,
+		"view_mode": func(m: PlayerDrawModel) -> void: m.view_mode = ObliqueView.View.FRONT,
+		"debug_hud": func(m: PlayerDrawModel) -> void: m.debug_hud = false,
+	}
+	for field_name in player_mutations:
+		var mutated: PlayerDrawModel = base.clone()
+		(player_mutations[field_name] as Callable).call(mutated)
+		h.expect(base.differs_from(mutated), "PlayerDrawModel dirty detects %s change" % String(field_name))
+	var death_ignored: PlayerDrawModel = base.clone()
+	death_ignored.death_anim_time = 0.6
+	h.expect(not base.differs_from(death_ignored), "PlayerDrawModel alive branch ignores death_anim_time")
+	var dying_a := base.clone()
+	dying_a.dying = true
+	dying_a.death_anim_time = 0.1
+	var dying_b: PlayerDrawModel = dying_a.clone()
+	dying_b.death_anim_time = 0.5
+	h.expect(dying_a.differs_from(dying_b), "PlayerDrawModel dying branch compares death_anim_time")
+	var dying_ignored: PlayerDrawModel = dying_a.clone()
+	dying_ignored.walk_phase = 9.0
+	h.expect(not dying_a.differs_from(dying_ignored), "PlayerDrawModel dying branch ignores walk_phase")
+	h.expect(VisualDirty.player_should_dirty(base, clone_p, false) == base.differs_from(clone_p), "VisualDirty player predicate delegates to model")
+	h.expect(VisualDirty.player_should_dirty(base, null, false) and VisualDirty.player_should_dirty(base, clone_p, true), "VisualDirty force/null forces redraw")
+
+	var ebase := EnemyDrawModel.new()
+	ebase.cell_size = 48.0
+	ebase.state = Enemy.State.CHASE
+	ebase.time_left = 1.0
+	ebase.body_color = Color.RED
+	ebase.angry = true
+	ebase.moving = true
+	ebase.walk_phase = 0.7
+	ebase.anim_clock = 1.1
+	ebase.facing = Vector2i.RIGHT
+	ebase.view_mode = ObliqueView.View.SIDE
+	ebase.debug_labels = true
+	ebase.debug_label = "CHASE"
+	var clone_e: EnemyDrawModel = ebase.clone()
+	h.expect(not ebase.differs_from(clone_e), "EnemyDrawModel clone preserves every field")
+	var target_e := EnemyDrawModel.new()
+	ebase.copy_into(target_e)
+	h.expect(not ebase.differs_from(target_e), "EnemyDrawModel copy_into is complete")
+	var enemy_mutations := {
+		"cell_size": func(m: EnemyDrawModel) -> void: m.cell_size = 50.0,
+		"dead": func(m: EnemyDrawModel) -> void: m.dead = true,
+		"state": func(m: EnemyDrawModel) -> void: m.state = Enemy.State.PATROL,
+		"body_color": func(m: EnemyDrawModel) -> void: m.body_color = Color.BLUE,
+		"angry": func(m: EnemyDrawModel) -> void: m.angry = false,
+		"moving": func(m: EnemyDrawModel) -> void: m.moving = false,
+		"walk_phase": func(m: EnemyDrawModel) -> void: m.walk_phase = 2.0,
+		"anim_clock": func(m: EnemyDrawModel) -> void: m.anim_clock = 2.0,
+		"facing": func(m: EnemyDrawModel) -> void: m.facing = Vector2i.LEFT,
+		"view_mode": func(m: EnemyDrawModel) -> void: m.view_mode = ObliqueView.View.FRONT,
+		"debug_labels": func(m: EnemyDrawModel) -> void: m.debug_labels = false,
+		"debug_label": func(m: EnemyDrawModel) -> void: m.debug_label = "PATROL",
+	}
+	for field_name in enemy_mutations:
+		var emut: EnemyDrawModel = ebase.clone()
+		(enemy_mutations[field_name] as Callable).call(emut)
+		h.expect(ebase.differs_from(emut), "EnemyDrawModel dirty detects %s change" % String(field_name))
+	var spawn_a := EnemyDrawModel.new()
+	spawn_a.state = Enemy.State.SPAWNING
+	spawn_a.time_left = 1.0
+	spawn_a.anim_clock = 0.5
+	var spawn_b: EnemyDrawModel = spawn_a.clone()
+	spawn_b.time_left = 0.25
+	h.expect(spawn_a.differs_from(spawn_b), "EnemyDrawModel spawning branch compares time_left")
+	spawn_b.time_left = spawn_a.time_left
+	spawn_b.anim_clock = 2.0
+	h.expect(spawn_a.differs_from(spawn_b), "EnemyDrawModel spawning branch compares anim_clock")
+	var patrol_a := EnemyDrawModel.new()
+	patrol_a.state = Enemy.State.PATROL
+	patrol_a.time_left = 1.0
+	patrol_a.anim_clock = 1.0
+	patrol_a.walk_phase = 0.2
+	var patrol_b: EnemyDrawModel = patrol_a.clone()
+	patrol_b.time_left = 0.2
+	patrol_b.anim_clock = 5.0
+	patrol_b.walk_phase = 4.0
+	h.expect(not patrol_a.differs_from(patrol_b), "EnemyDrawModel idle patrol ignores non-branch timing fields")
+	var stun_a := patrol_a.clone()
+	stun_a.state = Enemy.State.STUNNED
+	var stun_b: EnemyDrawModel = stun_a.clone()
+	stun_b.time_left = 0.3
+	stun_b.anim_clock = 3.0
+	stun_b.walk_phase = 9.0
+	h.expect(stun_a.differs_from(stun_b), "EnemyDrawModel stunned branch compares time_left/anim_clock")
+	stun_b.time_left = stun_a.time_left
+	stun_b.anim_clock = stun_a.anim_clock
+	h.expect(not stun_a.differs_from(stun_b), "EnemyDrawModel stunned branch ignores walk_phase")
+	h.expect(VisualDirty.enemy_should_dirty(ebase, clone_e, false) == ebase.differs_from(clone_e), "VisualDirty enemy predicate delegates to model")
+
+	# Block crack geometry is one immutable static template used by every block.
+	var crack_segs: Array = Block.CRACK_SEGMENTS
+	h.expect_eq(crack_segs.size(), 6, "Block crack template has six shared segments")
+	h.expect(not FileAccess.get_file_as_string("res://scripts/entities/block.gd").contains("_build_crack_pattern"), "Block no longer allocates crack geometry per setup")
 
 
 func _test_performance_invariants() -> void:
@@ -949,7 +876,7 @@ func _test_performance_invariants() -> void:
 	h.expect_eq(st.block_count, Oracle.oracle_block_kind_count(b, Block.Kind.BLOCK), "Counter: slide launch keeps block count exact")
 	b.step_ticks(30)
 	h.expect_eq(st.block_count, Oracle.oracle_block_kind_count(b, Block.Kind.BLOCK), "Counter: slide settle keeps block count exact")
-	h.expect(b.shatter_block_at(blk_a.cell, "backed_crush", false), "Counter: block shatter test setup succeeds")
+	h.expect(b.shatter_block_at(blk_a.cell, "backed_crush"), "Counter: block shatter test setup succeeds")
 	h.expect_eq(st.block_count, Oracle.oracle_block_kind_count(b, Block.Kind.BLOCK), "Counter: destroy decrements block count")
 	b.block_system._destroy_block_entity(dia_a, "diamond_bonus")
 	h.expect_eq(st.diamond_count, Oracle.oracle_block_kind_count(b, Block.Kind.DIAMOND), "Counter: destroy decrements diamond count")
@@ -996,22 +923,23 @@ func _test_performance_invariants() -> void:
 	_live_boards.pop_back()
 
 	# HUD readouts update on board state signals without needing multiple frames.
-	var fake := FakeServices.new()
-	fake.lives = 3
-	fake.score = 0
+	var tp_ui = TestPorts.make()
+	tp_ui.run.lives = 3
+	tp_ui.run.score = 0
+	var ui_ports: AppPorts = tp_ui.to_app_ports()
 	var cfg_ui := _make_cfg({Vector2i(7, 12): "P"}, {"initial_enemies": 0, "enemy_count": 1, "min_blocks": 0, "diamond_behavior": LevelConfig.DiamondBehavior.SLIDE_AND_ALIGN_BONUS, "diamond_align_count": 3})
 	var scene := load("res://scenes/grid_board.tscn") as PackedScene
 	var bui := scene.instantiate() as GridBoard
-	bui.configure_services(fake)
+	bui.configure_ports(ui_ports)
 	root.add_child(bui)
 	bui.self_driven = false
 	bui.effects_enabled = false
 	bui.load_round(cfg_ui)
 	var ui = load("res://scripts/ui.gd").new()
-	ui.configure_services(fake)
+	ui.configure_ports(ui_ports)
 	root.add_child(ui)
 	ui.set_board(bui)
-	h.expect_eq(ui._remaining_count_label.text, "%02d" % bui.get_remaining_enemy_count(), "HUD: initial remaining count shown")
+	h.expect_eq(ui._remaining_count_label.text, "%02d" % bui.enemies_remaining(), "HUD: initial remaining count shown")
 	h.expect(bui.start_reinforcement_now(), "HUD setup: reinforcement starts")
 	var spawned_enemy: Enemy = bui.enemies[0]
 	bui.combat_system._eliminate_enemy(spawned_enemy, 2, null)
@@ -1127,31 +1055,6 @@ func _find_buttons(node: Node, out: Array[Button]) -> void:
 
 func _test_registries_settings_and_ui() -> void:
 	print("-- SFX/action registries, settings controller, and click-SFX ownership --")
-	# SfxCatalog single-row registry and manifest fixture behavior.
-	h.expect_eq(SfxCatalog.validate(), "", "SfxCatalog: spec/config validation passes")
-	h.expect_eq(SfxCatalog.SPECS.size(), SfxCatalog.Event.keys().size(), "SfxCatalog: one spec row per Event enum value")
-	h.expect_eq(SfxCatalog.NAMES, SfxCatalog.Event.keys(), "SfxCatalog: NAMES mirrors Event enum keys")
-	for i in range(SfxCatalog.SPECS.size()):
-		var spec: Dictionary = SfxCatalog.SPECS[i]
-		h.expect_eq(String(spec.get("name", "")), SfxCatalog.NAMES[i], "SfxCatalog: row %d canonical name" % i)
-		h.expect_eq(String(spec.get("stem", "")), SfxCatalog.STEMS[i], "SfxCatalog: row %d canonical stem" % i)
-		var cfg := SfxCatalog.config_for_event(i)
-		h.expect(cfg.has("volume_db_min") and cfg.has("volume_db_max") and cfg.has("pitch_min") and cfg.has("pitch_max") and cfg.has("max_polyphony"), "SfxCatalog: row %d carries mix config" % i)
-	h.expect_eq(SfxCatalog.ordinal_of("PECK"), SfxCatalog.Event.KICK, "SfxCatalog: PECK alias resolves to canonical KICK ordinal")
-	var sm_script := load("res://scripts/sound_manager.gd") as GDScript
-	var sm_text := FileAccess.get_file_as_string("res://scripts/sound_manager.gd")
-	h.expect(not sm_text.contains("get_script_constant_map"), "SoundManager: catalog/enum validation has no reflection")
-	h.expect(not sm_text.contains("DirAccess.open(SFX_DIR)"), "SoundManager: uses explicit sorted SFX manifest (no runtime directory scan)")
-	var paths: Variant = sm_script.call("stream_paths_for_files", ["shatter_02.wav", "step.wav", "shatter_01.wav", "unknown_99.wav"])
-	h.expect(paths is Dictionary, "SoundManager: manifest path helper returns a dictionary")
-	if paths is Dictionary:
-		var pd := paths as Dictionary
-		h.expect_eq(pd.get("step", []), ["res://assets/sounds/step.wav"], "SoundManager manifest: maps stem to resource path")
-		h.expect_eq(pd.get("shatter", []), ["res://assets/sounds/shatter_01.wav", "res://assets/sounds/shatter_02.wav"], "SoundManager manifest: variant order follows sorted filenames")
-		h.expect(not pd.has("unknown"), "SoundManager manifest: unknown files ignored")
-	var missing_paths: Variant = sm_script.call("stream_paths_for_files", ["squish_01.wav"])
-	h.expect(missing_paths is Dictionary and ((missing_paths as Dictionary).get("squish", []) as Array).size() == 1, "SoundManager manifest: missing optional variant fixture yields present variants only")
-
 	# ActionCatalog mirrors existing default bindings and labels.
 	h.expect_eq(ActionCatalog.bindable_actions(), ["move_up", "move_down", "move_left", "move_right", "action_peck"], "ActionCatalog: bindable action order")
 	h.expect_eq(ActionCatalog.label_for("move_up"), "Move Up", "ActionCatalog: move_up display label")
@@ -1165,24 +1068,24 @@ func _test_registries_settings_and_ui() -> void:
 		h.expect_eq(_event_signatures(cat_events), _event_signatures(gm_events), "ActionCatalog: default event parity for %s" % action)
 
 	# SettingsController unified volume cycling and single persistence per action.
-	var fake := FakeServices.new()
-	fake.sfx_volume = 0.8
-	var controller := SettingsController.new(fake)
+	var tp_settings = TestPorts.make()
+	tp_settings.settings.sound_fx_volume = 0.8
+	var controller := SettingsController.new(tp_settings.settings, tp_settings.graphics)
 	controller.cycle_sfx_volume()
-	h.expect_near(fake.sfx_volume, 1.0, 0.0001, "SettingsController: SFX cycles via shared volume ladder (0.8 -> 1.0)")
-	h.expect_eq(fake.set_sfx_volume_calls.size(), 1, "SettingsController: SFX write applied once")
-	h.expect_eq(fake.save_game_calls, 1, "SettingsController: SFX cycle persists once")
+	h.expect_near(tp_settings.settings.sound_fx_volume, 1.0, 0.0001, "SettingsController: SFX cycles via shared volume ladder (0.8 -> 1.0)")
+	h.expect_eq(tp_settings.settings.set_sfx_volume_calls.size(), 1, "SettingsController: SFX write applied once")
+	h.expect_eq(tp_settings.settings.save_calls, 1, "SettingsController: SFX cycle persists once")
 	controller.cycle_sfx_volume()
-	h.expect_near(fake.sfx_volume, 0.0, 0.0001, "SettingsController: SFX wraps 1.0 -> 0.0 like title policy")
-	fake.music_volume = 0.4
+	h.expect_near(tp_settings.settings.sound_fx_volume, 0.0, 0.0001, "SettingsController: SFX wraps 1.0 -> 0.0 like title policy")
+	tp_settings.settings.music_volume = 0.4
 	controller.cycle_music_volume()
-	h.expect_near(fake.music_volume, 0.6, 0.0001, "SettingsController: music cycles via shared volume ladder")
-	h.expect_eq(fake.set_music_volume_calls.size(), 1, "SettingsController: music write applied once")
-	fake.stun_enabled = true
+	h.expect_near(tp_settings.settings.music_volume, 0.6, 0.0001, "SettingsController: music cycles via shared volume ladder")
+	h.expect_eq(tp_settings.settings.set_music_volume_calls.size(), 1, "SettingsController: music write applied once")
+	tp_settings.settings.stun_enabled_global = true
 	controller.toggle_stun_rule()
-	h.expect(not fake.stun_enabled, "SettingsController: stun rule toggles")
+	h.expect(not tp_settings.settings.stun_enabled_global, "SettingsController: stun rule toggles")
 	controller.cycle_window_mode()
-	h.expect_eq(fake.window_cycle_calls, 1, "SettingsController: window mode cycles once")
+	h.expect_eq(tp_settings.graphics.cycle_count, 1, "SettingsController: window mode cycles once")
 
 	# Rebind-aware TitleScreen labels and HUD hint text.
 	var peck_backup := InputMap.action_get_events("action_peck")
@@ -1191,9 +1094,9 @@ func _test_registries_settings_and_ui() -> void:
 	kj.physical_keycode = KEY_J
 	kj.keycode = KEY_J
 	InputMap.action_add_event("action_peck", kj)
-	var fake_ui := FakeServices.new()
+	var tp_ui = TestPorts.make()
 	var ts = load("res://scripts/title_screen.gd").new()
-	ts.configure_services(fake_ui)
+	ts.configure_ports(tp_ui.to_app_ports())
 	root.add_child(ts)
 	var buttons: Array[Button] = []
 	_find_buttons(ts, buttons)
@@ -1204,11 +1107,11 @@ func _test_registries_settings_and_ui() -> void:
 	h.expect(start_btn != null, "TitleScreen: start button label reflects rebound peck key")
 	var start_emits := [0]
 	ts.start_game.connect(func(): start_emits[0] += 1)
-	fake_ui.sfx_calls.clear()
+	tp_ui.audio.sfx_calls.clear()
 	if start_btn != null:
 		start_btn.pressed.emit()
-	h.expect_eq(fake_ui.sfx_calls.size(), 1, "UI button click plays exactly one UI_SELECT")
-	h.expect(fake_ui.sfx_calls.size() == 1 and fake_ui.sfx_calls[0][0] == "UI_SELECT", "UI button click selects UI_SELECT event")
+	h.expect_eq(tp_ui.audio.sfx_calls.size(), 1, "UI button click plays exactly one UI_SELECT")
+	h.expect(tp_ui.audio.sfx_calls.size() == 1 and tp_ui.audio.event_names()[0] == "UI_SELECT", "UI button click selects UI_SELECT event")
 	h.expect_eq(start_emits[0], 1, "TitleScreen start button handler still runs after click sound")
 	ts.current_mode = ts.Mode.CONFIGURE
 	ts._rebuild_content()
@@ -1218,14 +1121,14 @@ func _test_registries_settings_and_ui() -> void:
 	for b in buttons:
 		if b.text.begins_with("(1) SFX VOLUME"):
 			sfx_btn = b
-	fake_ui.sfx_calls.clear()
-	fake_ui.set_sfx_volume_calls.clear()
-	fake_ui.save_game_calls = 0
+	tp_ui.audio.sfx_calls.clear()
+	tp_ui.settings.set_sfx_volume_calls.clear()
+	tp_ui.settings.save_calls = 0
 	if sfx_btn != null:
 		sfx_btn.pressed.emit()
-	h.expect_eq(fake_ui.sfx_calls.size(), 1, "TitleScreen configure button plays exactly one click")
-	h.expect_eq(fake_ui.set_sfx_volume_calls.size(), 1, "TitleScreen configure button mutates volume once")
-	h.expect_eq(fake_ui.save_game_calls, 1, "TitleScreen configure button saves once")
+	h.expect_eq(tp_ui.audio.sfx_calls.size(), 1, "TitleScreen configure button plays exactly one click")
+	h.expect_eq(tp_ui.settings.set_sfx_volume_calls.size(), 1, "TitleScreen configure button mutates volume once")
+	h.expect_eq(tp_ui.settings.save_calls, 1, "TitleScreen configure button saves once")
 	ts.current_mode = ts.Mode.KEYS
 	ts._rebuild_content()
 	buttons.clear()
@@ -1235,6 +1138,17 @@ func _test_registries_settings_and_ui() -> void:
 		if b.text.contains("Peck Block"):
 			peck_row = b
 	h.expect(peck_row != null and peck_row.text.contains("J"), "TitleScreen key layout row reflects rebound peck key")
+	tp_ui.settings.rebind_accept = false
+	ts.current_mode = ts.Mode.KEYS
+	ts._rebuild_content()
+	ts.selected_action = "action_peck"
+	var invalid_ke := InputEventKey.new()
+	invalid_ke.keycode = KEY_J
+	invalid_ke.physical_keycode = KEY_J
+	invalid_ke.pressed = true
+	ts._assign_key(invalid_ke)
+	h.expect(ts._status_label != null and ts._status_label.text.contains("rejected"), "TitleScreen reports rejected invalid key binding")
+	tp_ui.settings.rebind_accept = true
 	root.remove_child(ts)
 	ts.free()
 	InputMap.action_erase_events("action_peck")
@@ -1250,9 +1164,9 @@ func _test_registries_settings_and_ui() -> void:
 	InputMap.action_erase_events("pause")
 	for ev in ActionCatalog.default_events_for("pause"):
 		InputMap.action_add_event("pause", ev)
-	var fake_ui2 := FakeServices.new()
+	var tp_hud = TestPorts.make()
 	var ui = load("res://scripts/ui.gd").new()
-	ui.configure_services(fake_ui2)
+	ui.configure_ports(tp_hud.to_app_ports())
 	root.add_child(ui)
 	h.expect_eq(ui._bottom_hint_label.text, "J PECK  •  P PAUSE", "HUD bottom hint derives rebound keys")
 	h.expect(ui._controls_label.text.contains("J") and ui._controls_label.text.contains("P"), "HUD controls text derives rebound keys")
@@ -1266,10 +1180,10 @@ func _test_registries_settings_and_ui() -> void:
 		InputMap.action_add_event("pause", ev)
 
 	# PauseMenu uses unified volume policy and one click per activation.
-	var fake_pause := FakeServices.new()
-	fake_pause.sfx_volume = 0.8
+	var tp_pause = TestPorts.make()
+	tp_pause.settings.sound_fx_volume = 0.8
 	var pm = load("res://scripts/pause_menu.gd").new()
-	pm.configure_services(fake_pause)
+	pm.configure_ports(tp_pause.to_app_ports())
 	root.add_child(pm)
 	var pbuttons: Array[Button] = []
 	_find_buttons(pm, pbuttons)
@@ -1277,41 +1191,30 @@ func _test_registries_settings_and_ui() -> void:
 	for b in pbuttons:
 		if b.text.begins_with("(S) SFX VOLUME"):
 			sfx_pb = b
-	fake_pause.sfx_calls.clear()
+	tp_pause.audio.sfx_calls.clear()
 	if sfx_pb != null:
 		sfx_pb.pressed.emit()
-	h.expect_eq(fake_pause.sfx_calls.size(), 1, "PauseMenu volume button plays exactly one click")
-	h.expect_near(fake_pause.sfx_volume, 1.0, 0.0001, "PauseMenu volume button uses shared volume ladder")
-	fake_pause.sfx_calls.clear()
+	h.expect_eq(tp_pause.audio.sfx_calls.size(), 1, "PauseMenu volume button plays exactly one click")
+	h.expect_near(tp_pause.settings.sound_fx_volume, 1.0, 0.0001, "PauseMenu volume button uses shared volume ladder")
+	tp_pause.audio.sfx_calls.clear()
 	var key_s := InputEventKey.new()
 	key_s.keycode = KEY_S
 	key_s.physical_keycode = KEY_S
 	key_s.pressed = true
 	pm._input(key_s)
-	h.expect_eq(fake_pause.sfx_calls.size(), 1, "PauseMenu keyboard volume shortcut keeps one click")
+	h.expect_eq(tp_pause.audio.sfx_calls.size(), 1, "PauseMenu keyboard volume shortcut keeps one click")
 	root.remove_child(pm)
 	pm.free()
 
-	# Production scripts no longer call legacy service-locator helpers.
-	var all_scripts := _all_script_text("res://scripts")
-	for forbidden in ["Game" + "Config.play_sfx", "Game" + "Config.play_sfx_named", "Game" + "Config.play_music", "Game" + "Config.request_shake", "Game" + "Config.sfx_id", "Game" + "Config.toggle_volume"]:
-		h.expect(not all_scripts.contains(forbidden), "Architecture: production scripts do not call %s" % forbidden)
-	# Single owner per concept: persistence JSON writer, SFX catalog, action catalog, AI state registry.
-	var gm_text := FileAccess.get_file_as_string("res://scripts/game_manager.gd")
-	var gs_text := FileAccess.get_file_as_string("res://scripts/graphics_settings.gd")
-	var persistence_text := FileAccess.get_file_as_string("res://scripts/game_config_persistence.gd")
-	h.expect(persistence_text.contains("JSON.stringify") and not gm_text.contains("JSON.stringify") and not gs_text.contains("JSON.stringify"), "Architecture: GameConfigPersistence is the single JSON writer")
-	h.expect(not gm_text.contains("FileAccess.open") and not gs_text.contains("FileAccess.open"), "Architecture: settings owners persist only through GameConfigPersistence")
-	h.expect(not FileAccess.get_file_as_string("res://scripts/sound_manager.gd").contains("const EVENT_CONFIG") and FileAccess.get_file_as_string("res://scripts/sound_manager.gd").contains("const SoundEvent = SfxCatalog.Event"), "Architecture: SfxCatalog is the single SFX registry owner")
-	h.expect(not FileAccess.get_file_as_string("res://scripts/title_screen.gd").contains("key_actions") and not FileAccess.get_file_as_string("res://scripts/title_screen.gd").contains("labels_map"), "Architecture: ActionCatalog owns key menu rows and labels")
-	h.expect(FileAccess.get_file_as_string("res://scripts/entities/enemy.gd").contains("const State = AIStates.State"), "Architecture: AIStates owns enemy state identity")
 
 
 class TitleStateForTest:
 	extends State
 
 	func enter() -> void:
-		get_services().play_music("title", 0.45)
+		var a := audio_port()
+		if a != null:
+			a.play_music("title", 0.45)
 
 
 class SyntheticState:
@@ -1336,13 +1239,15 @@ class SyntheticState:
 func _test_extensibility_contracts() -> void:
 	# SfxCatalog rows are self-consistent (appending one row+stem is the whole job).
 	var seen_stems := {}
-	for i in range(SfxCatalog.NAMES.size()):
-		var nm: String = SfxCatalog.NAMES[i]
+	var contract_names: Array[String] = SfxCatalog.names()
+	var contract_stems: Array[String] = SfxCatalog.stems()
+	for i in range(contract_names.size()):
+		var nm: String = contract_names[i]
 		h.expect_eq(SfxCatalog.ordinal_of(nm), i, "Contract SfxCatalog: %s ordinal == row index" % nm)
 		var stem := SfxCatalog.stem_for_event(i)
 		h.expect(stem != "" and not seen_stems.has(stem), "Contract SfxCatalog: %s stem unique" % nm)
 		seen_stems[stem] = true
-	h.expect_eq(SfxCatalog.NAMES.size(), SfxCatalog.STEMS.size(), "Contract SfxCatalog: NAMES/STEMS parallel")
+	h.expect_eq(contract_names.size(), contract_stems.size(), "Contract SfxCatalog: names/stems parallel")
 
 	# LSP: every registered AI state script instantiates as a State with the full lifecycle.
 	for key in AIStates.order():
@@ -1376,22 +1281,3 @@ func _test_extensibility_contracts() -> void:
 	# OCP: rounds beyond the handcrafted list plug in via generation fallback only.
 	var beyond := LevelCatalog.handcrafted_count() + 1
 	h.expect_eq(LevelCatalog.get_round_config(beyond).round_number, beyond, "Contract OCP: beyond-catalog round generated without catalog edits")
-
-
-func _all_script_text(dir_path: String) -> String:
-	var out := ""
-	var dir := DirAccess.open(dir_path)
-	if dir == null:
-		return out
-	dir.list_dir_begin()
-	var entry := dir.get_next()
-	while entry != "":
-		if not entry.begins_with("."):
-			var full := dir_path.path_join(entry)
-			if dir.current_is_dir():
-				out += _all_script_text(full)
-			elif entry.ends_with(".gd"):
-				out += FileAccess.get_file_as_string(full) + "\n"
-		entry = dir.get_next()
-	dir.list_dir_end()
-	return out

@@ -1,8 +1,8 @@
 extends RefCounted
 
 ## Candidate flat-array BFS over MatchState masks. Verified against the
-## simulation oracle in calibration; production GridNavigation adopts the
-## same algorithm in the following milestone (single implementation then).
+## simulation oracle in calibration; production GridNavigation uses the same
+## algorithm on this shared DistanceField representation.
 
 
 static func compute(state: MatchState, start: Vector2i, pass_hatch: bool, nav_version: int) -> DistanceField:

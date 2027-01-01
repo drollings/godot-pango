@@ -1,5 +1,5 @@
 {
-  "checker_sha256": "e64fbd05319f988cf0f03f1efdc5313a8a22166fd071c2e97cb4d9269aae2a52",
+  "checker_sha256": "14bb93fab269308a649d9079e883899f7762b20f6e13e68f5496517a037621da",
   "checks": {
     "architecture_autoloads": {
       "axis": "task_correctness",
@@ -196,6 +196,20 @@
       "recall": 1.0,
       "tn": 2,
       "tp": 1
+    },
+    "legacy_symbols_boundary": {
+      "axis": "TC-EXACT-CONTRACT",
+      "blocking": true,
+      "calibrated_blocking_ok": true,
+      "controls_clean": true,
+      "false_positive_rate": 0.0,
+      "fn": 0,
+      "fp": 0,
+      "known_bad_detected": true,
+      "precision": 1.0,
+      "recall": 1.0,
+      "tn": 3,
+      "tp": 3
     }
   },
   "control_cases": [
@@ -324,6 +338,27 @@
       "expected_fire": false,
       "fired": false,
       "name": "control_fixture:valid_layout"
+    },
+    {
+      "check": "legacy_symbols_boundary",
+      "expected_fire": false,
+      "fired": false,
+      "fixture": "tools/quality_fixtures/control/legacy_comment.gd.txt",
+      "name": "control_legacy_comment"
+    },
+    {
+      "check": "legacy_symbols_boundary",
+      "expected_fire": false,
+      "fired": false,
+      "fixture": "tools/quality_fixtures/control/legacy_string.gd.txt",
+      "name": "control_legacy_string"
+    },
+    {
+      "check": "legacy_symbols_boundary",
+      "expected_fire": false,
+      "fired": false,
+      "fixture": "tools/quality_fixtures/control/legacy_tool_test.gd.txt",
+      "name": "control_legacy_tool_test"
     },
     {
       "check": "file_length",
@@ -966,9 +1001,9 @@
     }
   ],
   "corpus": {
-    "controls": 92,
+    "controls": 95,
     "controls_all_clean": true,
-    "known_bad": 116,
+    "known_bad": 119,
     "known_bad_all_detected": true
   },
   "gameplay_calibration": {
@@ -1178,6 +1213,27 @@
       "fired": true,
       "fixture": "tools/quality_fixtures/known_bad/broken_boot.log.txt",
       "name": "known_bad:broken_boot_log"
+    },
+    {
+      "check": "legacy_symbols_boundary",
+      "expected_fire": true,
+      "fired": true,
+      "fixture": "tools/quality_fixtures/known_bad/legacy_game_services.gd.txt",
+      "name": "known_bad:legacy_game_services"
+    },
+    {
+      "check": "legacy_symbols_boundary",
+      "expected_fire": true,
+      "fired": true,
+      "fixture": "tools/quality_fixtures/known_bad/legacy_configure_services.gd.txt",
+      "name": "known_bad:legacy_configure_services"
+    },
+    {
+      "check": "legacy_symbols_boundary",
+      "expected_fire": true,
+      "fired": true,
+      "fixture": "tools/quality_fixtures/known_bad/legacy_alias.gd.txt",
+      "name": "known_bad:legacy_alias"
     },
     {
       "check": "architecture_uid_sidecars",
@@ -2125,15 +2181,15 @@
   ],
   "performance": {
     "advisory_reason": "Wall-clock measurements vary with host load; kept advisory/report-only after calibration.",
-    "baseline_max_us_per_tick": 584.1,
-    "baseline_median_us_per_tick": 272.7,
-    "baseline_p95_us_per_tick": 584.1,
+    "baseline_max_us_per_tick": 199.2,
+    "baseline_median_us_per_tick": 168.1,
+    "baseline_p95_us_per_tick": 199.2,
     "baseline_runs_us_per_tick": [
-      272.7,
-      584.1,
-      261.9,
-      270.6,
-      320.1
+      149.5,
+      147.9,
+      168.1,
+      185.6,
+      199.2
     ],
     "blocking": false,
     "calibrated_ok": true,
@@ -2156,8 +2212,8 @@
           "resolution_scans": 0,
           "ticks": 120,
           "timing_samples": 120,
-          "total_us": 6922,
-          "us_per_tick": 57.7
+          "total_us": 10652,
+          "us_per_tick": 88.8
         },
         "noop_idle": {
           "active_blocks": 0,
@@ -2169,8 +2225,8 @@
           "resolution_scans": 0,
           "ticks": 30,
           "timing_samples": 30,
-          "total_us": 1129,
-          "us_per_tick": 37.6
+          "total_us": 649,
+          "us_per_tick": 21.6
         },
         "round14_crowded": {
           "active_blocks": 0,
@@ -2182,8 +2238,8 @@
           "resolution_scans": 0,
           "ticks": 600,
           "timing_samples": 600,
-          "total_us": 237056,
-          "us_per_tick": 395.1
+          "total_us": 218568,
+          "us_per_tick": 364.3
         },
         "round1_effects": {
           "active_blocks": 0,
@@ -2195,8 +2251,8 @@
           "resolution_scans": 0,
           "ticks": 600,
           "timing_samples": 600,
-          "total_us": 152256,
-          "us_per_tick": 253.8
+          "total_us": 130284,
+          "us_per_tick": 217.1
         },
         "round1_idle": {
           "active_blocks": 0,
@@ -2208,8 +2264,8 @@
           "resolution_scans": 0,
           "ticks": 600,
           "timing_samples": 600,
-          "total_us": 173791,
-          "us_per_tick": 289.7
+          "total_us": 137059,
+          "us_per_tick": 228.4
         },
         "round6_angry": {
           "active_blocks": 0,
@@ -2221,22 +2277,22 @@
           "resolution_scans": 0,
           "ticks": 600,
           "timing_samples": 600,
-          "total_us": 169904,
-          "us_per_tick": 283.2
+          "total_us": 131829,
+          "us_per_tick": 219.7
         }
       }
     },
     "errors": [],
     "regression_detection_rate": 1.0,
     "regression_fixture_runs_us_per_tick": [
-      1511.8,
-      1528.3,
-      1436.9
+      1940.4,
+      1896.3,
+      1808.4
     ],
-    "threshold_us_per_tick": 1168.2
+    "threshold_us_per_tick": 398.4
   },
   "policy_calibrated": true,
-  "policy_rules_sha256": "82002fa1e972894332573d5a94a8ddfd76537e36837b24a2c5ce5aa591e1c009",
+  "policy_rules_sha256": "64728ee63a20656001a8c60229cd2405441edd2ffd60e079fa4170c5ed5b3b81",
   "rules": {
     "baseline_profile_runs": 5,
     "clone_allow_symbols": {},
@@ -2269,20 +2325,20 @@
         "_init_game_fsm"
       ],
       "game_overlay.gd": [
-        "_get_services"
+        "_ensure_ports"
       ],
       "grid_board.gd": [
         "_ready"
       ],
+      "main.gd": [
+        "_ready"
+      ],
       "settings_controller.gd": [
         "_resolve_settings",
-        "_get_services"
+        "_resolve_graphics"
       ],
       "ui.gd": [
-        "_get_services"
-      ],
-      "ui_kit.gd": [
-        "make_button_with_audio"
+        "_ensure_ports"
       ]
     },
     "function_length_threshold": 100,
@@ -2415,7 +2471,7 @@
     },
     "policy_enabled": true,
     "production_pc_findings": 0,
-    "rules_sha256": "82002fa1e972894332573d5a94a8ddfd76537e36837b24a2c5ce5aa591e1c009"
+    "rules_sha256": "64728ee63a20656001a8c60229cd2405441edd2ffd60e079fa4170c5ed5b3b81"
   },
   "warning_policy": {
     "blind_spots": {

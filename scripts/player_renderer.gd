@@ -95,7 +95,7 @@ func _draw_side(r: float, lean: float = 0.0) -> void:
 	GameDrawing.draw_ellipse(canvas, Vector2(-r * 0.38 + lean * 0.45, r * 0.3), Vector2(r * 0.42, r * 0.46), GamePalette.COLOR_PANGO_DARK)
 
 	# Flipper on side (swings with walk, thrusts forward on push).
-	var f_ext := push_lunge_val() * 1.4
+	var f_ext := GameTuning.push_lunge_value(model.push_anim_timer) * 1.4
 	if model.has_push_block:
 		f_ext += 5.0
 	var flipper_c: Vector2 = Vector2(-r * 0.05 + f_ext + lean * 0.7, r * 0.22 + (sin(model.walk_phase) * 1.8 if model.moving else 0.0))
@@ -111,7 +111,7 @@ func _draw_side(r: float, lean: float = 0.0) -> void:
 	canvas.draw_circle(pupil_c + Vector2(-pupil_r * 0.35, -pupil_r * 0.4), maxf(1.6, pupil_r * 0.32), Color.WHITE)
 
 	# Warm yellow beak pointing forward (+X), opens on shove.
-	var open_amt := push_lunge_val() * 1.4
+	var open_amt := GameTuning.push_lunge_value(model.push_anim_timer) * 1.4
 	var b_base_x := r * 0.86 + lean  # shifted with the leaning head; beak length unchanged
 	var tip_x: float = r * (1.44 if model.push_anim_timer <= 0.0 else 1.52) + lean
 	var top_pt := Vector2(b_base_x, -r * 0.10 - open_amt)
@@ -120,11 +120,6 @@ func _draw_side(r: float, lean: float = 0.0) -> void:
 	canvas.draw_colored_polygon(beak, GamePalette.COLOR_PANGO_BEAK)
 	canvas.draw_polyline(PackedVector2Array([top_pt, Vector2(tip_x, r * 0.05), bot_pt]), GamePalette.COLOR_PLAYER_LINE, 1.8, true)
 
-
-func push_lunge_val() -> float:
-	if model == null:
-		return 0.0
-	return GameTuning.push_lunge_value(model.push_anim_timer)
 
 
 func _draw_front(r: float, _push_lunge: float = 0.0, lean: float = 0.0) -> void:
@@ -136,7 +131,7 @@ func _draw_front(r: float, _push_lunge: float = 0.0, lean: float = 0.0) -> void:
 
 	# Flippers on left & right sides.
 	var flap: float = sin(model.walk_phase) * 0.15 if model.moving else 0.0
-	var push_out := push_lunge_val() * 3.5
+	var push_out := GameTuning.push_lunge_value(model.push_anim_timer) * 3.5
 	GameDrawing.draw_ellipse(canvas, Vector2(-r * 0.96 - push_out * 0.3, r * 0.10 + lean * 0.5), Vector2(r * 0.22, r * 0.46), GamePalette.COLOR_PANGO_DARK, GamePalette.COLOR_PANGO_OUTLINE, 1.8, -0.35 - flap, 16)
 	GameDrawing.draw_ellipse(canvas, Vector2(r * 0.96 + push_out * 0.3, r * 0.10 + lean * 0.5), Vector2(r * 0.22, r * 0.46), GamePalette.COLOR_PANGO_DARK, GamePalette.COLOR_PANGO_OUTLINE, 1.8, 0.35 + flap, 16)
 
@@ -157,7 +152,7 @@ func _draw_front(r: float, _push_lunge: float = 0.0, lean: float = 0.0) -> void:
 		canvas.draw_circle(pupil_c + Vector2(-pupil_r * 0.35, -pupil_r * 0.4), maxf(1.5, pupil_r * 0.32), Color.WHITE)
 
 	# Beak pointing down toward camera (opens on push).
-	var open_y := push_lunge_val() * 2.5
+	var open_y := GameTuning.push_lunge_value(model.push_anim_timer) * 2.5
 	var beak := PackedVector2Array(
 		[
 			Vector2(-r * 0.30, r * 0.04 - open_y * 0.4 + lean),

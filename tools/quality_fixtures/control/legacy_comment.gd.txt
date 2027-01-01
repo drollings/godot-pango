@@ -1,0 +1,5 @@
+extends RefCounted
+
+# Legacy names in comments are allowed: GameServices, configure_services, shove_block_at.
+func clean() -> void:
+	pass

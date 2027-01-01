@@ -415,7 +415,7 @@ def from_tree_hits(rel: str, text: str, rules: dict | None = None) -> list[str]:
     clean = check_boundaries.strip_comments_and_strings(text)
     hits: list[str] = []
     for lineno, line in enumerate(clean.splitlines(), 1):
-        if "GameServices.from_tree()" not in line:
+        if "AppPorts.for_tree()" not in line:
             continue
         owner = ""
         for fn in funcs:
@@ -514,6 +514,7 @@ def analyze_production_tree(rules: dict | None = None) -> dict:
     funcs_all: list[dict] = []
     from_tree_all: list[str] = []
     game_config_all: list[str] = []
+    legacy_hits: list[str] = []
     for rel, text in entries:
         lines = len(text.splitlines())
         if lines > int(rules["file_length"]):
@@ -535,6 +536,8 @@ def analyze_production_tree(rules: dict | None = None) -> dict:
         from_tree_all.extend(from_tree_hits(rel, text, rules))
         game_config_all.extend(game_config_hits(rel, text))
         ref_hits.extend(missing_reference_hits(rel, text))
+        for hit_rel, hit_line, _hit_text, symbol in check_boundaries.legacy_symbol_hits("scripts/" + rel, text):
+            legacy_hits.append(f"{hit_rel}:{hit_line}:{symbol}")
     for path in missing_uid_paths(sorted(list(SCRIPTS.rglob("*.gd")) + list(TOOLS.rglob("*.gd")))):
         uid_missing.append(path.relative_to(ROOT).as_posix())
     duplication = duplication_blocks(entries, rules)
@@ -542,8 +545,11 @@ def analyze_production_tree(rules: dict | None = None) -> dict:
     # Config schema sanity and golden layout corpus checks.
     config_findings: list[str] = []
     persistence_text = (SCRIPTS / "game_config_persistence.gd").read_text(encoding="utf-8")
-    if not re.search(r"const\s+SCHEMA_VERSION\s*:?=\s*1\b", persistence_text):
-        config_findings.append("GameConfigPersistence.SCHEMA_VERSION is not 1")
+    schema_text = (SCRIPTS / "config_payload_schema.gd").read_text(encoding="utf-8")
+    if not re.search(r"const\s+SCHEMA_VERSION\s*:?=\s*1\b", schema_text):
+        config_findings.append("ConfigPayloadSchema.SCHEMA_VERSION is not 1")
+    if not re.search(r"const\s+SCHEMA_VERSION\s*:?=\s*ConfigPayloadSchema\.SCHEMA_VERSION\b", persistence_text):
+        config_findings.append("GameConfigPersistence.SCHEMA_VERSION does not delegate to ConfigPayloadSchema")
     layout_findings: list[str] = []
     layouts_path = TOOLS / "golden" / "layouts.json"
     if layouts_path.exists():
@@ -613,6 +619,7 @@ def analyze_production_tree(rules: dict | None = None) -> dict:
         "architecture_untyped_board": {"fired": bool(board_hits), "details": board_hits},
         "architecture_missing_references": {"fired": bool(ref_hits), "details": ref_hits},
         "architecture_uid_sidecars": {"fired": bool(uid_missing), "details": uid_missing},
+        "legacy_symbols_boundary": {"fired": bool(legacy_hits), "details": legacy_hits, "axis": "TC-EXACT-CONTRACT"},
         "architecture_untracked_gd": {
             "fired": bool(untracked) if untracked_enforced else False,
             "details": untracked,
@@ -1072,6 +1079,28 @@ def calibration_cases(prod: dict, rules: dict | None = None) -> tuple[list[dict]
     broken_boot = FIXTURES / "known_bad" / "broken_boot.log.txt"
     if broken_boot.exists():
         add_bad("known_bad:broken_boot_log", "boot_log", broken_boot, bool(boot_fixture_problem(broken_boot)))
+    legacy_control_specs = [
+        ("control_legacy_comment", FIXTURES / "control" / "legacy_comment.gd.txt", "scripts/ui.gd"),
+        ("control_legacy_string", FIXTURES / "control" / "legacy_string.gd.txt", "scripts/ui.gd"),
+        ("control_legacy_tool_test", FIXTURES / "control" / "legacy_tool_test.gd.txt", "tools/ui_test.gd"),
+    ]
+    for name, path, rel in legacy_control_specs:
+        if path.exists():
+            controls.append({
+                "name": name,
+                "check": "legacy_symbols_boundary",
+                "expected_fire": False,
+                "fired": bool(check_boundaries.legacy_symbol_hits(rel, path.read_text(encoding="utf-8"))),
+                "fixture": path.relative_to(ROOT).as_posix(),
+            })
+    legacy_bad_specs = [
+        ("known_bad:legacy_game_services", FIXTURES / "known_bad" / "legacy_game_services.gd.txt", "scripts/ui.gd"),
+        ("known_bad:legacy_configure_services", FIXTURES / "known_bad" / "legacy_configure_services.gd.txt", "scripts/ui.gd"),
+        ("known_bad:legacy_alias", FIXTURES / "known_bad" / "legacy_alias.gd.txt", "scripts/ui.gd"),
+    ]
+    for name, path, rel in legacy_bad_specs:
+        if path.exists():
+            add_bad(name, "legacy_symbols_boundary", path, bool(check_boundaries.legacy_symbol_hits(rel, path.read_text(encoding="utf-8"))))
     with tempfile.TemporaryDirectory(prefix="pango-uid-fixture-") as tmp:
         tmp_script = Path(tmp) / "missing_uid.gd"
         tmp_script.write_text("extends Node\n", encoding="utf-8")
@@ -1114,7 +1143,7 @@ def compute_check_metrics(cases: list[dict], check_id: str, axis: str, blocking:
 
 
 _PC_CHECKS = ["dynamic_access", "file_length", "function_length", "complexity", "duplication", "architecture_untyped_board", "from_tree_scope"]
-_TC_CHECKS = ["boot_log", "architecture_autoloads", "architecture_missing_references", "architecture_uid_sidecars", "config_safety", "layout_safety", "game_config_references"]
+_TC_CHECKS = ["boot_log", "architecture_autoloads", "architecture_missing_references", "architecture_uid_sidecars", "legacy_symbols_boundary", "config_safety", "layout_safety", "game_config_references"]
 
 
 def _pc_findings_count(prod: dict) -> int:
@@ -1161,6 +1190,7 @@ def build_calibration_report(prod: dict, rules: dict | None = None) -> dict:
         ("architecture_untyped_board", "task_correctness", True),
         ("architecture_missing_references", "task_correctness", True),
         ("architecture_uid_sidecars", "task_correctness", True),
+        ("legacy_symbols_boundary", "TC-EXACT-CONTRACT", True),
         ("config_safety", "task_correctness", True),
         ("layout_safety", "task_correctness", True),
         ("game_config_references", "task_correctness", True),
@@ -1414,6 +1444,7 @@ def mode_lint() -> int:
         "architecture_autoloads",
         "architecture_missing_references",
         "architecture_uid_sidecars",
+        "legacy_symbols_boundary",
         "config_safety",
         "layout_safety",
         "game_config_references",

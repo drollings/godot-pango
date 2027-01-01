@@ -7,11 +7,6 @@ extends RefCounted
 static var _svg_provider: Callable = Callable()
 static var _hud_font: Font = null
 static var _unit_circle_cache: Dictionary = {}
-## Calibrated native-ellipse activation (policy-driven constants; the
-## polygon path remains canonical while USE_NATIVE_ELLIPSE is false).
-const USE_NATIVE_ELLIPSE: bool = false
-const NATIVE_ELLIPSE_AA_FILL: bool = false
-const NATIVE_ELLIPSE_AA_OUTLINE: bool = false
 
 
 static func set_svg_provider(provider: Callable) -> void:
@@ -86,11 +81,6 @@ static func ellipse_points(center: Vector2, radii: Vector2, rot: float = 0.0, se
 
 
 static func draw_ellipse(canvas: CanvasItem, center: Vector2, radii: Vector2, color: Color, outline: Color = Color.TRANSPARENT, outline_w: float = 0.0, rot: float = 0.0, segments: int = 24) -> void:
-	if USE_NATIVE_ELLIPSE and rot == 0.0:
-		if outline.a > 0.0 and outline_w > 0.0:
-			canvas.draw_ellipse(center, radii.x + outline_w * 0.5, radii.y + outline_w * 0.5, outline, true, -1.0, NATIVE_ELLIPSE_AA_OUTLINE)
-		canvas.draw_ellipse(center, radii.x, radii.y, color, true, -1.0, NATIVE_ELLIPSE_AA_FILL)
-		return
 	if outline.a > 0.0 and outline_w > 0.0:
 		canvas.draw_colored_polygon(ellipse_points(center, radii, rot, segments, outline_w), outline)
 	var pts := ellipse_points(center, radii, rot, segments)

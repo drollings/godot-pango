@@ -37,7 +37,7 @@ func nearest_free_block_cell(origin: Vector2i) -> Vector2i:
 	)
 
 
-func pick_spawn_cell() -> Dictionary:
+func pick_spawn_cell() -> SpawnTarget:
 	state.compact_enemies()
 	var spawning_cells: Dictionary = {}
 	for e in state.enemies:
@@ -50,15 +50,15 @@ func pick_spawn_cell() -> Dictionary:
 			continue
 		if state.has_block_at(hc):
 			var blk: Block = state.blocks[hc]
-			if blk.spec != null and blk.spec.hatch_capable and not blk.hatch_locked:
-				return {"cell": hc, "block": blk}
+			if blk.spec_hatch_capable() and not blk.hatch_locked:
+				return SpawnTarget.new(hc, blk)
 		elif state.can_enemy_enter(hc):
-			return {"cell": hc, "block": null}
+			return SpawnTarget.new(hc, null)
 
 	var e_candidates := shuffled_vec2i(state.enemy_spawn_cells)
 	for ec in e_candidates:
 		if is_valid_open_spawn(ec, spawning_cells):
-			return {"cell": ec, "block": null}
+			return SpawnTarget.new(ec, null)
 
 	var reachable: Array[Vector2i] = navigation.reachable_floor_cells()
 	var avail: Array[Vector2i] = []
@@ -67,14 +67,14 @@ func pick_spawn_cell() -> Dictionary:
 			avail.append(rc)
 	if not avail.is_empty():
 		avail.sort_custom(func(a, b): return a.y < b.y if a.y != b.y else a.x < b.x)
-		return {"cell": avail[state.rng.randi_range(0, avail.size() - 1)], "block": null}
+		return SpawnTarget.new(avail[state.rng.randi_range(0, avail.size() - 1)], null)
 
 	for y in range(1, state.height - 1):
 		for x in range(1, state.width - 1):
 			var c := Vector2i(x, y)
 			if not state.is_wall(c) and not state.has_block_at(c) and c != state.player_spawn and not spawning_cells.has(c):
-				return {"cell": c, "block": null}
-	return {"cell": state.player_spawn, "block": null}
+				return SpawnTarget.new(c, null)
+	return SpawnTarget.new(state.player_spawn, null)
 
 
 func is_valid_hatch_target(hc: Vector2i, spawning_cells: Dictionary) -> bool:

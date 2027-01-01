@@ -132,7 +132,6 @@ func _bfs_differential() -> void:
 		var field: DistanceField = FlatBfs.compute(state, start, false, mut_i)
 		var reference: Dictionary = Oracle.reference_bfs_distances(state, start, false)
 		field.dist[8 * 15 + 7] = field.dist[8 * 15 + 7] + 1
-		field.clear_values()
 		var detected: bool = field.to_dictionary() != reference
 		_add_case("flat_bfs_correctness", "bfs_mutant_%d" % mut_i, true, detected)
 		_free_state_blocks(state)

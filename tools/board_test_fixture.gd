@@ -10,7 +10,7 @@ var board: GridBoard = null
 var _freed: bool = false
 
 
-func make_board(cfg: LevelConfig, services: GameServices = null, effects: bool = false) -> GridBoard:
+func make_board(cfg: LevelConfig, ports: BoardServicePorts = null, effects: bool = false) -> GridBoard:
 	free_board()
 	var scene := load("res://scenes/grid_board.tscn") as PackedScene
 	board = scene.instantiate() as GridBoard
@@ -19,8 +19,8 @@ func make_board(cfg: LevelConfig, services: GameServices = null, effects: bool =
 		tree.root.add_child(board)
 	board.self_driven = false
 	board.effects_enabled = effects
-	if services != null:
-		board.configure_services(services)
+	if ports != null:
+		board.configure_ports(ports)
 	board.load_round(cfg)
 	_freed = false
 	return board

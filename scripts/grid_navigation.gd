@@ -3,9 +3,9 @@ extends RefCounted
 
 ## Flat BFS distance fields, version-keyed caches, and reachable-floor
 ## queries for the match state. Sole owner of BFS cache/version state.
-## The dirty setter bumps version on every true write (legacy semantics,
-## calibrated: repeated true writes while dirty still bump, matching the
-## pre-flat-BFS behavior characterization tests pin).
+## The dirty setter bumps version on every true write (calibrated behavior:
+## repeated true writes while dirty still bump, preserving deterministic
+## characterization and cache recompute counts).
 
 var state: MatchState = null
 var dirty: bool = true:
@@ -20,6 +20,8 @@ var hatch_version: int = -1
 var recompute_count: int = 0
 var _player_field: DistanceField = null
 var _hatch_field: DistanceField = null
+var _reachable_field: DistanceField = null
+var _reachable_cache: Array[Vector2i] = []
 
 
 func configure(p_state: MatchState) -> void:
@@ -29,6 +31,8 @@ func configure(p_state: MatchState) -> void:
 func reset() -> void:
 	_player_field = null
 	_hatch_field = null
+	_reachable_field = null
+	_reachable_cache.clear()
 	player_cell = Vector2i(-99, -99)
 	hatch_player_cell = Vector2i(-99, -99)
 	hatch_version = -1
@@ -144,9 +148,17 @@ func distance_at(cell: Vector2i, pass_hatch: bool = false) -> int:
 
 
 func reachable_floor_cells() -> Array[Vector2i]:
-	var bfs: Dictionary = player_bfs_distances()
+	var field: DistanceField = _ensure_distance_field(false)
+	if field == null:
+		return []
+	if _reachable_field == field:
+		return _reachable_cache.duplicate()
 	var out: Array[Vector2i] = []
-	for k in bfs.keys():
-		out.append(k as Vector2i)
-	out.sort_custom(func(a, b): return a.y < b.y if a.y != b.y else a.x < b.x)
-	return out
+	for y in range(state.height):
+		for x in range(state.width):
+			var c := Vector2i(x, y)
+			if field.distance_at(c) >= 0:
+				out.append(c)
+	_reachable_field = field
+	_reachable_cache = out
+	return out.duplicate()

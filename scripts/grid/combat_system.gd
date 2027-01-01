@@ -9,11 +9,6 @@ var state: MatchState:
 	get:
 		return common.state if common != null else null
 
-var services: GameServices:
-	get:
-		return common.legacy_services() if common != null else null
-
-
 func configure(p_common: BoardCommon) -> void:
 	common = p_common
 
@@ -64,8 +59,8 @@ func anger_enemy(e: Enemy, cause: String) -> void:
 			other.no_path_timer = 0.0
 	if not newly:
 		return
-	if e != null and is_instance_valid(e) and state.effects_enabled and services != null:
-		common.spawn_sparkle_puff(common.pos_cells_to_world(e.pos), Color("ff7a3c"))
+	if e != null and is_instance_valid(e) and state.effects_enabled:
+		common.spawn_sparkle_puff(common.pos_cells_to_world(e.pos), GamePalette.COLOR_ENEMY_ANGRY_FLUSH)
 	var cell_dbg := [e.cell.x, e.cell.y] if e != null and is_instance_valid(e) else [-1, -1]
 	common.emit_telemetry("bee_angered", {"cause": cause, "cell": cell_dbg, "madness": state.bee_madness})
 
@@ -102,23 +97,22 @@ func _eliminate_enemy(e: Enemy, chain: int, _b: Block) -> void:
 	state.eliminated_count += 1
 	state.round_best_chain = maxi(state.round_best_chain, chain)
 
-	if services != null:
-		services.record_enemy_crushed(chain)
-		common.add_score(pts)
+	common.record_enemy_crushed(chain)
+	common.award_score(pts, "crush", world_p)
 
 	var label := "+%d" % pts
 	if chain >= 2:
 		label = "x%d CRUSH! +%d" % [chain, pts]
 	var text_col := GamePalette.COLOR_HUD_GOLD if chain >= 2 else GamePalette.COLOR_HUD_CREAM
-	if state.effects_enabled and services != null:
+	if state.effects_enabled:
 		common.spawn_crush_burst(world_p, e.body_color, chain)
 		common.spawn_score_text(world_p, label, text_col, 23 if chain >= 2 else 20)
 
 	common.play_sfx(SfxCatalog.Event.SQUISH, NAN, clampf(1.0 + float(chain - 1) * 0.13, 1.0, 1.85))
 	common.request_shake(GameTuning.SHAKE_ENEMY_CRUSH + float(chain - 1) * GameTuning.SHAKE_COMBO_STEP)
-	if chain >= 2 and services != null:
+	if chain >= 2:
 		var stop := minf(GameTuning.HIT_STOP_MAX, float(chain - 1) * GameTuning.HIT_STOP_PER_EXTRA_KILL)
-		services.request_hit_stop(stop)
+		common.request_hit_stop(stop)
 
 	# Crushes pull reinforcements in promptly (capped by hatch_after_crush_delay).
 	state.spawn_timer = minf(state.spawn_timer, state.config.hatch_after_crush_delay)
@@ -128,7 +122,6 @@ func _eliminate_enemy(e: Enemy, chain: int, _b: Block) -> void:
 		_anger_random_bee("squish")
 	common.retire_node(e)
 	common.events.combo_achieved.emit(chain, pts, world_p)
-	common.events.score_event.emit(pts, "crush", world_p)
 	common.emit_telemetry("enemy_crushed", {"chain": chain, "points": pts, "remaining": state.enemies_remaining()})
 	common.notify_readout_changed()
 
@@ -136,9 +129,7 @@ func _eliminate_enemy(e: Enemy, chain: int, _b: Block) -> void:
 func _is_stun_enabled() -> bool:
 	if state.config == null or not state.config.stun_enabled:
 		return false
-	if services != null and not services.is_stun_enabled_global():
-		return false
-	return true
+	return common.is_stun_enabled_global()
 
 
 ## The player kicked/pecked the WALL facing it (either directly, or a block backed
@@ -150,21 +141,27 @@ func _is_stun_enabled() -> bool:
 ## must be in the same contiguous run as the shake origin.
 
 
-func is_bee_against_wall_section(e: Enemy, side: int) -> bool:
-	if e == null or e.dead:
-		return false
+func _bee_touches_wall(e: Enemy, side: int, any_wall: bool) -> bool:
 	var cells_to_check: Array[Vector2i] = [e.cell, Vector2i(roundi(e.pos.x), roundi(e.pos.y))]
 	for c in cells_to_check:
 		for d in GameTuning.DIRS:
 			var nc := c + d
 			if not state.is_wall(nc):
 				continue
+			if any_wall:
+				return true
 			if side >= 0:
 				if common.rules.cell_on_wall_side(nc, side):
 					return true
 			elif common.rules.is_in_same_wall_run(nc):
 				return true
 	return false
+
+
+func is_bee_against_wall_section(e: Enemy, side: int) -> bool:
+	if e == null or e.dead:
+		return false
+	return _bee_touches_wall(e, side, false)
 
 
 ## Kick the wall section at `impact_cell`: start the side-scoped wave
@@ -188,7 +185,7 @@ func trigger_wall_vibration(impact_cell: Vector2i) -> int:
 		if bonus_bees > 0:
 			state.quota_total += bonus_bees  # quota never exceeds 16
 			state.pending_spawn_budget += bonus_bees
-			if state.effects_enabled and services != null:
+			if state.effects_enabled:
 				common.spawn_score_text(common.tile_to_world(impact_cell) + Vector2(0, -state.cell_size * 1.6), "MORE BEES! +%d" % bonus_bees, GamePalette.COLOR_HUD_RED, 19)
 			common.emit_telemetry("wall_kick_quota_risk", {"cell": [impact_cell.x, impact_cell.y], "quota": state.quota_total})
 	# Kicking the wall also makes the bees mad (shared hive anger, stacks madness).
@@ -211,12 +208,7 @@ func trigger_wall_vibration(impact_cell: Vector2i) -> int:
 func is_bee_against_wall(e: Enemy) -> bool:
 	if e == null or e.dead:
 		return false
-	var cells_to_check: Array[Vector2i] = [e.cell, Vector2i(roundi(e.pos.x), roundi(e.pos.y))]
-	for c in cells_to_check:
-		for d in GameTuning.DIRS:
-			if state.is_wall(c + d):
-				return true
-	return false
+	return _bee_touches_wall(e, 99, true)
 
 
 func stun_enemies_around(center_cell: Vector2i, radius_cells: int, duration: float, ignore_immunity: bool, require_against_wall: bool = false, wall_section: int = 99) -> int:
@@ -234,11 +226,11 @@ func stun_enemies_around(center_cell: Vector2i, radius_cells: int, duration: flo
 		if mini(dx_c, dx_p) <= radius_cells:
 			if e.apply_stun(duration, ignore_immunity):
 				count += 1
-				if state.effects_enabled and services != null:
+				if state.effects_enabled:
 					common.spawn_sparkle_puff(common.pos_cells_to_world(e.pos), GamePalette.COLOR_GOLD_SHARD)
 	if count > 0:
 		common.play_sfx(SfxCatalog.Event.STUN)
-		if state.effects_enabled and services != null:
+		if state.effects_enabled:
 			common.spawn_score_text(common.tile_to_world(center_cell) + Vector2(0, -state.cell_size * 1.05), "STUN!" if count == 1 else "STUN x%d!" % count, GamePalette.COLOR_HUD_ACCENT, 19)
 		common.events.enemy_stunned_event.emit(count, center_cell)
 	return count
@@ -409,16 +401,15 @@ func _handle_player_hit() -> void:
 		state.player.start_death_anim()
 
 	var lives_left := state.local_lives - 1
-	if services != null:
-		lives_left = services.lose_life()
+	if common.ports != null and common.ports.run != null and common.ports.run.has_run_state():
+		lives_left = common.lose_life()
 	state.local_lives = maxi(0, lives_left)
 
-	if state.effects_enabled and services != null:
+	if state.effects_enabled:
 		var ppos = common.pos_cells_to_world(state.player.pos) if state.player != null else common.tile_to_world(state.player_spawn)
 		common.spawn_crush_burst(ppos, GamePalette.COLOR_PANGO_GREEN, 2)
 	common.play_sfx(SfxCatalog.Event.PLAYER_HIT)
 	common.request_shake(GameTuning.SHAKE_PLAYER_HIT)
-	if services != null:
-		services.request_hit_stop(0.09)
+	common.request_hit_stop(0.09)
 	common.events.player_hit_started.emit(state.local_lives)
 	common.emit_telemetry("player_hit", {"lives": state.local_lives})

@@ -15,6 +15,12 @@ var _shared_default: bool = false
 static var _shared: BlockCatalog = null
 
 
+static func for_config(cfg: LevelConfig) -> BlockCatalog:
+	if cfg != null and cfg.block_catalog != null:
+		return cfg.block_catalog
+	return shared()
+
+
 static func shared() -> BlockCatalog:
 	if _shared == null:
 		_shared = BlockCatalog.new()

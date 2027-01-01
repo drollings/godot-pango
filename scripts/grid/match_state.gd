@@ -80,7 +80,7 @@ var bee_madness: int = 0
 
 func apply_parsed_layout(cfg: LevelConfig, parsed: ParsedLayout) -> void:
 	config = cfg
-	block_catalog = cfg.effective_block_catalog()
+	block_catalog = BlockCatalog.for_config(cfg)
 	width = parsed.width
 	height = parsed.height
 	walls = parsed.walls
@@ -130,40 +130,31 @@ func clear_block_containers() -> void:
 	kind_counts.clear()
 
 
-func effective_block_catalog() -> BlockCatalog:
-	return block_catalog if block_catalog != null else BlockCatalog.shared()
-
-
 func count_for_kind(kind: int) -> int:
 	return int(kind_counts[kind]) if kind_counts.has(kind) else 0
 
 
 func register_block(kind: int) -> void:
-	kind_counts[kind] = (int(kind_counts[kind]) if kind_counts.has(kind) else 0) + 1
-	var spec: BlockSpec = effective_block_catalog().spec_for_kind(kind)
-	if spec != null:
-		if spec.count_class == BlockSpec.CountClass.STANDARD:
-			block_count += 1
-		elif spec.count_class == BlockSpec.CountClass.DIAMOND:
-			diamond_count += 1
-	elif kind == Block.Kind.BLOCK:
-		block_count += 1
-	elif kind == Block.Kind.DIAMOND:
-		diamond_count += 1
+	_adjust_kind_count(kind, 1)
 
 
 func unregister_block(kind: int) -> void:
-	kind_counts[kind] = maxi(0, (int(kind_counts[kind]) if kind_counts.has(kind) else 0) - 1)
-	var spec: BlockSpec = effective_block_catalog().spec_for_kind(kind)
+	_adjust_kind_count(kind, -1)
+
+
+func _adjust_kind_count(kind: int, delta: int) -> void:
+	var previous: int = int(kind_counts[kind]) if kind_counts.has(kind) else 0
+	kind_counts[kind] = maxi(0, previous + delta)
+	var spec: BlockSpec = BlockCatalog.for_config(config).spec_for_kind(kind)
 	if spec != null:
 		if spec.count_class == BlockSpec.CountClass.STANDARD:
-			block_count = maxi(0, block_count - 1)
+			block_count = maxi(0, block_count + delta)
 		elif spec.count_class == BlockSpec.CountClass.DIAMOND:
-			diamond_count = maxi(0, diamond_count - 1)
+			diamond_count = maxi(0, diamond_count + delta)
 	elif kind == Block.Kind.BLOCK:
-		block_count = maxi(0, block_count - 1)
+		block_count = maxi(0, block_count + delta)
 	elif kind == Block.Kind.DIAMOND:
-		diamond_count = maxi(0, diamond_count - 1)
+		diamond_count = maxi(0, diamond_count + delta)
 
 
 func mark_visual_active(b: Block) -> void:
@@ -300,9 +291,7 @@ func is_diamond_cell(c: Vector2i) -> bool:
 	if not has_block_at(c):
 		return false
 	var blk: Block = blocks[c] as Block
-	if blk.spec != null:
-		return blk.spec.diamond_rule_member
-	return int(blk.kind) == Block.Kind.DIAMOND
+	return blk.spec_diamond_rule_member()
 
 
 func compact_enemies() -> void:

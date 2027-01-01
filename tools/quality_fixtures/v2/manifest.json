@@ -1825,7 +1825,7 @@
       ],
       "id": "from_tree_clean_allowed",
       "rels": {
-        "from_tree_clean_ui_kit.gd.txt": "ui_kit.gd"
+        "from_tree_clean_ui_kit.gd.txt": "ui.gd"
       },
       "split": "selection"
     },
@@ -1839,7 +1839,7 @@
       ],
       "id": "from_tree_clean_get_services",
       "rels": {
-        "from_tree_clean_services.gd.txt": "ui.gd"
+        "from_tree_clean_services.gd.txt": "settings_controller.gd"
       },
       "split": "held_out"
     },

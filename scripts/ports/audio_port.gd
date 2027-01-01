@@ -1,8 +1,22 @@
 class_name AudioPort
 extends RefCounted
 
-## Typed audio role port. Canonical playback takes typed overrides;
-## play_sfx_overrides is the legacy Dictionary compatibility entry.
+## Typed audio role port. Canonical playback takes typed overrides; the
+## dictionary override form converts through decode_overrides exactly once.
+
+class OverrideValues:
+	var volume_db: float = NAN
+	var pitch: float = NAN
+	var extra_volume_db: float = 0.0
+
+
+static func decode_overrides(overrides: Dictionary) -> OverrideValues:
+	var out := OverrideValues.new()
+	out.volume_db = float(overrides["volume_db"]) if overrides.has("volume_db") else NAN
+	out.pitch = float(overrides["pitch"]) if overrides.has("pitch") else NAN
+	var pan: float = float(overrides["pan"]) if overrides.has("pan") else 0.0
+	out.extra_volume_db = absf(pan) * -2.0 if pan != 0.0 else 0.0
+	return out
 
 
 func play_sfx(_event: int, _volume_db_override: float = NAN, _pitch_override: float = NAN, _extra_volume_db: float = 0.0) -> void:
@@ -10,11 +24,8 @@ func play_sfx(_event: int, _volume_db_override: float = NAN, _pitch_override: fl
 
 
 func play_sfx_overrides(event: int, overrides: Dictionary) -> void:
-	var vol: float = float(overrides["volume_db"]) if overrides.has("volume_db") else NAN
-	var pitch: float = float(overrides["pitch"]) if overrides.has("pitch") else NAN
-	var pan: float = float(overrides["pan"]) if overrides.has("pan") else 0.0
-	var extra: float = absf(pan) * -2.0 if pan != 0.0 else 0.0
-	play_sfx(event, vol, pitch, extra)
+	var values: OverrideValues = decode_overrides(overrides)
+	play_sfx(event, values.volume_db, values.pitch, values.extra_volume_db)
 
 
 func play_music(_track: String, _fade: float = GameTuning.DEFAULT_MUSIC_FADE) -> void:

@@ -28,6 +28,7 @@ func _run() -> void:
 	_test_spawn_grace_invulnerability()
 	_test_player_hit_respawn_and_gameover()
 	_test_enemy_fsm_and_reinforcements()
+	_test_enemy_fsm_state_synchronization()
 	_test_hatching_block_burst_and_destroyed_hatches()
 	_test_trapped_enemy_escape()
 	_test_speed_progression()
@@ -343,6 +344,44 @@ func _test_enemy_fsm_and_reinforcements() -> void:
 	_free_board(b)
 
 
+func _test_enemy_fsm_state_synchronization() -> void:
+	print("-- Enemy FSM state synchronization and signal timing --")
+	var cfg := _make_config(
+		{Vector2i(7, 12): "P", Vector2i(3, 3): "E"},
+		{"initial_enemies": 1, "enemy_count": 1, "spawn_telegraph_duration": 1.0, "min_blocks": 0}
+	)
+	var b := _spawn_board(cfg)
+	var e: Enemy = b.enemies[0]
+	h.expect_eq(e.state, Enemy.State.SPAWNING, "Enemy setup bootstraps SPAWNING state")
+	h.expect_eq(e.fsm.current_key, &"spawning", "Enemy setup FSM key is spawning")
+	var transitions: Array[int] = [0]
+	e.fsm.state_changed.connect(func(_s: State) -> void: transitions[0] += 1)
+	e.complete_spawn()
+	h.expect_eq(transitions[0], 0, "complete_spawn alone emits no FSM transition signal")
+	h.expect_eq(e.state, Enemy.State.SPAWNING, "complete_spawn keeps SPAWNING state until FSM transitions")
+	h.expect(e.fsm.try_transition_to(&"patrol"), "Enemy FSM accepts patrol transition")
+	h.expect_eq(transitions[0], 1, "Patrol transition emits exactly one state_changed")
+	h.expect_eq(e.state, Enemy.State.PATROL, "Signal handler updates Enemy.state to PATROL")
+	h.expect_eq(e.state, AIStates.enum_for(e.fsm.current_key), "Enemy.state matches FSM current key after transition")
+	h.expect(e.apply_stun(1.0, true), "Stun transitions enemy into STUNNED")
+	h.expect_eq(transitions[0], 2, "Stun transition emits exactly one state_changed")
+	h.expect_eq(e.state, Enemy.State.STUNNED, "Signal handler updates Enemy.state to STUNNED")
+	h.expect(e.apply_stun(1.0, true), "Repeated stun restarts STUNNED state")
+	h.expect_eq(transitions[0], 3, "Stun restart emits exactly one state_changed")
+	h.expect_eq(e.state, Enemy.State.STUNNED, "Repeated stun keeps state synchronized")
+	e.fsm.transition_to(&"patrol")
+	h.expect_eq(transitions[0], 4, "Exit from stun emits exactly one state_changed")
+	e.reset_to_spawn(Vector2i(4, 4), 0.5)
+	h.expect_eq(transitions[0], 5, "reset_to_spawn transition emits exactly one state_changed")
+	h.expect_eq(e.state, Enemy.State.SPAWNING, "reset_to_spawn syncs Enemy.state to SPAWNING")
+	h.expect_eq(e.state, AIStates.enum_for(e.fsm.current_key), "Enemy.state matches FSM after reset")
+	e.reset_to_spawn(Vector2i(5, 5), 0.5)
+	h.expect_eq(transitions[0], 6, "reset_to_spawn restart emits exactly one state_changed")
+	h.expect_eq(e.state, Enemy.State.SPAWNING, "reset_to_spawn restart keeps SPAWNING synchronized")
+	h.expect_eq(e.cell, Vector2i(5, 5), "reset_to_spawn resets mover cell")
+	_free_board(b)
+
+
 func _test_hatching_block_burst_and_destroyed_hatches() -> void:
 	print("-- Hatching from H BLOCK telegraphs, bursts block & fallback pads when H gone --")
 	var cells := {
@@ -401,7 +440,7 @@ func _test_hatching_block_burst_and_destroyed_hatches() -> void:
 	# Destroy remaining H BLOCKs manually — reinforcements must still spawn on fallback pads!
 	for hc in b.hatch_cells:
 		if b.has_block_at(hc):
-			b.shatter_block_at(hc, "backed_crush", false)
+			b.shatter_block_at(hc, "backed_crush")
 	h.expect_eq(b.pending_spawn_budget, 2, "2 reserves still pending after destroying H blocks")
 	var ok_fb: bool = b.start_reinforcement_now()
 	h.expect(ok_fb, "Reinforcement still spawns after all H blocks destroyed (pad fallback)")

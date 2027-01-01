@@ -3,6 +3,10 @@ extends RefCounted
 
 ## Reused per-frame draw inputs for PlayerRenderer (filled by the owner,
 ## never retained across frames beyond overwrite).
+## Branch-relevant dirty fields (single checklist):
+## cell_size; dying/invuln_timer; death_anim_time (dying branch);
+## walk_phase/moving (walking); push_anim_timer/has_push_block; peck_anim_timer;
+## facing/view_mode; debug_hud. All fields below are copied/snapshotted.
 
 var cell_size: float = 0.0
 var dying: bool = false
@@ -19,32 +23,49 @@ var debug_hud: bool = false
 
 
 func clone() -> PlayerDrawModel:
-	var c := PlayerDrawModel.new()
-	c.cell_size = cell_size
-	c.dying = dying
-	c.invuln_timer = invuln_timer
-	c.death_anim_time = death_anim_time
-	c.walk_phase = walk_phase
-	c.moving = moving
-	c.push_anim_timer = push_anim_timer
-	c.has_push_block = has_push_block
-	c.peck_anim_timer = peck_anim_timer
-	c.facing = facing
-	c.view_mode = view_mode
-	c.debug_hud = debug_hud
-	return c
+	var copy := PlayerDrawModel.new()
+	copy.copy_from(self)
+	return copy
+
+
+func copy_from(source: PlayerDrawModel) -> void:
+	if source == null:
+		return
+	cell_size = source.cell_size
+	dying = source.dying
+	invuln_timer = source.invuln_timer
+	death_anim_time = source.death_anim_time
+	walk_phase = source.walk_phase
+	moving = source.moving
+	push_anim_timer = source.push_anim_timer
+	has_push_block = source.has_push_block
+	peck_anim_timer = source.peck_anim_timer
+	facing = source.facing
+	view_mode = source.view_mode
+	debug_hud = source.debug_hud
 
 
 func copy_into(target: PlayerDrawModel) -> void:
-	target.cell_size = cell_size
-	target.dying = dying
-	target.invuln_timer = invuln_timer
-	target.death_anim_time = death_anim_time
-	target.walk_phase = walk_phase
-	target.moving = moving
-	target.push_anim_timer = push_anim_timer
-	target.has_push_block = has_push_block
-	target.peck_anim_timer = peck_anim_timer
-	target.facing = facing
-	target.view_mode = view_mode
-	target.debug_hud = debug_hud
+	if target == null:
+		return
+	target.copy_from(self)
+
+
+func differs_from(other: PlayerDrawModel) -> bool:
+	if other == null:
+		return true
+	if cell_size != other.cell_size:
+		return true
+	if dying != other.dying or invuln_timer != other.invuln_timer:
+		return true
+	if dying:
+		return death_anim_time != other.death_anim_time
+	if walk_phase != other.walk_phase or moving != other.moving:
+		return true
+	if push_anim_timer != other.push_anim_timer or has_push_block != other.has_push_block:
+		return true
+	if peck_anim_timer != other.peck_anim_timer:
+		return true
+	if facing != other.facing or view_mode != other.view_mode:
+		return true
+	return debug_hud != other.debug_hud

@@ -8,7 +8,7 @@ const LEFT_PANEL_ORIGIN := Vector2(20, 84)
 const RIGHT_PANEL_ORIGIN := Vector2(1024, 84)
 
 var board: GridBoard = null
-var services: GameServices = null
+var ports: AppPorts = null
 
 var _root: Control
 var _score_label: Label
@@ -79,25 +79,30 @@ var _connected_board: GridBoard = null
 var _board_connections: Array[BoardConnection] = []
 
 
-func configure_services(p_services: GameServices) -> void:
-	services = p_services
+func configure_ports(p_ports: AppPorts) -> void:
+	ports = p_ports
 
 
-func _get_services() -> GameServices:
-	if services == null:
-		services = GameServices.from_tree()
-	return services
+func _ensure_ports() -> void:
+	if ports == null:
+		ports = AppPorts.for_tree(Engine.get_main_loop() as SceneTree)
+
+
+func _run_port() -> RunStatePort:
+	_ensure_ports()
+	return ports.run if ports != null else null
 
 
 func _ready() -> void:
 	layer = 10
 	_build_hud()
-	services = _get_services()
-	services.connect_game_signal("score_changed", _on_score_changed)
-	services.connect_game_signal("high_score_changed", _on_high_score_changed)
-	services.connect_game_signal("lives_changed", _on_lives_changed)
-	services.connect_game_signal("round_changed", _on_round_changed)
-	services.connect_game_signal("extra_life_awarded", _on_extra_life)
+	var run_port := _run_port()
+	if run_port != null:
+		run_port.score_changed.connect(_on_score_changed)
+		run_port.high_score_changed.connect(_on_high_score_changed)
+		run_port.lives_changed.connect(_on_lives_changed)
+		run_port.round_changed.connect(_on_round_changed)
+		run_port.extra_life_awarded.connect(_on_extra_life)
 	refresh_all()
 
 
@@ -182,14 +187,14 @@ func _build_top_bar() -> void:
 	# --- Top arcade bar (Pango.jpg homage: SCORE / R / L / HIGH in warm yellow) ---
 	var top_bg := ColorRect.new()
 	top_bg.position = Vector2.ZERO
-	top_bg.size = Vector2(1280, 64)
-	top_bg.color = Color(0.04, 0.028, 0.012, 0.98)
+	top_bg.size = Vector2(GameTuning.DESIGN_SIZE.x, 64)
+	top_bg.color = GamePalette.COLOR_UI_TOP_BG
 	top_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(top_bg)
 
 	var stripe := ColorRect.new()
 	stripe.position = Vector2(0, 61)
-	stripe.size = Vector2(1280, 4)
+	stripe.size = Vector2(GameTuning.DESIGN_SIZE.x, 4)
 	stripe.color = GamePalette.COLOR_BORDER_GREEN
 	stripe.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(stripe)
@@ -250,7 +255,7 @@ func _build_left_panel() -> void:
 		_life_icons.append(life_icon_rect)
 
 	_panel_label(_left_panel, "NEXT 1UP", Vector2(16, 466), 14, GamePalette.COLOR_HUD_DIM, 140)
-	_extra_bar = UIKit.make_bar_widget(Rect2(16, 490, 204, 12), Color(0.05, 0.11, 0.16))
+	_extra_bar = UIKit.make_bar_widget(Rect2(16, 490, 204, 12), GamePalette.COLOR_UI_EXTRA_BAR_BG)
 	_left_panel.add_child(_extra_bar.bg)
 
 	_panel_divider(_left_panel, 526)
@@ -272,7 +277,7 @@ func _build_right_panel() -> void:
 		var seg := ColorRect.new()
 		seg.position = Vector2(16 + i * 35, 172)
 		seg.size = Vector2(29, 12)
-		seg.color = Color(0.1, 0.2, 0.25)
+		seg.color = GamePalette.COLOR_UI_SPEED_OFF
 		seg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_right_panel.add_child(seg)
 		_speed_segments.append(seg)
@@ -308,7 +313,7 @@ func _build_bottom_bar() -> void:
 	_banner_label = _add_root_label("", Vector2(280, 908), 25, GamePalette.COLOR_HUD_GOLD, HORIZONTAL_ALIGNMENT_CENTER, 720, 4, 44)
 
 	# Compact center top pill for "ROUND XX — READY!" (non-intrusive, clears on first move).
-	_callout_pill = UIKit.make_panel(Rect2(390, 92, 500, 48), GamePalette.COLOR_PANEL_EDGE_GOLD, Color(0.02, 0.04, 0.07, 0.86), 12)
+	_callout_pill = UIKit.make_panel(Rect2(390, 92, 500, 48), GamePalette.COLOR_PANEL_EDGE_GOLD, GamePalette.COLOR_UI_CALLOUT_BG, 12)
 	_callout_pill.visible = false
 	_root.add_child(_callout_pill)
 	_center_callout_label = UIKit.make_label("", Vector2(8, 4), 24, GamePalette.COLOR_HUD_GOLD, HORIZONTAL_ALIGNMENT_CENTER, 484, 4, 38)
@@ -331,7 +336,7 @@ func _panel_divider(parent: Control, local_y: float) -> void:
 	var r := ColorRect.new()
 	r.position = Vector2(16, local_y)
 	r.size = Vector2(204, 2)
-	r.color = Color(GamePalette.COLOR_BORDER_GREEN.r, GamePalette.COLOR_BORDER_GREEN.g, GamePalette.COLOR_BORDER_GREEN.b, 0.35)
+	r.color = GamePalette.with_alpha(GamePalette.COLOR_BORDER_GREEN, 0.35)
 	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	parent.add_child(r)
 
@@ -376,6 +381,14 @@ func show_banner(text: String, col: Color = GamePalette.COLOR_HUD_GOLD, duration
 	_banner_timer = duration
 
 
+func _exit_tree() -> void:
+	if _connected_board != null and is_instance_valid(_connected_board):
+		_set_board_connections(false)
+	else:
+		_board_connections.clear()
+	_connected_board = null
+
+
 func _process(delta: float) -> void:
 	if _banner_timer > 0.0:
 		_banner_timer = maxf(0.0, _banner_timer - delta)
@@ -398,12 +411,12 @@ func _process(delta: float) -> void:
 
 
 func refresh_all() -> void:
-	var svc := _get_services()
-	if svc.is_game_manager_available():
-		_on_score_changed(svc.get_score())
-		_on_high_score_changed(svc.get_high_score())
-		_on_lives_changed(svc.get_lives())
-		_on_round_changed(svc.get_current_round())
+	var run_port := _run_port()
+	if run_port != null and run_port.has_run_state():
+		_on_score_changed(run_port.get_score())
+		_on_high_score_changed(run_port.get_high_score())
+		_on_lives_changed(run_port.get_lives())
+		_on_round_changed(run_port.get_current_round())
 	refresh_control_hints()
 	_refresh_board_static_info()
 	_diamond_dirty = true
@@ -428,7 +441,7 @@ func _refresh_board_static_info() -> void:
 	_speed_header_label.text = "SPEED %d%%" % int(roundi(scale_pct * 100.0))
 	var lit := clampi(int(roundf(scale_pct / 1.2 * 6.0)), 1, 6)
 	for i in range(_speed_segments.size()):
-		_speed_segments[i].color = (GamePalette.COLOR_HUD_GOLD.lerp(GamePalette.COLOR_BLOCK_RED, float(i) / 5.0) if i < lit else Color(0.16, 0.11, 0.06))
+		_speed_segments[i].color = (GamePalette.COLOR_HUD_GOLD.lerp(GamePalette.COLOR_BLOCK_RED, float(i) / 5.0) if i < lit else GamePalette.COLOR_UI_SPEED_DIM)
 
 
 func _on_board_readout_changed() -> void:
@@ -439,7 +452,7 @@ func _on_board_readout_changed() -> void:
 func _update_board_readouts() -> void:
 	if board == null or not is_instance_valid(board) or board.config == null:
 		return
-	var rem := board.get_remaining_enemy_count()
+	var rem := board.enemies_remaining()
 	if rem != _last_remaining:
 		_last_remaining = rem
 		_remaining_count_label.text = "%02d" % rem
@@ -453,14 +466,14 @@ func _update_board_readouts() -> void:
 
 	if board.config.diamond_behavior == LevelConfig.DiamondBehavior.SLIDE_AND_ALIGN_BONUS and _diamond_dirty:
 		_diamond_dirty = false
-		var run_len := board.get_diamond_run_length()
+		var run_len := board.get_longest_diamond_run()
 		var need := maxi(2, board.config.diamond_align_count)
 		if run_len != _last_run_len:
 			_last_run_len = run_len
 			_align_label.text = "LINE: %d / %d" % [mini(run_len, need), need]
 			for i in range(_diamond_pips.size()):
 				_diamond_pips[i].visible = i < need
-				_diamond_pips[i].modulate = (Color.WHITE if i < mini(run_len, need) else Color(0.35, 0.35, 0.42, 0.55))
+				_diamond_pips[i].modulate = (Color.WHITE if i < mini(run_len, need) else GamePalette.COLOR_UI_PIP_DIM)
 		var gold: bool = run_len >= need - 1
 		if gold != _last_align_gold:
 			_last_align_gold = gold
@@ -468,9 +481,9 @@ func _update_board_readouts() -> void:
 
 
 func _update_extra_bar() -> void:
-	var svc := _get_services()
-	if svc.is_game_manager_available() and _extra_bar != null:
-		var prog: float = svc.get_extra_life_progress()
+	var run_port := _run_port()
+	if run_port != null and run_port.has_run_state() and _extra_bar != null:
+		var prog: float = run_port.get_extra_life_progress()
 		var fill: float = _extra_bar.full_width * prog
 		if fill != _last_extra_fill:
 			_last_extra_fill = fill
@@ -490,8 +503,8 @@ func _update_time_readout() -> void:
 func _update_debug_readout() -> void:
 	if _debug_label == null:
 		return
-	var svc := _get_services()
-	var dbg: bool = svc.is_debug_hud()
+	var run_port := _run_port()
+	var dbg: bool = run_port != null and run_port.is_debug_hud()
 	_debug_label.visible = dbg
 	if dbg and board != null and is_instance_valid(board):
 		var stats := board.get_debug_stats()

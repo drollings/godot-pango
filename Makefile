@@ -6,7 +6,7 @@ EXPORT_PRESET ?= Linux
 PROJECT_DIR := $(shell dirname $(realpath $(firstword $(MAKEFILE_LIST))))
 BUILD_DIR := $(PROJECT_DIR)/build/linux
 
-# Fast between-milestone gate: build check only (headless boot, compile-checks
+# Fast iteration gate: build check only (headless boot, compile-checks
 # all scripts). No verification suites run here; heavyweight suites
 # (determinism bot waves, golden characterization replay, calibration) run
 # under `make test` / their own commands, never in `make smoke`.

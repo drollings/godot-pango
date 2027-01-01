@@ -1,0 +1,5 @@
+extends RefCounted
+
+func test_only_helper() -> void:
+	var services: Variant = GameServices.new()
+	print(services)

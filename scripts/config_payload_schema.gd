@@ -8,6 +8,10 @@ extends RefCounted
 const SCHEMA_VERSION := 1
 const MAX_SAFE_JSON_INT := 9007199254740991
 const MAX_KEYCODE := 2147483647
+const GRAPHICS_KEY := "graphics"
+const DEFAULT_GRAPHICS_WINDOW_MODE := 0
+const DEFAULT_GRAPHICS_RESOLUTION_X := 1280
+const DEFAULT_GRAPHICS_RESOLUTION_Y := 960
 const MIN_RESOLUTION_DIMENSION := 640
 const MAX_RESOLUTION_DIMENSION := 16384
 const GRAPHICS_OWNED_KEYS: Array[String] = ["window_mode", "resolution_x", "resolution_y"]
@@ -155,3 +159,21 @@ static func merge_graphics(existing_section: Variant, updates: Dictionary) -> Di
 		if updates.has(k):
 			out[k] = updates[k]
 	return out
+
+
+static func decode_graphics_section(raw_graphics: Variant) -> Dictionary:
+	if not (raw_graphics is Dictionary):
+		return {
+			"window_mode": DEFAULT_GRAPHICS_WINDOW_MODE,
+			"resolution_x": DEFAULT_GRAPHICS_RESOLUTION_X,
+			"resolution_y": DEFAULT_GRAPHICS_RESOLUTION_Y,
+		}
+	var gd := raw_graphics as Dictionary
+	var mode_decoded: ConfigValueResult = decode_int(gd["window_mode"] if gd.has("window_mode") else null, 0, 2)
+	var x_decoded: ConfigValueResult = decode_int(gd["resolution_x"] if gd.has("resolution_x") else null, MIN_RESOLUTION_DIMENSION, MAX_RESOLUTION_DIMENSION)
+	var y_decoded: ConfigValueResult = decode_int(gd["resolution_y"] if gd.has("resolution_y") else null, MIN_RESOLUTION_DIMENSION, MAX_RESOLUTION_DIMENSION)
+	return {
+		"window_mode": int(mode_decoded.value) if mode_decoded.ok else DEFAULT_GRAPHICS_WINDOW_MODE,
+		"resolution_x": int(x_decoded.value) if x_decoded.ok else DEFAULT_GRAPHICS_RESOLUTION_X,
+		"resolution_y": int(y_decoded.value) if y_decoded.ok else DEFAULT_GRAPHICS_RESOLUTION_Y,
+	}

@@ -1,8 +1,8 @@
 class_name GameModeCatalog
 extends RefCounted
 
-## Registry of the five game modes in legacy FSM bootstrap order. The
-## GameManager compatibility script map is derived from these specs.
+## Registry of the five game modes in FSM bootstrap order. GameManager state
+## construction and Main overlay/panel sync are driven by these specs.
 
 var _specs: Array[GameModeSpec] = []
 var _by_key: Dictionary = {}

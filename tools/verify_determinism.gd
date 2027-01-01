@@ -316,7 +316,7 @@ func _test_fuzz_invariants_and_traps() -> void:
 			if t == 8 * 120:
 				for hc in board.hatch_cells:
 					if board.has_block_at(hc):
-						board.shatter_block_at(hc, "backed_crush", false)
+						board.shatter_block_at(hc, "backed_crush")
 
 			board.step_ticks(1)
 
@@ -395,7 +395,7 @@ func _test_extreme_resource_destruction() -> void:
 			for c in board.blocks.keys():
 				var blk: Block = board.blocks[c]
 				if blk.kind == Block.Kind.BLOCK:
-					board.shatter_block_at(c, "backed_crush", false)
+					board.shatter_block_at(c, "backed_crush")
 			h.expect_eq(board.count_blocks(), 0, "Round %d stress (seed %d): 0 initial blocks remain" % [rn, int(s)])
 
 			var bot = Bot.new(int(s))

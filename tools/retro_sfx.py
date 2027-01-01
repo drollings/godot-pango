@@ -574,7 +574,7 @@ def _validate_catalog(root):
         base = re.sub(r"_\d+$", "", name)
         builder_bases.add(base)
     # "slide" is the dedicated slide-loop stem (SoundManager slide player),
-    # not a SoundEvent; variant builders (shatter_01...) map to their base stem.
+    # not an SFX event; variant builders (shatter_01...) map to their base stem.
     allowed_bases = set(stems) | {"slide"}
     missing = [s for s in stems if s not in builder_bases]
     extra = sorted(builder_bases - allowed_bases)
